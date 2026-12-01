@@ -30,6 +30,7 @@ use the editor.
 <!-- LOVABLE:END -->
 
 ## Project rules
+- Cloud migration uses role-scoped record changes and preserves browser copies until an explicit administrator import; revision history prevents silent overwrites.
 - Administrator exports and publication checks use shared admin-tools helpers; navigation favorites/history are per-user browser preferences, not school records, to preserve one record source.
 - All school data comes from `src/lib/sis-data.ts` (single shared dataset) so every page shows the same records; replace with Lovable Cloud tables later without changing page structure.
 - Pages wrap content in `PortalShell` (portal) or the class-site layout; colors come only from `--vc-*` / `cat-*` tokens in `src/styles.css`.

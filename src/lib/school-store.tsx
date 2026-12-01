@@ -81,7 +81,7 @@ export const SEED_TYPES: AssignmentType[] = [
 ];
 import type { Weight } from "./grading";
 
-type State = {
+export type State = {
   users: User[]; sessionId: string | null; settings: Settings;
   custom: CustomAssignment[];
   scores: Record<string, string>; aStatus: Record<string, string>; pub: Record<string, boolean>;
