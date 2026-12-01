@@ -31,10 +31,12 @@ import { Route as AdminPurchasesRouteImport } from './routes/admin.purchases'
 import { Route as AdminQueriesRouteImport } from './routes/admin.queries'
 import { Route as AdminReportLayoutsRouteImport } from './routes/admin.report-layouts'
 import { Route as AdminSchedulingRouteImport } from './routes/admin.scheduling'
+import { Route as AdminSchoolRouteImport } from './routes/admin.school'
 import { Route as AdminSettingsRouteImport } from './routes/admin.settings'
 import { Route as AdminStudentSchedulesRouteImport } from './routes/admin.student-schedules'
 import { Route as AdminTermsRouteImport } from './routes/admin.terms'
 import { Route as AdminUsersRouteImport } from './routes/admin.users'
+import { Route as AdminWorkspacesRouteImport } from './routes/admin.workspaces'
 import { Route as ClassClassIdRouteImport } from './routes/class.$classId'
 import { Route as GradesClassIdRouteImport } from './routes/grades.$classId'
 import { Route as TeacherIndexRouteImport } from './routes/teacher.index'
@@ -161,6 +163,11 @@ const AdminSchedulingRoute = AdminSchedulingRouteImport.update({
   path: '/admin/scheduling',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AdminSchoolRoute = AdminSchoolRouteImport.update({
+  id: '/admin/school',
+  path: '/admin/school',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AdminSettingsRoute = AdminSettingsRouteImport.update({
   id: '/admin/settings',
   path: '/admin/settings',
@@ -179,6 +186,11 @@ const AdminTermsRoute = AdminTermsRouteImport.update({
 const AdminUsersRoute = AdminUsersRouteImport.update({
   id: '/admin/users',
   path: '/admin/users',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AdminWorkspacesRoute = AdminWorkspacesRouteImport.update({
+  id: '/admin/workspaces',
+  path: '/admin/workspaces',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ClassClassIdRoute = ClassClassIdRouteImport.update({
@@ -280,10 +292,12 @@ export interface FileRoutesByFullPath {
   '/admin/queries': typeof AdminQueriesRoute
   '/admin/report-layouts': typeof AdminReportLayoutsRoute
   '/admin/scheduling': typeof AdminSchedulingRoute
+  '/admin/school': typeof AdminSchoolRoute
   '/admin/settings': typeof AdminSettingsRoute
   '/admin/student-schedules': typeof AdminStudentSchedulesRoute
   '/admin/terms': typeof AdminTermsRoute
   '/admin/users': typeof AdminUsersRoute
+  '/admin/workspaces': typeof AdminWorkspacesRoute
   '/class/$classId': typeof ClassClassIdRoute
   '/grades/$classId': typeof GradesClassIdRoute
   '/teacher/news': typeof TeacherNewsRoute
@@ -323,10 +337,12 @@ export interface FileRoutesByTo {
   '/admin/queries': typeof AdminQueriesRoute
   '/admin/report-layouts': typeof AdminReportLayoutsRoute
   '/admin/scheduling': typeof AdminSchedulingRoute
+  '/admin/school': typeof AdminSchoolRoute
   '/admin/settings': typeof AdminSettingsRoute
   '/admin/student-schedules': typeof AdminStudentSchedulesRoute
   '/admin/terms': typeof AdminTermsRoute
   '/admin/users': typeof AdminUsersRoute
+  '/admin/workspaces': typeof AdminWorkspacesRoute
   '/class/$classId': typeof ClassClassIdRoute
   '/grades/$classId': typeof GradesClassIdRoute
   '/teacher/news': typeof TeacherNewsRoute
@@ -367,10 +383,12 @@ export interface FileRoutesById {
   '/admin/queries': typeof AdminQueriesRoute
   '/admin/report-layouts': typeof AdminReportLayoutsRoute
   '/admin/scheduling': typeof AdminSchedulingRoute
+  '/admin/school': typeof AdminSchoolRoute
   '/admin/settings': typeof AdminSettingsRoute
   '/admin/student-schedules': typeof AdminStudentSchedulesRoute
   '/admin/terms': typeof AdminTermsRoute
   '/admin/users': typeof AdminUsersRoute
+  '/admin/workspaces': typeof AdminWorkspacesRoute
   '/class/$classId': typeof ClassClassIdRoute
   '/grades/$classId': typeof GradesClassIdRoute
   '/teacher/news': typeof TeacherNewsRoute
@@ -412,10 +430,12 @@ export interface FileRouteTypes {
     | '/admin/queries'
     | '/admin/report-layouts'
     | '/admin/scheduling'
+    | '/admin/school'
     | '/admin/settings'
     | '/admin/student-schedules'
     | '/admin/terms'
     | '/admin/users'
+    | '/admin/workspaces'
     | '/class/$classId'
     | '/grades/$classId'
     | '/teacher/news'
@@ -455,10 +475,12 @@ export interface FileRouteTypes {
     | '/admin/queries'
     | '/admin/report-layouts'
     | '/admin/scheduling'
+    | '/admin/school'
     | '/admin/settings'
     | '/admin/student-schedules'
     | '/admin/terms'
     | '/admin/users'
+    | '/admin/workspaces'
     | '/class/$classId'
     | '/grades/$classId'
     | '/teacher/news'
@@ -498,10 +520,12 @@ export interface FileRouteTypes {
     | '/admin/queries'
     | '/admin/report-layouts'
     | '/admin/scheduling'
+    | '/admin/school'
     | '/admin/settings'
     | '/admin/student-schedules'
     | '/admin/terms'
     | '/admin/users'
+    | '/admin/workspaces'
     | '/class/$classId'
     | '/grades/$classId'
     | '/teacher/news'
@@ -542,10 +566,12 @@ export interface RootRouteChildren {
   AdminQueriesRoute: typeof AdminQueriesRoute
   AdminReportLayoutsRoute: typeof AdminReportLayoutsRoute
   AdminSchedulingRoute: typeof AdminSchedulingRoute
+  AdminSchoolRoute: typeof AdminSchoolRoute
   AdminSettingsRoute: typeof AdminSettingsRoute
   AdminStudentSchedulesRoute: typeof AdminStudentSchedulesRoute
   AdminTermsRoute: typeof AdminTermsRoute
   AdminUsersRoute: typeof AdminUsersRoute
+  AdminWorkspacesRoute: typeof AdminWorkspacesRoute
   ClassClassIdRoute: typeof ClassClassIdRoute
   GradesClassIdRoute: typeof GradesClassIdRoute
   TeacherNewsRoute: typeof TeacherNewsRoute
@@ -720,6 +746,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminSchedulingRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/admin/school': {
+      id: '/admin/school'
+      path: '/admin/school'
+      fullPath: '/admin/school'
+      preLoaderRoute: typeof AdminSchoolRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/admin/settings': {
       id: '/admin/settings'
       path: '/admin/settings'
@@ -746,6 +779,13 @@ declare module '@tanstack/react-router' {
       path: '/admin/users'
       fullPath: '/admin/users'
       preLoaderRoute: typeof AdminUsersRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/admin/workspaces': {
+      id: '/admin/workspaces'
+      path: '/admin/workspaces'
+      fullPath: '/admin/workspaces'
+      preLoaderRoute: typeof AdminWorkspacesRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/class/$classId': {
@@ -878,10 +918,12 @@ const rootRouteChildren: RootRouteChildren = {
   AdminQueriesRoute: AdminQueriesRoute,
   AdminReportLayoutsRoute: AdminReportLayoutsRoute,
   AdminSchedulingRoute: AdminSchedulingRoute,
+  AdminSchoolRoute: AdminSchoolRoute,
   AdminSettingsRoute: AdminSettingsRoute,
   AdminStudentSchedulesRoute: AdminStudentSchedulesRoute,
   AdminTermsRoute: AdminTermsRoute,
   AdminUsersRoute: AdminUsersRoute,
+  AdminWorkspacesRoute: AdminWorkspacesRoute,
   ClassClassIdRoute: ClassClassIdRoute,
   GradesClassIdRoute: GradesClassIdRoute,
   TeacherNewsRoute: TeacherNewsRoute,
