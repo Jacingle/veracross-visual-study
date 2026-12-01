@@ -14,13 +14,111 @@ export type Database = {
   }
   public: {
     Tables: {
-      [_ in never]: never
+      portal_preferences: {
+        Row: {
+          payload: Json
+          user_id: string
+        }
+        Insert: {
+          payload?: Json
+          user_id: string
+        }
+        Update: {
+          payload?: Json
+          user_id?: string
+        }
+        Relationships: []
+      }
+      profiles: {
+        Row: {
+          active: boolean
+          id: string
+          login_disabled: boolean
+          person_id: string
+          school_user_id: string
+          username: string
+        }
+        Insert: {
+          active?: boolean
+          id: string
+          login_disabled?: boolean
+          person_id: string
+          school_user_id: string
+          username: string
+        }
+        Update: {
+          active?: boolean
+          id?: string
+          login_disabled?: boolean
+          person_id?: string
+          school_user_id?: string
+          username?: string
+        }
+        Relationships: []
+      }
+      school_record_history: {
+        Row: {
+          id: number
+          payload: Json
+          revision: number
+          saved_at: string
+        }
+        Insert: {
+          id?: never
+          payload: Json
+          revision: number
+          saved_at?: string
+        }
+        Update: {
+          id?: never
+          payload?: Json
+          revision?: number
+          saved_at?: string
+        }
+        Relationships: []
+      }
+      school_records: {
+        Row: {
+          id: string
+          payload: Json
+          revision: number
+          updated_at: string
+        }
+        Insert: {
+          id?: string
+          payload?: Json
+          revision?: number
+          updated_at?: string
+        }
+        Update: {
+          id?: string
+          payload?: Json
+          revision?: number
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      user_roles: {
+        Row: {
+          role: string
+          user_id: string
+        }
+        Insert: {
+          role: string
+          user_id: string
+        }
+        Update: {
+          role?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      initialize_school_admin: { Args: { _id: string }; Returns: boolean }
     }
     Enums: {
       [_ in never]: never
