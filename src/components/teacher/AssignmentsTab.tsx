@@ -30,7 +30,7 @@ export function AssignmentsTab({ courseId, list, roster, aid, sub }: Props) {
     const a = list.find((x) => x.id === aid);
     if (aid !== "new" && !a) return <p className="py-10 text-center text-[13px] text-muted-foreground">Assignment not found. <button className="text-vc-link-strong" onClick={() => go({})}>Back to list</button></p>;
     const i = a ? list.findIndex((x) => x.id === a.id) : -1;
-    const step = (d: number) => { const n = list[i + d]; if (n) go({ aid: n.id, sub }); };
+    const step = (d: number) => { const n = list[i + d]; if (n) go({ aid: n.id, ...(sub ? { sub } : {}) }); };
     const cur = sub ?? "details";
     const nice = (s: string) => s.charAt(0) + s.slice(1).toLowerCase();
     return (
@@ -104,7 +104,7 @@ function DatePick({ value, onChange, label }: { value: string; onChange: (v: str
   const d = value ? parseISO(value) : undefined;
   return (
     <Popover><PopoverTrigger asChild><button type="button" aria-label={label} className={`${box} flex items-center justify-between text-left text-[#9aa0a6]`}>{d ? format(d, "MMMM d, yyyy") : "Select date"}<CalendarDays className="size-3 text-[#555]" fill="currentColor" /></button></PopoverTrigger>
-      <PopoverContent align="start" sideOffset={8} className="w-[246px] rounded-[3px] border-[#f0f0f0] p-2 shadow-[0_2px_14px_rgba(0,0,0,.12)] [--cell-size:28px] [&_[data-selected-single=true]]:!rounded-[2px] [&_[data-selected-single=true]]:!bg-[#2f6fc4] [&_button]:text-[11px]"><Calendar mode="single" selected={d} defaultMonth={d} onSelect={(x) => x && onChange(isoDay(x))} /></PopoverContent></Popover>
+      <PopoverContent align="start" sideOffset={8} className="w-[246px] rounded-[3px] border-[#f0f0f0] p-2 shadow-[0_2px_14px_rgba(0,0,0,.12)] [--cell-size:28px] [&_[data-selected-single=true]]:!rounded-[2px] [&_[data-selected-single=true]]:!bg-[#2f6fc4] [&_button]:text-[11px]"><Calendar mode="single" selected={d} {...(d ? { defaultMonth: d } : {})} onSelect={(x) => x && onChange(isoDay(x))} /></PopoverContent></Popover>
   );
 }
 

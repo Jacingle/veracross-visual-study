@@ -12,7 +12,7 @@ export function VcSelect({ children, value, onChange, className = "", disabled, 
     if (!isValidElement(ch)) return;
     const el = ch as ReactElement<{ value?: string; children?: ReactNode; disabled?: boolean }>;
     const label = el.props.children;
-    opts.push({ value: String(el.props.value ?? (typeof label === "string" ? label : "")), label, disabled: el.props.disabled });
+    opts.push({ value: String(el.props.value ?? (typeof label === "string" ? label : "")), label, disabled: el.props.disabled ?? false });
   });
   const [open, setOpen] = useState(false);
   const [hot, setHot] = useState<string | null>(null);

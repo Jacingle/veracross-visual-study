@@ -48,9 +48,9 @@ function ClassManager() {
 }
 /** Shows what went wrong instead of a blank error page, so a broken document can be reported precisely. */
 class PaperGuard extends Component<{ children: ReactNode }, { err: Error | null }> {
-  state = { err: null as Error | null };
+  override state = { err: null as Error | null };
   static getDerivedStateFromError(err: Error) { return { err }; }
-  render() { return this.state.err ? <ErrorPage title="Something Went Wrong" message="This grade detail couldn't be shown." detail={`${this.state.err.message} Please contact your support representative if the problem continues.`} /> : this.props.children; }
+  override render() { return this.state.err ? <ErrorPage title="Something Went Wrong" message="This grade detail couldn't be shown." detail={`${this.state.err.message} Please contact your support representative if the problem continues.`} /> : this.props.children; }
 }
 /** A student's Grade Detail, same paper the student sees; opened in a new tab from the gradebook. */
 function StudentPaper({ c, sid }: { c: Section; sid: string | undefined }) {

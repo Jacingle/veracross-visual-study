@@ -142,7 +142,7 @@ export function GradesComments({ c, roster, list, sid }: { c: Section; roster: S
   );
 }
 
-export function Weights({ c, list, termId }: { c: Course; list: Assignment[]; termId?: string }) {
+export function Weights({ c, list, termId }: { c: Section; list: Assignment[]; termId?: string }) {
   const { weights, update, assignmentTypes } = useSchool();
   const used = [...new Set(list.map((a) => a.category))];
   const cats = [...new Set([...used, ...assignmentTypes.filter((t) => !t.obsolete).sort((x, y) => x.sortKey - y.sortKey).map((t) => t.description.toUpperCase())])];

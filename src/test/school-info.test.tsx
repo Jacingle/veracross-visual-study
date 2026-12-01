@@ -28,7 +28,7 @@ describe("School Information page", () => {
     fireEvent.change(screen.getByLabelText("City"), { target: { value: "Austin" } });
     expect(name.closest("[data-changed]")).not.toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "UPDATE" }));
-    await waitFor(() => expect(saved().school?.name).toBe("Oak Hill School"));
+    await waitFor(() => expect(saved().school?.['name']).toBe("Oak Hill School"));
     expect(saved().school).toMatchObject({ short: "OHS", domain: "oakhill.edu", city: "Austin" });
     expect(SCHOOL.name).toBe("Oak Hill School");
     expect(within(screen.getByRole("banner")).getByText("Oak Hill School")).toBeInTheDocument();
@@ -52,11 +52,11 @@ describe("School Information page", () => {
     const preview = await screen.findByAltText("Cedar Ridge Academy logo");
     expect((preview as HTMLImageElement).src).toMatch(/^data:image\/svg\+xml/);
     fireEvent.click(screen.getByRole("button", { name: "UPDATE" }));
-    await waitFor(() => expect(saved().school?.logo).toMatch(/^data:image\/svg\+xml/));
+    await waitFor(() => expect(saved().school?.['logo']).toMatch(/^data:image\/svg\+xml/));
     await waitFor(() => expect(screen.getByRole("banner").querySelector('img[src^="data:image/svg"]')).not.toBeNull());
     fireEvent.click(screen.getByRole("button", { name: /Remove/ }));
     fireEvent.click(screen.getByRole("button", { name: "UPDATE" }));
-    await waitFor(() => expect(saved().school?.logo).toBe(""));
+    await waitFor(() => expect(saved().school?.['logo']).toBe(""));
   });
 
   it("refuses a file that is not a picture", async () => {

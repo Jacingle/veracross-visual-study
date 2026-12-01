@@ -29,7 +29,7 @@ function ErrorComponent({ error, reset }: ErrorComponentProps) {
     reportLovableError(error, { boundary: "tanstack_root_error_component" });
   }, [error]);
 
-  return <ErrorPage title="Something Went Wrong" message="This page couldn't be shown." detail={`${error.message || "An unexpected error occurred."} Please contact your support representative if the problem continues.`}><button onClick={() => { router.invalidate(); reset(); }} className="mt-4 h-[28px] bg-[#333] px-4 text-[12px] text-white">Try again</button></ErrorPage>;
+  return <ErrorPage title="Something Went Wrong" message="This page couldn't be shown." detail={`${error instanceof Error ? error.message : "An unexpected error occurred."} Please contact your support representative if the problem continues.`}><button onClick={() => { router.invalidate(); reset(); }} className="mt-4 h-[28px] bg-[#333] px-4 text-[12px] text-white">Try again</button></ErrorPage>;
 }
 
 export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()({

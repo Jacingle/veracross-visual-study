@@ -79,7 +79,7 @@ export function PageEditor({ c, name, onBack }: { c: Section; name: string; onBa
   const AL: [("left" | "center" | "right"), string, ReactNode][] = [["left", "Left", <AlignLeft key="l" className="size-5" />], ["center", "Center", <AlignCenter key="c" className="size-5" />], ["right", "Right", <AlignRight key="r" className="size-5" />]];
 
   const panel = (b: PageBlock) => {
-    const bg = <><Label>Background Color</Label><div className="flex items-center gap-2"><Swatch value={b.bg ?? "#ffffff"} onChange={(v) => patch(b.id, { bg: v })} label="Background color" />{b.bg && <button type="button" onClick={() => patch(b.id, { bg: undefined })} className="text-[12px] text-vc-site-blue">Clear</button>}</div></>;
+    const bg = <><Label>Background Color</Label><div className="flex items-center gap-2"><Swatch value={b.bg ?? "#ffffff"} onChange={(v) => patch(b.id, { bg: v })} label="Background color" />{b.bg && <button type="button" onClick={() => commit(blocks.map((block) => { if (block.id !== b.id) return block; const { bg: _bg, ...rest } = block; return rest; }))} className="text-[12px] text-vc-site-blue">Clear</button>}</div></>;
     switch (b.type) {
       case "header": return <>{bg}<Label>Alignment</Label><Seg3 value={b.align} opts={AL} set={(v) => patch(b.id, { align: v })} />
         <Label>Text</Label><div className="flex gap-2"><input aria-label="Header text" className={Field} value={b.text} onChange={(e) => patch(b.id, { text: e.target.value })} />
