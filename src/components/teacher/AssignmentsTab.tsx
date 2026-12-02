@@ -1,12 +1,13 @@
+import { PopOut } from "@/components/common/MailEditor";
 import { PersonPhoto } from "@/components/common/PersonPhoto";
 import { VcSelect } from '@/components/teacher/VcSelect';
 import { Link, useNavigate } from "@tanstack/react-router";
 import { COMPLETION_STATUSES, completionOf, dropboxOf, onScoreEntered } from "@/lib/dropbox";
 import { format } from "date-fns";
-import { AlignLeft, Bold, CalendarDays, ChevronLeft, IndentDecrease, IndentIncrease, Italic, List, ListOrdered, Underline, ChevronRight, Check, FileText, Lock, Mail, MessageCircleMore, Paperclip, Plus, X } from "lucide-react";
+import { AlignLeft, Bold, CalendarDays, ChevronLeft, IndentDecrease, IndentIncrease, Italic, List, ListOrdered, Maximize2, Minimize2, Underline, ChevronRight, Check, FileText, Lock, Mail, MessageCircleMore, Paperclip, Plus, X } from "lucide-react";
 import { Calendar } from "@/components/ui/calendar";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { z } from "zod";
 import { useCategoryStyle } from "@/lib/category-colors";
@@ -86,17 +87,23 @@ function F({ label, children, className = "" }: { label: string; children: React
   return <div className={`mb-[13px] ${className}`}><div className="mb-[3px] text-[9.5px] uppercase leading-[12px] text-[#9aa0a6]">{label}</div>{children}</div>;
 }
 
-/** Small rich-text box: bold / italic / underline, lists, indent and alignment. */
+/** Small rich-text box: bold / italic / underline, lists, indent and alignment, with the full-screen pop-out window. */
 function RichText({ value, onChange, label }: { value: string; onChange: (v: string) => void; label: string }) {
-  const ref = useRef<HTMLDivElement>(null);
-  useEffect(() => { if (ref.current && ref.current.innerHTML !== value) ref.current.innerHTML = value; }, []); // eslint-disable-line react-hooks/exhaustive-deps
-  const cmd = (c: string) => (e: React.MouseEvent) => { e.preventDefault(); document.execCommand(c); onChange(ref.current?.innerHTML ?? ""); };
+  const ref = useRef<HTMLDivElement | null>(null);
+  const html = useRef(value);
+  const [big, setBig] = useState(false);
+  const setArea = useCallback((el: HTMLDivElement | null) => { ref.current = el; if (el && html.current && el.innerHTML !== html.current) el.innerHTML = html.current; }, []);
+  const mounted = useRef(false);
+  useEffect(() => { if (mounted.current) ref.current?.focus(); mounted.current = true; }, [big]);
+  const changed = () => { html.current = ref.current?.innerHTML ?? ""; onChange(html.current); };
+  const cmd = (c: string) => (e: React.MouseEvent) => { e.preventDefault(); document.execCommand(c); changed(); };
   const tools = [["bold", Bold], ["italic", Italic], ["underline", Underline], ["insertUnorderedList", List], ["insertOrderedList", ListOrdered], ["outdent", IndentDecrease], ["indent", IndentIncrease], ["justifyLeft", AlignLeft]] as const;
   return (
-    <div className="rounded-[3px] border border-[#ececec] focus-within:border-[#4fb3e6]">
-      <div className="flex h-[29px] items-center gap-[3px] border-b border-[#e6e6e6] px-[6px] shadow-[0_1px_0_#f1f1f1]">{tools.map(([c, I]) => <button key={c} type="button" title={c} aria-label={c} onMouseDown={cmd(c)} className="grid h-[24px] w-[27px] place-items-center rounded-[2px] text-[#555] hover:bg-[#ececec]"><I className="size-[11px]" strokeWidth={2.5} /></button>)}</div>
-      <div ref={ref} role="textbox" aria-multiline aria-label={label} contentEditable suppressContentEditableWarning onInput={(e) => onChange(e.currentTarget.innerHTML)} className="h-[160px] overflow-y-auto px-[7px] py-[6px] text-[11px] leading-[15px] outline-none [&_ol]:ml-5 [&_ol]:list-decimal [&_ul]:ml-5 [&_ul]:list-disc" />
-    </div>
+    <PopOut big={big} minHeight={189}>
+      <div role="toolbar" aria-label={`${label} tools`} className={`flex items-center gap-[3px] border-b border-[#e6e6e6] px-[6px] shadow-[0_1px_0_#f1f1f1] ${big ? "h-[48px]" : "h-[29px]"}`}>{tools.map(([c, I]) => <button key={c} type="button" title={c} aria-label={c} onMouseDown={cmd(c)} className="grid h-[24px] w-[27px] place-items-center rounded-[2px] text-[#555] hover:bg-[#ececec]"><I className="size-[11px]" strokeWidth={2.5} /></button>)}
+        <span className={big ? "bg-[#e3e3e3]" : ""}><button type="button" title={big ? "Close full screen" : "Full screen"} aria-label={big ? "Close full screen" : "Full screen"} onMouseDown={(e) => e.preventDefault()} onClick={() => setBig(!big)} className="grid h-[24px] w-[27px] place-items-center rounded-[2px] text-[#555] hover:bg-[#ececec]">{big ? <Minimize2 className="size-[11px]" strokeWidth={2.5} /> : <Maximize2 className="size-[11px]" strokeWidth={2.5} />}</button></span></div>
+      <div ref={setArea} role="textbox" aria-multiline aria-label={label} contentEditable suppressContentEditableWarning onInput={changed} onKeyDown={(e) => { if (e.key === "Escape" && big) { e.stopPropagation(); setBig(false); } }} className={`overflow-y-auto px-[7px] py-[6px] outline-none [&_ol]:ml-5 [&_ol]:list-decimal [&_ul]:ml-5 [&_ul]:list-disc ${big ? "min-h-0 flex-1 text-[15px] leading-[22px]" : "h-[160px] text-[11px] leading-[15px]"}`} />
+    </PopOut>
   );
 }
 

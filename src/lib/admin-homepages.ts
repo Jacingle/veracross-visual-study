@@ -18,9 +18,9 @@ export type MetricKey = "accounts" | "students" | "faculty" | "classes" | "cours
 export type Counter = { label: string; metric: MetricKey; to: AdminPath; search?: Record<string, string> };
 export type Homepage = { id: string; title: string; heading: string; group: string; sections: HomeSection[]; counters?: Counter[]; quick?: { find: HomeLink[]; add: HomeLink[] } };
 
-export const SYSTEM_HOME = { title: "System Administrator Homepage", to: "/admin" as const };
+export const SYSTEM_HOME = { title: "Main", to: "/admin" as const };
 /** The major areas of the system; the Rocket Ship lists homepages under these headings. */
-export const HOMEPAGE_GROUPS = ["System", "Academics", "People", "Communications & Business", "Portals"] as const;
+export const HOMEPAGE_GROUPS = ["General", "Academics", "People", "Communications & Business", "Portals"] as const;
 
 export const linkKind = (l: HomeLink): LinkKind => l.kind ?? ("action" in l ? "add" : l.to === "/admin/queries" ? "find" : "config");
 const link = (label: string, to: AdminPath, search?: Record<string, string>, kind?: LinkKind): HomeLink => ({ label, to, ...(search ? { search } : {}), ...(kind ? { kind } : {}) });
@@ -30,7 +30,7 @@ const findPeople = link("Find People", "/admin/queries", { source: "people" });
 
 /** The Main homepage: where every administrator lands, with the whole system's links. */
 export const SYSTEM_PAGE: Homepage = {
-  id: "system", title: SYSTEM_HOME.title, heading: "System Administration", group: "System",
+  id: "system", title: SYSTEM_HOME.title, heading: "Main", group: "General",
   quick: { find: [findPeople, findClasses], add: [add("Add Person", "new-person"), add("Add Course", "new-course"), add("Add Class", "new-class")] },
   counters: [
     { label: "Portal Accounts", metric: "accounts", to: "/admin/users" }, { label: "Students", metric: "students", to: "/admin/users", search: { role: "student" } },

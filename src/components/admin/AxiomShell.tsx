@@ -1,14 +1,10 @@
 import { useRouterState } from "@tanstack/react-router";
-import { ChevronDown, Star } from "lucide-react";
 import { useEffect, type ReactNode } from "react";
 import { RoleGate } from "@/components/auth/RoleGate";
-import { AddHoverMenu } from "@/components/admin/AdminTools";
-import { HomepageAnchor, Launchpad, type Crumb } from "@/components/admin/Launchpad";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
-import { Button } from "@/components/ui/button";
-import { ALL_HOMEPAGES, homepageById, homepagesByGroup } from "@/lib/admin-homepages";
+import { HomepageFrame } from "@/components/admin/HomepageFrame";
+import { Launchpad, type Crumb } from "@/components/admin/Launchpad";
+import { homepageById } from "@/lib/admin-homepages";
 import { useAdminWorkspace } from "@/lib/admin-workspace";
-import { isHomepagePath } from "@/lib/axiom-nav";
 import { useSchool } from "@/lib/school-store";
 
 export { AXIOM_LINKS } from "@/components/admin/axiom-links";
@@ -30,24 +26,9 @@ function Frame({ title, crumbs, actions, recordMenu, children }: { title: string
   useEffect(() => { if (workspace.ready && path) workspace.visit({ title, path }); }, [title, path, workspace.ready]);
   const here = pathname.startsWith("/admin/home/") ? homepageById(pathname.split("/")[3] ?? "") : pathname === "/admin" || pathname === "/admin/" ? homepageById("system") : undefined;
   return (
-    <div className="min-h-screen bg-ax-side text-[13px]">
+    <div className="min-h-screen bg-[#ececec] text-[13px]">
       <Launchpad title={title} crumbs={crumbs} actions={actions} recordMenu={recordMenu} />
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-vc-line bg-background px-4 py-2">
-        <h1 className="text-[18px] font-normal text-ax-top">{title}</h1>
-        <div className="flex items-center gap-2">
-          {!isHomepagePath(pathname) && <AddHoverMenu />}
-          <Button variant="ghost" size="icon" aria-label="Favorite this page" title="Favorite this page" className="size-7" onClick={() => workspace.toggleFavorite({ title, path })}><Star className={`size-4 ${workspace.favorites.some((f) => f.path === path) ? "fill-current text-vc-tile-warm-fg" : "text-vc-gray"}`} /></Button>
-          {isHomepagePath(pathname) && (
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild><Button variant="outline" size="sm" className="h-7 text-[12px]">Related Pages<ChevronDown className="size-3" /></Button></DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="min-w-[240px]">
-                {[...homepagesByGroup()].sort((a, b) => Number(b.group === here?.group) - Number(a.group === here?.group)).map((g) => <div key={g.group}><DropdownMenuLabel className="text-[11px] uppercase text-muted-foreground">{g.group}</DropdownMenuLabel>{g.pages.filter((h) => h.id !== here?.id).map((h) => <DropdownMenuItem key={h.id} asChild><HomepageAnchor h={h}>{h.title}</HomepageAnchor></DropdownMenuItem>)}</div>)}
-                {ALL_HOMEPAGES.length < 2 && <DropdownMenuLabel>No related pages</DropdownMenuLabel>}
-              </DropdownMenuContent>
-            </DropdownMenu>)}
-        </div>
-      </div>
-      <main className="min-w-0 p-3 sm:p-4">{children}</main>
+      {here ? <HomepageFrame page={here}>{children}</HomepageFrame> : <main className="min-w-0 p-3 sm:p-4">{children}</main>}
     </div>
   );
 }

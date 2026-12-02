@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { AxField } from "@/components/admin/AxiomDetail";
 import { AxiomShell } from "@/components/admin/AxiomShell";
 import { Route as HomeRoute } from "@/routes/admin.index";
+import { Route as HomepageRoute } from "@/routes/admin.home.$pageId";
 import { Route as WorkspacesRoute } from "@/routes/admin.workspaces";
 import { SchoolStoreProvider } from "@/lib/school-store";
 import { PortalStoreProvider } from "@/lib/portal-store";
@@ -29,27 +30,30 @@ afterEach(cleanup);
 describe("Axiom Launchpad", () => {
   it("opens the homepage list with the backtick key and groups homepages by area", async () => {
     mount([{ route: HomeRoute, path: "/admin/" }], "/admin/");
-    await screen.findByRole("heading", { name: "System Administration" });
+    await screen.findByRole("region", { name: "General" });
     fireEvent.keyDown(document, { key: "`" });
-    const panel = await screen.findByRole("dialog", { name: "Homepages" });
-    for (const g of ["System", "Academics", "People", "Communications & Business", "Portals"]) expect(within(panel).getByRole("heading", { name: g })).toBeInTheDocument();
+    const panel = await screen.findByRole("dialog", { name: "Launchpad" });
+    for (const g of ["General", "Academics", "People", "Communications & Business", "Portals"]) expect(within(panel).getByRole("heading", { name: g })).toBeInTheDocument();
     expect(within(panel).getByRole("link", { name: "Scheduling" })).toBeInTheDocument();
-    expect(within(panel).getByRole("link", { name: "Student Schedules" })).toBeInTheDocument();
+    expect(within(panel).getByRole("link", { name: "Main" })).toBeInTheDocument();
     fireEvent.keyDown(document, { key: "Escape" });
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
   });
 
   it("searches with / and shows each result's type", async () => {
     mount([{ route: HomeRoute, path: "/admin/" }], "/admin/");
-    await screen.findByRole("heading", { name: "System Administration" });
+    await screen.findByRole("region", { name: "General" });
     fireEvent.keyDown(document, { key: "/" });
     const box = await screen.findByRole("combobox");
     fireEvent.change(box, { target: { value: "student sched" } });
     const list = await screen.findByRole("listbox");
     expect(within(list).getByText("Student Schedules")).toBeInTheDocument();
-    expect(within(list).getByText("Report")).toBeInTheDocument();
+    expect(within(list).getByText("REPORT")).toBeInTheDocument();
     fireEvent.change(box, { target: { value: "abbott" } });
-    expect(await within(await screen.findByRole("listbox")).findByText("Student (9)")).toBeInTheDocument();
+    const row = await within(await screen.findByRole("listbox")).findByText("Grade 9");
+    expect(row).toBeInTheDocument();
+    expect(within(screen.getByRole("listbox")).getByText("Ann Abbott")).toBeInTheDocument();
+    expect(within(screen.getByRole("listbox")).getByText("RECORD")).toBeInTheDocument();
   });
 
   it("saves the Ctrl+S key to the screen's UPDATE button", async () => {
@@ -61,21 +65,47 @@ describe("Axiom Launchpad", () => {
   });
 });
 
-describe("System homepage", () => {
-  it("shows counter tiles, link tiles with typed links, quick Add and a task filter", async () => {
+describe("Main homepage", () => {
+  it("shows the General, Today and Available Pages cards, with an expander for each area and the Find links", async () => {
     mount([{ route: HomeRoute, path: "/admin/" }], "/admin/");
+    const general = await screen.findByRole("region", { name: "General" });
+    expect(screen.getByRole("region", { name: "Today" })).toBeInTheDocument();
+    expect(screen.getByRole("region", { name: "Available Pages" })).toBeInTheDocument();
+    for (const f of ["Find People", "Find Students", "Find Classes", "Find Staff/Faculty"]) expect(within(general).getByRole("link", { name: f })).toBeInTheDocument();
+    const sched = within(general).getByRole("button", { name: "Scheduling" });
+    expect(sched).toHaveAttribute("aria-expanded", "false");
+    expect(within(general).queryByRole("link", { name: "Student Schedules" })).toBeNull();
+    fireEvent.click(sched);
+    expect(sched).toHaveAttribute("aria-expanded", "true");
+    expect(within(general).getByRole("link", { name: "Student Schedules" })).toBeInTheDocument();
+    expect(within(screen.getByRole("region", { name: "Available Pages" })).getByRole("link", { name: /Documentation/ })).toHaveAttribute("href", expect.stringContaining("veracross"));
+  });
+
+  it("has the Homepage and Shared Workspace tabs, with Add and Related Pages beside them", async () => {
+    mount([{ route: HomeRoute, path: "/admin/" }], "/admin/");
+    await screen.findByRole("region", { name: "General" });
+    expect(screen.getByRole("heading", { name: "Main" })).toBeInTheDocument();
+    expect(screen.getByRole("tab", { name: "Homepage" })).toHaveAttribute("aria-selected", "true");
+    expect(screen.getByRole("button", { name: /Add/ })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Related Pages/ })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("tab", { name: "Shared Workspace" }));
+    expect(await screen.findByRole("region", { name: "Shared Workspace" })).toBeInTheDocument();
+    expect(screen.queryByRole("region", { name: "General" })).toBeNull();
+  });
+});
+
+describe("Other homepages", () => {
+  it("shows counter tiles, link tiles with typed links and a task filter under the same banner and tabs", async () => {
+    mount([{ route: HomepageRoute, path: "/admin/home/$pageId" }], "/admin/home/academic-configuration");
     const counters = await screen.findByLabelText("Counter tiles");
-    expect(within(counters).getByText("Students").nextElementSibling).toHaveTextContent("2");
-    const tile = screen.getByRole("region", { name: "Scheduling" });
-    expect(within(tile).getByRole("link", { name: /Student Schedules/ })).toBeInTheDocument();
-    expect(within(tile).getByLabelText("Report")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Add" })).toBeInTheDocument();
+    expect(within(counters).getByText("Class Sections")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Academic Configuration" })).toBeInTheDocument();
+    expect(screen.getByRole("tab", { name: "Shared Workspace" })).toBeInTheDocument();
+    const tile = screen.getByRole("region", { name: "2. Grading Configuration" });
+    expect(within(tile).getByRole("link", { name: /Assignment Types/ })).toBeInTheDocument();
     fireEvent.change(screen.getByLabelText("Find a task"), { target: { value: "assignment" } });
-    expect(screen.queryByRole("region", { name: "Scheduling" })).not.toBeInTheDocument();
-    expect(screen.getByRole("region", { name: "Academics" })).toBeInTheDocument();
-    fireEvent.change(screen.getByLabelText("Find a task"), { target: { value: "" } });
-    fireEvent.click(screen.getByRole("button", { name: "Set-up links for General" }));
-    expect(within(screen.getByRole("region", { name: "General" })).getByText("Set-up")).toBeInTheDocument();
+    expect(screen.queryByRole("region", { name: "3. Scheduling" })).not.toBeInTheDocument();
+    expect(screen.getByRole("region", { name: "2. Grading Configuration" })).toBeInTheDocument();
   });
 });
 
@@ -95,7 +125,7 @@ describe("Organize and Workspaces", () => {
     expect(item).toBeInTheDocument();
     fireEvent.keyDown(document, { key: "~" });
     const fav = await screen.findByRole("dialog", { name: "Favorites" });
-    expect(within(fav).getByRole("link", { name: "My workspace page" })).toBeInTheDocument();
+    expect(within(fav).getByRole("link", { name: /My workspace page/ })).toBeInTheDocument();
     fireEvent.keyDown(document, { key: "Escape" });
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
     fireEvent.click(screen.getByRole("button", { name: "Remove My workspace page" }));

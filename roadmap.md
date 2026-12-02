@@ -43,3 +43,38 @@
 - [x] Category colors chosen on Weights used app-wide; teacher picks which types show in gradebook
 - [x] Attendance Detail / printable schedule reports to match references
 - [x] Assignment Students tab: bulk edit, select, A→Z sort, photos; gradebook header hover details
+
+## Axiom administrator replica (17 pictures from the Nov 29 batch)
+
+Rule from the owner: each picture must have something EXACTLY like it (new or replacing what was there); remove what is not in the picture. Work in groups, hand each group over as a `.patch` (the owner applies patches with `git am`; uploading a .patch file to GitHub does nothing). Pictures are in the owner's uploads, named `Screenshot_2026-11-29_at_5_*`, in the order below.
+
+How to check a screen: run `npx vite dev --port 5199`, seed `localStorage["cra-school-v2"]` (see `src/test/launchpad.test.tsx` for a seed) with `sessionId: "u-admin"`, and screenshot at 1076x700 next to the picture.
+
+**Group A: top bar and homepage (pictures 1 to 5) - DONE**
+- [x] 1 Main homepage: sky banner with the page title, Homepage / Shared Workspace tabs, + Add and Related Pages, General / Today / Available Pages cards (`MainHomepage.tsx`, `HomepageFrame.tsx`, `main-homepage.ts`)
+- [x] 2 Launchpad (rocket): white bar, columns by group, current homepage highlighted, "Launchpad" tooltip
+- [x] 3 Search overlay: big "search for homepages, workspaces, queries, and students/faculty/staff"
+- [x] 4 Search results: ALL / type filter on the left, RECORD tags, blue selected row, grade or Staff in italics
+- [x] 5 History: HOMEPAGE / RECORD / RESULTS tags, "8 minutes ago", ring indicators
+- Bar: school name + username menu (Faculty Portal, Student Portal, Log out), arrow-shaped breadcrumb, lightning (Actions) and + (Save to Workspace) buttons, history, workspaces, help (opens documentation)
+
+**Group B: workspaces (pictures 6, 7, 13)** - TODO
+- [ ] 6 Workspace Overview: title, "search workspaces...", Personal and Shared sections of gold tiles headed "WORKSPACE" (`WorkspaceTile.tsx` exists; `/admin/workspaces` still has the old layout)
+- [ ] 7 One workspace: breadcrumb "Workspace Overview", path at the right, "Sort by: Description", Workspaces section with green Add Workspace and tiles headed "5 Items", Queries section with Edit, Notes panel at the right
+- [ ] 13 "Save to Workspace..." dialog from the + button: Personal / Shared / Users, folder tree, Type Bookmark | New Query, Favorite star, Description, Add New Workspace..., Save New Query, Cancel (replaces `OrganizeMenu`'s dialog)
+
+**Group C: queries (pictures 11, 12, 14, 15, 16)** - TODO
+- [ ] 11 Query designer: Query / Fields tabs, field palette with search, Properties / Style panel, field roles, record type select at the bottom left
+- [ ] 12 Query results grid: checkboxes, linked Person ID and Full Name, "347 records" footer, Design and Run Query in the bar
+- [ ] 14 Lightning button on results: Query Results Actions (Batch Update Records, Batch Delete Records, Export to Excel, Export to CSV, Close)
+- [ ] 15 Field criteria: operator list (is, is not, is blank, is not blank, begins with, does not begin with, contains)
+- [ ] 16 All Classes results: School Level, Primary Grade Level, Class ID, Description, Teacher, Student Counts "3 (M: 1, F: 2)", Status
+
+**Group D: records (pictures 8, 9, 10, 17)** - TODO
+- [ ] 8 Student record General: sidebar (General, Boarding, Related People, Emergency, Attendance, Schedule, Schedule - ALL, Communication, Behavior/Comments; Programs; Grades; IB), three-column form, photo. Also owed from the earlier request: Prefix on faculty, Username separate from Email 1 (directory/contact email must use Email 1), working student tabs and some faculty tabs
+- [ ] 9 Student Communication tab: Student / Parents boxes and a messages grid
+- [ ] 10 Household record: sidebar, form, and a members grid (Name Prefix, First Name, Last Name, Head of House, Email 1, Roles)
+- [ ] 17 Class record: sidebar (General, Attendance, Communication, Configuration, Schedule, Reports), form, Add Record students grid
+
+**Not built yet because the app has no data or screens for them (waiting on the owner's answer):** Find Households, Find Groups, Find Group Events, Find Future Students, Find Alumni/Former Students, Find Organizations, Find Individual Events, Find Volunteers, Find Reports, Where is Student/Faculty Now?, School/Staff Calendar, Master Attendance (by level and by class), and the Launchpad's Registration, Business, Daily Logistics and System/IT columns.
+

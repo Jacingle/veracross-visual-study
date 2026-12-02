@@ -7,7 +7,7 @@ export type HitKind = "Homepage" | "Find" | "Add" | "Report" | "Configuration" |
 export type NavHit = { kind: HitKind; label: string; hint: string; dest: Dest };
 
 type Person = { first: string; last: string; email: string; role: string; grade?: number | undefined; preferred?: string | undefined; active: boolean };
-const ROLE = { admin: "Administrator", teacher: "Faculty", student: "Student" } as Record<string, string>;
+const gradeLabel = (g: number) => (g <= 0 ? "Kindergarten" : `Grade ${g}`);
 const LINK_KIND = { find: "Find", add: "Add", report: "Report", config: "Configuration" } as const;
 const LINK_HINT = { Find: "Find query", Add: "Add record", Report: "Report", Configuration: "Configuration" } as const;
 
@@ -22,7 +22,7 @@ export function searchAxiom(term: string, data: { users: Person[]; sections: { i
     return { kind, label: p.label, hint: LINK_HINT[kind], dest: "action" in h ? { action: h.action } : "to" in h ? { to: h.to, ...(h.search ? { search: h.search } : {}) } : { to: "/admin" } };
   });
   const people: NavHit[] = data.users.filter((u) => `${u.first} ${u.last} ${u.preferred ?? ""} ${u.email}`.toLowerCase().includes(t)).slice(0, 5)
-    .map((u) => ({ kind: "Person", label: `${u.last}, ${u.preferred || u.first}`, hint: `${ROLE[u.role] ?? u.role}${u.role === "student" ? ` (${u.grade ?? 9})` : ""}${u.active ? "" : " · Inactive"}`, dest: { to: "/admin/users", search: { q: u.email } } }));
+    .map((u) => ({ kind: "Person", label: `${u.preferred || u.first} ${u.last}`, hint: `${u.role === "student" ? gradeLabel(u.grade ?? 9) : "Staff"}${u.active ? "" : " · Inactive"}`, dest: { to: "/admin/users", search: { q: u.email } } }));
   const classes: NavHit[] = data.sections.filter((c) => `${c.code} ${c.name} ${c.id}`.toLowerCase().includes(t)).slice(0, 5).map((c) => ({ kind: "Class", label: `${c.code}: ${c.name}`, hint: "Class", dest: { to: "/admin/courses/$courseId", params: { courseId: c.id } } }));
   const courses: NavHit[] = data.courses.filter((c) => `${c.id} ${c.name}`.toLowerCase().includes(t)).slice(0, 4).map((c) => ({ kind: "Course", label: `${c.name} (${c.id})`, hint: c.dept ? `Course · ${c.dept}` : "Course", dest: { to: "/admin/course/$courseNo", params: { courseNo: c.id } } }));
   return [...pages, ...people, ...classes, ...courses];
@@ -51,3 +51,24 @@ export function historyTag(path: string): HistoryTag {
   return "Page";
 }
 export const isHomepagePath = (path: string) => historyTag(path) === "Homepage";
+
+/** The grey tag in front of each search result and history row. */
+export type Tag = "HOMEPAGE" | "RECORD" | "QUERY" | "RESULTS" | "WORKSPACE" | "REPORT" | "PAGE";
+const HIT_TAG: Record<HitKind, Tag> = { Homepage: "HOMEPAGE", Find: "QUERY", Add: "PAGE", Report: "REPORT", Configuration: "PAGE", Person: "RECORD", Class: "RECORD", Course: "RECORD" };
+export const hitTag = (k: HitKind): Tag => HIT_TAG[k];
+/** History tags: a query's screen is its results. */
+export function historyLabel(path: string): Tag {
+  const t = historyTag(path);
+  return t === "Homepage" ? "HOMEPAGE" : t === "Record" ? "RECORD" : t === "Query" ? "RESULTS" : t === "Workspace" ? "WORKSPACE" : "PAGE";
+}
+/** "just now", "8 minutes ago", "an hour ago", "3 hours ago", "yesterday", "5 days ago". */
+export function timeAgo(at: number | undefined, now: number): string {
+  if (at === undefined) return "earlier";
+  const min = Math.max(0, Math.floor((now - at) / 60000));
+  if (min < 1) return "just now";
+  if (min < 60) return min === 1 ? "a minute ago" : `${min} minutes ago`;
+  const h = Math.floor(min / 60);
+  if (h < 24) return h === 1 ? "an hour ago" : `${h} hours ago`;
+  const d = Math.floor(h / 24);
+  return d === 1 ? "yesterday" : `${d} days ago`;
+}

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { ALL_HOMEPAGES, HOMEPAGES, homepagesByGroup, linkKind, metrics, pageHits, SYSTEM_PAGE, type AdminPath } from "./admin-homepages";
-import { historyTag, searchAxiom, shortcutFor } from "./axiom-nav";
+import { historyLabel, historyTag, hitTag, searchAxiom, shortcutFor, timeAgo } from "./axiom-nav";
 import { addItem, addSub, childrenOf, ensureWorkspaces, favoritesOf, personalId, removeItem, removeWorkspace, renameWorkspace, sharedId, toggleFavorite, trail, visibleTo } from "./workspaces";
 import { AXIOM_LINKS } from "@/components/admin/AxiomShell";
 
@@ -16,7 +16,8 @@ describe("homepages", () => {
     for (const l of AXIOM_LINKS) if (l.to !== "/admin") expect(reachable.has(l.to as AdminPath), l.to).toBe(true);
   });
   it("groups homepages under major areas and types links as find, add, report or configuration", () => {
-    expect(homepagesByGroup().map((g) => g.group)[0]).toBe("System");
+    expect(homepagesByGroup().map((g) => g.group)[0]).toBe("General");
+    expect(SYSTEM_PAGE.title).toBe("Main");
     expect(homepagesByGroup().flatMap((g) => g.pages)).toHaveLength(ALL_HOMEPAGES.length);
     expect(linkKind({ label: "x", action: "new-class" })).toBe("add");
     expect(linkKind({ label: "x", to: "/admin/queries" })).toBe("find");
@@ -35,11 +36,11 @@ describe("homepages", () => {
 });
 
 describe("Launchpad search and keys", () => {
-  it("suggests homepages, links, people with role and grade, classes and courses", () => {
+  it("suggests homepages, links, people with grade or Staff, classes and courses", () => {
     expect(searchAxiom("a", data)).toEqual([]);
     const people = searchAxiom("lovelace", data);
-    expect(people[0]).toMatchObject({ kind: "Person", label: "Lovelace, Ada", hint: "Student (10)", dest: { to: "/admin/users", search: { q: "ada@x.org" } } });
-    expect(searchAxiom("hopper", data)[0]?.hint).toBe("Faculty · Inactive");
+    expect(people[0]).toMatchObject({ kind: "Person", label: "Ada Lovelace", hint: "Grade 10", dest: { to: "/admin/users", search: { q: "ada@x.org" } } });
+    expect(searchAxiom("hopper", data)[0]?.hint).toBe("Staff · Inactive");
     const kinds = searchAxiom("english", data).map((h) => h.kind);
     expect(kinds).toEqual(["Class", "Course"]);
     expect(searchAxiom("scheduling", data).some((h) => h.kind === "Homepage" && "params" in h.dest)).toBe(true);
@@ -54,6 +55,20 @@ describe("Launchpad search and keys", () => {
     expect(shortcutFor(k("s", { ctrlKey: true }), true)).toBe("save");
     expect(shortcutFor(k("S", { metaKey: true }), false)).toBe("save");
     expect(shortcutFor(k("x"), false)).toBeNull();
+  });
+  it("tags results and history rows like Axiom: HOMEPAGE, RECORD, RESULTS", () => {
+    expect([hitTag("Homepage"), hitTag("Person"), hitTag("Class"), hitTag("Find"), hitTag("Report")]).toEqual(["HOMEPAGE", "RECORD", "RECORD", "QUERY", "REPORT"]);
+    expect([historyLabel("/admin"), historyLabel("/admin/courses/ENG-1"), historyLabel("/admin/queries?source=people"), historyLabel("/admin/workspaces"), historyLabel("/admin/terms")]).toEqual(["HOMEPAGE", "RECORD", "RESULTS", "WORKSPACE", "PAGE"]);
+  });
+  it("says how long ago a screen was opened", () => {
+    const now = 10_000_000_000;
+    expect(timeAgo(undefined, now)).toBe("earlier");
+    expect(timeAgo(now - 20_000, now)).toBe("just now");
+    expect(timeAgo(now - 8 * 60_000, now)).toBe("8 minutes ago");
+    expect(timeAgo(now - 70 * 60_000, now)).toBe("an hour ago");
+    expect(timeAgo(now - 3 * 3_600_000, now)).toBe("3 hours ago");
+    expect(timeAgo(now - 30 * 3_600_000, now)).toBe("yesterday");
+    expect(timeAgo(now - 5 * 86_400_000, now)).toBe("5 days ago");
   });
   it("tags history entries by function", () => {
     expect(historyTag("/admin")).toBe("Homepage");
