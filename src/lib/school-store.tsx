@@ -10,6 +10,7 @@ import { defaultWeights, weightedAverage } from "./grading";
 import campus from "@/assets/campus-bg.jpg";
 import blossoms from "@/assets/faculty-bg.jpg";
 import graduation from "@/assets/portal-bg.jpg";
+import lobby from "@/assets/school-lobby.jpg";
 import painting from "@/assets/class-bg.jpg";
 import { setTypeColors } from "./type-colors";
 import { isOtherClass, normalizeCourseType } from "./course-types";
@@ -30,6 +31,7 @@ export const BACKGROUNDS: { key: string; label: string; src: string }[] = [
   { key: "campus", label: "Clock Tower", src: campus },
   { key: "blossoms", label: "Spring Campus", src: blossoms },
   { key: "painting", label: "Painting", src: painting },
+  { key: "school", label: "School Lobby", src: lobby },
 ];
 /** Resolve a background setting: preset key, custom https URL, or "none". */
 export const bgSrc = (v: string) => (v === "none" ? null : BACKGROUNDS.find((b) => b.key === v)?.src ?? (/^(https?:\/\/|data:image\/)/.test(v) ? v : null));
@@ -53,10 +55,12 @@ const SEED_SECTIONS: Section[] = ALL_SECTIONS.map((c) => ({
 export const yearLabel = (id: string) => makeYear(Number(id)).label;
 
 export type PortalTheme = { bg: string; topbar: string; navbar: string; blur: boolean; fullscreen?: boolean };
+/** Bump when DEFAULT_SETTINGS change: browsers that still hold the old untouched defaults pick up the new ones once. */
+const THEME_V = 2;
 export type Settings = { student: PortalTheme; teacher: PortalTheme; login: { bg: string; message: string } };
 export const DEFAULT_SETTINGS: Settings = {
-  student: { bg: "none", topbar: "", navbar: "", blur: false },
-  teacher: { bg: "none", topbar: "", navbar: "", blur: false },
+  student: { bg: "graduation", topbar: "", navbar: "", blur: false },
+  teacher: { bg: "school", topbar: "", navbar: "", blur: false },
   login: { bg: "none", message: "Please log in using your Cedar Ridge username and password." },
 };
 
@@ -84,7 +88,7 @@ export const SEED_TYPES: AssignmentType[] = [
 import type { Weight } from "./grading";
 
 export type State = {
-  users: User[]; sessionId: string | null; settings: Settings;
+  users: User[]; sessionId: string | null; settings: Settings; themeV?: number;
   custom: CustomAssignment[];
   scores: Record<string, string>; aStatus: Record<string, string>; pub: Record<string, boolean>;
   attendance: Record<string, string>; attNotes: Record<string, string>; attDone: string[];
@@ -118,6 +122,11 @@ function normalize(v: Partial<State>): State {
   if (v.courses) v.courses = v.courses.map((c) => ({ ...c, type: normalizeCourseType(c.type) }));
   // A class has one teacher; extra teachers saved by older versions become teacher's aides.
   if (v.sections) v.sections = v.sections.map((c) => ({ ...c, type: normalizeCourseType(c.type), ...(c.teacherIds.length > 1 ? { teacherIds: c.teacherIds.slice(0, 1), aideIds: [...new Set([...(c.aideIds ?? []), ...c.teacherIds.slice(1)])] } : {}) }));
+  if (v.themeV !== THEME_V) {
+    // Saved settings beat the defaults, so a changed default never showed: an untouched "none" is the old default.
+    if (v.settings) v.settings = { ...v.settings, student: v.settings.student?.bg === "none" ? { ...v.settings.student, bg: DEFAULT_SETTINGS.student.bg } : v.settings.student, teacher: v.settings.teacher?.bg === "none" ? { ...v.settings.teacher, bg: DEFAULT_SETTINGS.teacher.bg } : v.settings.teacher };
+    v.themeV = THEME_V;
+  }
   const st = { ...DEFAULT_SETTINGS, ...v.settings };
   const { sessionId: _a, impersonatorId: _b, ...rest } = v;
   return { ...INITIAL, ...rest, sessionId: null, users: v.users ?? [], settings: { student: { ...DEFAULT_SETTINGS.student, ...st.student }, teacher: { ...DEFAULT_SETTINGS.teacher, ...st.teacher }, login: { ...DEFAULT_SETTINGS.login, ...st.login } } } as State;

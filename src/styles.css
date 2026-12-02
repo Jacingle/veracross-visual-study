@@ -283,11 +283,7 @@
   a { cursor: pointer; }
 }
 
-/* Faculty portal palette: same tokens, green defaults (admin can override in Portal Settings). */
-.portal-faculty {
-  --vc-topbar: oklch(0.43 0.1 145);
-  --vc-navbar: oklch(0.53 0.12 145);
-}
+/* Faculty portal uses the same navy bars as the student portal (admin can still override each in Portal Settings). */
 
 /* Matching trapezoid and parallelogram share a 10px slope. */
 .portal-title { clip-path: polygon(10px 0, calc(100% - 10px) 0, 100% 100%, 0 100%); }
