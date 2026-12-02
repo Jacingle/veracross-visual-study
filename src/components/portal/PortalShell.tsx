@@ -1,7 +1,8 @@
 import { PageLoading } from "@/components/common/PageLoading";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { AlignLeft, CalendarDays, ChevronDown } from "lucide-react";
-import { useState, type ComponentType, type CSSProperties, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ComponentType, type CSSProperties, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 import { PersonPhoto } from "@/components/common/PersonPhoto";
 import { ImageCropper } from "@/components/common/ImageCropper";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
@@ -40,16 +41,55 @@ const NAV = {
 /** Top-bar links: the hover block fills the bar height with a 20% white wash. */
 const TOP_LINK = "flex h-full items-center gap-2 px-2.5 [--cut:var(--vc-topbar)] hover:bg-primary-foreground/20 hover:[--cut:color-mix(in_oklab,var(--vc-topbar)_80%,white)]";
 
-/** Portal frame: two-row top bar + customizable background + white content card. */
+type ShellCfg = { portal: Portal | undefined; wide: boolean; bare: boolean; maxWidth: number | undefined; fullWidth: boolean };
+type ShellCtl = { host: HTMLElement | null; claim: (cfg: ShellCfg) => void; release: () => void };
+const ShellContext = createContext<ShellCtl | null>(null);
+const useIsoLayoutEffect = typeof window !== "undefined" ? useLayoutEffect : useEffect;
+
+/**
+ * Mounted once at the root. The top bar, background and white content box live here and never remount, so going to
+ * another page only swaps what is inside the box. Each page's <PortalShell> sends its content into the box.
+ */
+export function PortalFrameHost({ children }: { children: ReactNode }) {
+  const [cfg, setCfg] = useState<ShellCfg | null>(null);
+  const [host, setHost] = useState<HTMLElement | null>(null);
+  const claims = useRef(0);
+  const claim = useCallback((next: ShellCfg) => {
+    claims.current++;
+    setCfg((p) => (p && p.portal === next.portal && p.wide === next.wide && p.bare === next.bare && p.maxWidth === next.maxWidth && p.fullWidth === next.fullWidth ? p : next));
+  }, []);
+  // The old page lets go and the next page claims in the same commit; only clear when nobody claimed.
+  const release = useCallback(() => {
+    const seen = claims.current;
+    queueMicrotask(() => { if (claims.current === seen) setCfg(null); });
+  }, []);
+  const ctl = useMemo(() => ({ host, claim, release }), [host, claim, release]);
+  return (
+    <ShellContext.Provider value={ctl}>
+      {children}
+      {cfg && <Frame {...cfg} contentRef={setHost} />}
+    </ShellContext.Provider>
+  );
+}
+
+/** Portal page: checks access, then shows its content in the persistent frame (top bar, background, content box). */
 export function PortalShell({ children, portal, area, wide = false, bare = false, maxWidth, fullWidth = false }: { children: ReactNode; portal?: Portal; area?: Area; wide?: boolean; bare?: boolean; maxWidth?: number; fullWidth?: boolean }) {
   return (
     <RoleGate area={area ?? portal ?? "shared"}>
-      <Frame portal={portal} wide={wide} bare={bare} maxWidth={maxWidth} fullWidth={fullWidth}>{children}</Frame>
+      <Slot portal={portal} wide={wide} bare={bare} maxWidth={maxWidth} fullWidth={fullWidth}>{children}</Slot>
     </RoleGate>
   );
 }
 
-function Frame({ children, portal, wide, bare, maxWidth, fullWidth }: { children: ReactNode; portal: Portal | undefined; wide: boolean; bare: boolean; maxWidth: number | undefined; fullWidth: boolean }) {
+function Slot({ children, portal, wide, bare, maxWidth, fullWidth }: ShellCfg & { children: ReactNode }) {
+  const ctl = useContext(ShellContext);
+  const claim = ctl?.claim, release = ctl?.release;
+  useIsoLayoutEffect(() => { claim?.({ portal, wide, bare, maxWidth, fullWidth }); }, [claim, portal, wide, bare, maxWidth, fullWidth]);
+  useIsoLayoutEffect(() => () => release?.(), [release]);
+  return ctl?.host ? createPortal(children, ctl.host) : null;
+}
+
+function Frame({ contentRef, portal, wide, bare, maxWidth, fullWidth }: ShellCfg & { contentRef: (el: HTMLElement | null) => void }) {
   const { user, settings, logout, photos, update, sections, impersonatorId, stopImpersonating } = useSchool();
   const [chooser, setChooser] = useState(false);
   const [crop, setCrop] = useState(false);
@@ -105,8 +145,8 @@ function Frame({ children, portal, wide, bare, maxWidth, fullWidth }: { children
       {impersonatorId && <div className="relative z-20 flex flex-wrap items-center justify-between gap-2 border-b border-vc-line bg-vc-note px-4 py-1 text-[12px]"><span>Impersonating: <strong>{user?.first} {user?.last}</strong> · {user ? ROLE_LABEL[user.role] : ""}</span><Button variant="ghost" size="sm" className="h-6 text-vc-link-strong" onClick={() => { stopImpersonating(); nav({ to: '/admin/users' }); }}>Return to Administration</Button></div>}
       <main className="relative min-h-[calc(100vh-79px)] pb-12 pt-[30px]">
         {src && theme.fullscreen !== false && <img src={src} alt="" width={1920} height={1088} className={`pointer-events-none fixed inset-0 h-full w-full object-cover ${theme.blur ? "blur-[3px]" : ""}`} />}
-        {bare ? <div style={maxWidth ? { maxWidth } : undefined} className="relative mx-auto w-[calc(100%-2rem)] max-w-[1400px]"><PageLoading />{children}</div>
-          : <div style={maxWidth ? { maxWidth } : undefined} className={`relative mx-auto overflow-hidden bg-background shadow-xl ${fullWidth ? "w-full" : wide ? "mx-4" : "w-[calc(100%-2rem)] max-w-[1000px]"}`}><PageLoading />{children}</div>}
+        {bare ? <div ref={contentRef} style={maxWidth ? { maxWidth } : undefined} className="relative mx-auto w-[calc(100%-2rem)] max-w-[1400px]"><PageLoading /></div>
+          : <div ref={contentRef} style={maxWidth ? { maxWidth } : undefined} className={`relative mx-auto overflow-hidden bg-background shadow-xl ${fullWidth ? "w-full" : wide ? "mx-4" : "w-[calc(100%-2rem)] max-w-[1000px]"}`}><PageLoading /></div>}
       </main>
       <ImageCropper open={crop} onClose={() => setCrop(false)} aspect={1} outWidth={300} title="Profile Photo" onSave={(photo, fullPhoto) => { if (!user?.personId) return; update((s) => ({ ...s, photos: { ...s.photos, [user.personId]: photo }, fullPhotos: { ...s.fullPhotos, [user.personId]: fullPhoto } })); }} />
       <PortalChooser open={chooser} onClose={() => setChooser(false)} />

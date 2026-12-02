@@ -16,6 +16,7 @@ import { PortalStoreProvider } from "../lib/portal-store";
 import { SchoolStoreProvider } from "../lib/school-store";
 import { ErrorPage } from "../components/common/ErrorPage";
 import { Toaster } from "../components/ui/sonner";
+import { PortalFrameHost } from "../components/portal/PortalShell";
 import { PageLoadingWatcher } from "../components/common/PageLoading";
 import { PortalTitle } from "../components/common/PortalTitle";
 
@@ -91,7 +92,9 @@ function RootComponent() {
         <PortalStoreProvider>
           <PageLoadingWatcher />
           
-          <Outlet />
+          <PortalFrameHost>
+            <Outlet />
+          </PortalFrameHost>
           <PortalTitle />
           <Toaster />
         </PortalStoreProvider>
