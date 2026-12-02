@@ -115,13 +115,13 @@ export function GradesComments({ c, roster, list, sid }: { c: Section; roster: S
   const pick = (id: string) => nav({ to: "/teacher/class/$classId", params: { classId: c.id }, search: { tab: "grades", sid: id } });
   const text = comments[k] ?? "";
   return (
-    <div className="grid grid-cols-[220px_minmax(0,1fr)] gap-4">
-      <ul className="max-h-[560px] overflow-y-auto border border-vc-line text-[13px]">{roster.map((x) => (
-        <li key={x.id}><button onClick={() => pick(x.id)} className={`flex w-full justify-between px-2.5 py-1.5 text-left ${x.id === s.id ? "bg-vc-select" : "hover:bg-vc-panel"}`}>
-          <span>{x.last}, {x.first}</span>{comments[`${c.id}|${x.id}|${term}`] && <CheckCircle2 className="size-3.5 text-vc-success" />}</button></li>))}</ul>
-      <div>
-        <div className="flex items-start justify-between border-b border-vc-line pb-2">
-          <div><div className="text-[18px]">{s.first} {s.last}</div><div className="text-[12px] text-muted-foreground">Grade {s.grade} · {c.name}</div></div>
+    <div className="grid min-h-[560px] grid-cols-[230px_minmax(0,1fr)] border-t border-vc-line">
+      <ul className="max-h-[720px] overflow-y-auto border-r border-vc-line text-[15px]">{roster.map((x) => (
+        <li key={x.id}><button onClick={() => pick(x.id)} className={`flex w-full items-center justify-between border-b border-vc-line px-5 py-[18px] text-left ${x.id === s.id ? "border-l-[3px] border-l-vc-link-strong bg-background pl-[17px] font-semibold text-vc-link-strong" : "bg-[#f7f7f7] text-[#8c8e90] hover:bg-background"}`}>
+          <span>{x.first} {x.last}</span>{comments[`${c.id}|${x.id}|${term}`] && <CheckCircle2 className="size-3.5 text-vc-success" />}</button></li>))}</ul>
+      <div className="min-w-0 p-5">
+        <div className="flex items-start justify-between gap-3 bg-[#efefef] p-4">
+          <div className="flex items-center gap-4"><PersonPhoto personId={s.id} fit={{ w: 64, h: 64 }} className="size-16 shrink-0 object-cover" /><div><div className="text-[26px] leading-tight">{s.first} {s.last}</div><div className="text-[16px] text-vc-link-strong">Grade {s.grade} · {c.name}</div></div></div>
           <VcSelect aria-label="Grading period" className="h-8 border border-vc-line px-2 text-[13px]" value={term} onChange={(e) => setTerm(e.target.value)}>{TERMS.map((t) => <option key={t.id} value={t.id}>{t.label}</option>)}</VcSelect>
         </div>
         <div className="mt-3 grid grid-cols-3 gap-3 text-[13px]">
