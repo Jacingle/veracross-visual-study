@@ -1,5 +1,5 @@
 // Demo app state shared by every portal (accounts, session, portal settings, teacher edits).
-// Browser-local only: a stand-in until the school moves to Lovable Cloud accounts.
+// Saved in Lovable Cloud through role-checked server functions; this browser only keeps the sign-in.
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { format, parseISO } from "date-fns";
 import { canImpersonate, findLogin, loginBlocked, userExists, type User } from "./auth-rules";
@@ -13,9 +13,11 @@ import graduation from "@/assets/portal-bg.jpg";
 import painting from "@/assets/class-bg.jpg";
 import { setTypeColors } from "./type-colors";
 import { isOtherClass, normalizeCourseType } from "./course-types";
-import { readSchool, saveSchool, savesSettled } from "./browser-save";
+import { readSchool } from "./browser-save";
+import { changesBetween } from "./cloud-rules";
+import { cloudImport, cloudLoad, cloudPublic, cloudSave, cloudSignIn } from "./school-cloud.functions";
+import { useServerFn } from "@tanstack/react-start";
 import type { Submission } from "./dropbox";
-import { useRouterState } from "@tanstack/react-router";
 import { toast } from "sonner";
 import type { Discussion, PageBlock, ResourceTopic, SitePost } from "./class-site";
 import type { SchedulingSet } from './scheduling';
@@ -109,7 +111,17 @@ const INITIAL: State = {
   scores: {}, aStatus: {}, pub: {}, attendance: {}, attNotes: {}, attDone: [], comments: {}, termGrades: {}, submissions: {},
   weights: {}, sent: [], purchases: [], courseFlags: {}, courses: SEED_COURSES, sections: SEED_SECTIONS, photos: {}, fullPhotos: {}, schedulingSets: [], portals: defaultPortals(), docLayout: DEFAULT_DOC_LAYOUT, assignmentTypes: SEED_TYPES,
 };
-const KEY = "cra-school-v2";
+const TOKEN = "cra-cloud-session";
+const stripSession = (x: State) => { const { sessionId: _a, impersonatorId: _b, ...rest } = x; return rest; };
+/** Fill in defaults and upgrade records saved by older versions. */
+function normalize(v: Partial<State>): State {
+  if (v.courses) v.courses = v.courses.map((c) => ({ ...c, type: normalizeCourseType(c.type) }));
+  // A class has one teacher; extra teachers saved by older versions become teacher's aides.
+  if (v.sections) v.sections = v.sections.map((c) => ({ ...c, type: normalizeCourseType(c.type), ...(c.teacherIds.length > 1 ? { teacherIds: c.teacherIds.slice(0, 1), aideIds: [...new Set([...(c.aideIds ?? []), ...c.teacherIds.slice(1)])] } : {}) }));
+  const st = { ...DEFAULT_SETTINGS, ...v.settings };
+  const { sessionId: _a, impersonatorId: _b, ...rest } = v;
+  return { ...INITIAL, ...rest, sessionId: null, users: v.users ?? [], settings: { student: { ...DEFAULT_SETTINGS.student, ...st.student }, teacher: { ...DEFAULT_SETTINGS.teacher, ...st.teacher }, login: { ...DEFAULT_SETTINGS.login, ...st.login } } } as State;
+}
 
 type Ctx = State & {
   ready: boolean; user: User | null;
@@ -125,47 +137,75 @@ const C = createContext<Ctx | null>(null);
 export function SchoolStoreProvider({ children }: { children: ReactNode }) {
   const [s, setS] = useState<State>(INITIAL);
   const [ready, setReady] = useState(false);
-  const pathname = useRouterState({ select: (r) => r.location.pathname });
   const lastRaw = useRef("");
   const readyRef = useRef(false);
-  // Another tab or window may have saved newer records (a just-created account, say): re-read when this one regains focus.
-  const [tick, setTick] = useState(0);
+  const tokenRef = useRef<string | null>(null);
+  const baseRef = useRef<State | null>(null);
+  const busy = useRef(false);
+  const cloudLoadFn = useServerFn(cloudLoad), cloudSaveFn = useServerFn(cloudSave), signInFn = useServerFn(cloudSignIn), publicFn = useServerFn(cloudPublic), importFn = useServerFn(cloudImport);
+  const adopt = useCallback((raw: string, keepSession: boolean) => {
+    const r = JSON.parse(raw) as { state: Partial<State>; userId: string };
+    const v = normalize(r.state);
+    baseRef.current = v as State;
+    setS((prev) => ({ ...v as State, sessionId: keepSession && prev.sessionId ? prev.sessionId : r.userId, impersonatorId: keepSession ? prev.impersonatorId ?? null : null }));
+    lastRaw.current = JSON.stringify(v);
+  }, []);
+  const refresh = useCallback(async (keepSession: boolean) => {
+    const token = tokenRef.current;
+    if (!token) return;
+    try { adopt(await cloudLoadFn({ data: { token } }), keepSession); }
+    catch { tokenRef.current = null; localStorage.removeItem(TOKEN); baseRef.current = null; setS((x) => ({ ...x, sessionId: null, impersonatorId: null })); }
+  }, [adopt, cloudLoadFn]);
   useEffect(() => {
-    const bump = () => { if (document.visibilityState !== "hidden") setTick((n) => n + 1); };
+    void (async () => {
+      tokenRef.current = localStorage.getItem(TOKEN);
+      if (tokenRef.current) await refresh(false);
+      else try { const p = JSON.parse(await publicFn()) as { login: Settings["login"] | null; school: State["school"] | null }; setS((x) => ({ ...x, settings: { ...x.settings, login: { ...x.settings.login, ...p.login } }, ...(p.school ? { school: p.school } : {}) })); } catch { /* keep defaults */ }
+      readyRef.current = true; setReady(true);
+    })();
+  }, []);
+  // Pick up other people's changes when this window comes back into view.
+  useEffect(() => {
+    const bump = () => { if (document.visibilityState !== "hidden" && !busy.current && baseRef.current && JSON.stringify(stripSession(sRef.current)) === JSON.stringify(stripSession(baseRef.current))) void refresh(true); };
     window.addEventListener("focus", bump); document.addEventListener("visibilitychange", bump);
     return () => { window.removeEventListener("focus", bump); document.removeEventListener("visibilitychange", bump); };
-  }, []);
+  }, [refresh]);
+  const sRef = useRef(s); sRef.current = s;
   useEffect(() => {
-    let cancelled = false;
-    void (async () => {
-    await savesSettled();
-    if (cancelled) return;
-    try {
-      const raw = await readSchool() || "{}";
-      if (cancelled) return;
-      if (raw === lastRaw.current) return;
-      lastRaw.current = raw;
-      const v = JSON.parse(raw) as Partial<State>;
-      if (!v.sampleCleared) {
-        const sampleIds = new Set(["101-1", "122-1", "143-1", "191-1", "210-1", "93-1", "301-1", "143-2", "145-1", "148-1", "ADV-W"]);
-        v.sections = (v.sections ?? []).filter((c) => !sampleIds.has(c.id));
-        v.courses = (v.courses ?? []).filter((c) => !["101", "122", "143", "191", "210", "93", "301", "145", "148", "ADV"].includes(c.id));
-        v.users = (v.users ?? INITIAL.users).map((u) => u.id === "u-teacher" && u.personId === "t3" ? { ...u, personId: "p-teacher", first: "Faculty", last: "Account" } : u.id === "u-student" && u.personId === "me" ? { ...u, personId: "p-student", first: "Student", last: "Account" } : u);
-        v.sampleCleared = true;
-      }
-      if (v.courses) v.courses = v.courses.map((c) => ({ ...c, type: normalizeCourseType(c.type) }));
-      // A class has one teacher; extra teachers saved by older versions become teacher's aides.
-      if (v.sections) v.sections = v.sections.map((c) => ({ ...c, type: normalizeCourseType(c.type), ...(c.teacherIds.length > 1 ? { teacherIds: c.teacherIds.slice(0, 1), aideIds: [...new Set([...(c.aideIds ?? []), ...c.teacherIds.slice(1)])] } : {}) }));
-      const users = v.users?.length ? v.users : INITIAL.users;
-      const st = { ...DEFAULT_SETTINGS, ...v.settings };
-      const first = !readyRef.current;
-      setS((prev) => ({ ...INITIAL, ...v, users, settings: { student: { ...DEFAULT_SETTINGS.student, ...st.student }, teacher: { ...DEFAULT_SETTINGS.teacher, ...st.teacher }, login: { ...DEFAULT_SETTINGS.login, ...st.login } } , ...(first ? {} : { sessionId: prev.sessionId, impersonatorId: prev.impersonatorId }) }));
-    } catch { /* corrupt storage: start fresh */ }
-    if (!cancelled) { readyRef.current = true; setReady(true); }
-    })();
-    return () => { cancelled = true; };
-  }, [pathname, tick]);
-  useEffect(() => { if (ready) { const raw = JSON.stringify(s); lastRaw.current = raw; void saveSchool(raw).catch(() => toast.error("Changes could not be saved. Please allow browser storage and try again.")); } }, [s, ready]);
+    if (!ready || !tokenRef.current || !baseRef.current) return;
+    const t = setTimeout(() => void (async () => {
+      if (busy.current || !baseRef.current || !tokenRef.current) return;
+      const changes = changesBetween(baseRef.current, sRef.current);
+      if (!changes.length) return;
+      busy.current = true;
+      try {
+        const raw = await cloudSaveFn({ data: { token: tokenRef.current, changes: JSON.stringify(changes) } });
+        const r = JSON.parse(raw) as { state: Partial<State>; rejected: number };
+        baseRef.current = normalize(r.state) as State;
+        if (r.rejected) adopt(raw, true);
+      } catch (e) {
+        toast.error(e instanceof Error ? e.message : "Changes could not be saved.");
+        await refresh(true);
+      } finally { busy.current = false; }
+      if (baseRef.current && changesBetween(baseRef.current, sRef.current).length) setS((x) => ({ ...x }));
+    })(), 500);
+    return () => clearTimeout(t);
+  }, [s, ready, cloudSaveFn, adopt, refresh]);
+  // Records an administrator kept only in this browser can be copied into Cloud (missing records only).
+  useEffect(() => {
+    const me = s.users.find((u) => u.id === s.sessionId);
+    if (!ready || me?.role !== "admin" || s.impersonatorId || sessionStorage.getItem("cra-import-asked")) return;
+    sessionStorage.setItem("cra-import-asked", "1");
+    void readSchool().then((raw) => {
+      if (!raw) return;
+      const local = JSON.parse(raw) as Partial<State>;
+      const ids = (l?: { id: string }[]) => new Set((l ?? []).map((x) => x.id));
+      const have = [ids(s.users), ids(s.courses), ids(s.sections)];
+      const extra = [local.users, local.courses, local.sections].reduce((n, l, i) => n + (l ?? []).filter((x) => !have[i]!.has(x.id)).length, 0);
+      if (!extra) return;
+      toast(`${extra} records were saved only in this browser.`, { duration: 60000, action: { label: "Copy to Cloud", onClick: () => void importFn({ data: { token: tokenRef.current ?? "", local: raw } }).then((r) => { adopt(r, true); toast.success("Browser records copied to Cloud."); }).catch(() => toast.error("Records could not be copied.")) } });
+    }).catch(() => undefined);
+  }, [ready, s.sessionId]);
   const update = useCallback((fn: (s: State) => State) => setS(fn), []);
   // The administrator's assignment-type colors are read by every page through categoryColor().
   useMemo(() => { setTypeColors(s.assignmentTypes); }, [s.assignmentTypes]);
@@ -181,14 +221,15 @@ export function SchoolStoreProvider({ children }: { children: ReactNode }) {
     ...s, ready, update,
     user: s.users.find((u) => u.id === s.sessionId && u.active) ?? null,
     login: async (username, password) => {
-      await savesSettled();
-      let users = s.users;
-      try { const fresh = JSON.parse((await readSchool()) || "{}") as Partial<State>; if (fresh.users?.length) users = fresh.users; } catch { /* use this tab's copy */ }
-      const u = findLogin(users, username, password);
-      if (u) setS((x) => ({ ...x, users, sessionId: u.id }));
-      return { user: u, exists: userExists(users, username), blocked: loginBlocked(users, username) };
+      const r = await signInFn({ data: { username, password } });
+      if (!r.token) return { user: null, exists: r.exists, blocked: r.blocked };
+      tokenRef.current = r.token; localStorage.setItem(TOKEN, r.token);
+      const raw = await cloudLoadFn({ data: { token: r.token } });
+      adopt(raw, false);
+      const v = JSON.parse(raw) as { state: State; userId: string };
+      return { user: v.state.users.find((u) => u.id === v.userId) ?? null, exists: true, blocked: false };
     },
-    logout: () => setS((x) => ({ ...x, sessionId: null, impersonatorId: null })),
+    logout: () => { tokenRef.current = null; baseRef.current = null; localStorage.removeItem(TOKEN); setS((x) => ({ ...INITIAL, settings: { ...INITIAL.settings, login: x.settings.login }, ...(x.school ? { school: x.school } : {}), sessionId: null, impersonatorId: null })); },
     impersonate: (id) => {
       const actor = s.users.find((u) => u.id === s.sessionId) ?? null;
       const target = s.users.find((u) => u.id === id);
@@ -196,7 +237,7 @@ export function SchoolStoreProvider({ children }: { children: ReactNode }) {
       setS((x) => ({ ...x, impersonatorId: actor?.id ?? null, sessionId: id })); return true;
     },
     stopImpersonating: () => setS((x) => ({ ...x, sessionId: x.impersonatorId ?? x.sessionId, impersonatorId: null })),
-  }), [s, ready, update]);
+  }), [s, ready, update, adopt, signInFn, cloudLoadFn]);
   return <C.Provider value={value}>{children}</C.Provider>;
 }
 export function useSchool() { const c = useContext(C); if (!c) throw new Error("SchoolStoreProvider missing"); return c; }

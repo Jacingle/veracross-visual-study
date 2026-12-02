@@ -104,7 +104,7 @@ describe("assignment dropbox, student side", () => {
     expect(sw).toHaveAttribute("aria-checked", "false");
     fireEvent.click(sw);
     await waitFor(() => expect(sw).toHaveAttribute("aria-checked", "true"));
-    expect(saved().aStatus["c-open|s-ann"]).toBe("Complete");
+    await waitFor(() => expect(saved().aStatus?.["c-open|s-ann"]).toBe("Complete"));
     fireEvent.click(sw);
     await waitFor(() => expect(sw).toHaveAttribute("aria-checked", "false"));
   });

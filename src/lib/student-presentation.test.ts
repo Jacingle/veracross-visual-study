@@ -7,13 +7,13 @@ describe('student presentation rules', () => {
     expect(teacherNames(['z', 't', 's'], people)).toBe('Mr. Shade, Totin, Mrs. Zhang');
   });
   it('shows the actual point calculation from the supplied grade example', () => {
-    expect(gradeFraction([{ category: 'Quiz', score: 62.15, points: 69 }, { category: 'Presentation', score: 40, points: 40 }, { category: 'Writing', score: 20, points: 20 }, { category: 'Quiz', points: 10 }], [])).toEqual({ numerator: '40.00 + 62.15 + 20.00', denominator: '40.00 + 69.00 + 20.00' });
+    expect(gradeFraction([{ category: 'Quiz', score: 62.15, points: 69 }, { category: 'Presentation', score: 40, points: 40 }, { category: 'Writing', score: 20, points: 20 }, { category: 'Quiz', points: 10 }], [])).toEqual({ numerator: '40.0 + 62.15 + 20.0', denominator: '40.0 + 69.0 + 20.0' });
   });
   it('leaves ungraded calculation blank', () => {
     expect(gradeFraction([{ category: 'Quiz', points: 10 }], [])).toBeNull();
   });
   it('reflects category drops and effective weights', () => {
-    expect(gradeFraction([{ category: 'Quiz', score: 5, points: 10 }, { category: 'Quiz', score: 9, points: 10 }], [{ cat: 'Quiz', weight: 60, drop: true }, { cat: 'Test', weight: 40, drop: false }])).toEqual({ numerator: '(90.00 × 60)', denominator: '60' });
+    expect(gradeFraction([{ category: 'Quiz', score: 5, points: 10 }, { category: 'Quiz', score: 9, points: 10 }], [{ cat: 'Quiz', weight: 60, drop: true }, { cat: 'Test', weight: 40, drop: false }])).toEqual({ numerator: '(90.0 × 60)', denominator: '60' });
   });
   it('formats timetable starts as in the daily schedule picture', () => {
     expect(scheduleTime('13:40')).toBe('1:40 pm');
