@@ -1,4 +1,4 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { Printer, X } from "lucide-react";
 import { useState } from "react";
 import { format, parseISO } from "date-fns";
@@ -22,6 +22,7 @@ const th = "border border-vc-line bg-vc-panel px-1.5 py-1 text-left font-normal"
 function Att() {
   const { attendance, attDone, attNotes, user } = useSchool();
   const allClasses = useMySections();
+  const nav = useNavigate({ from: "/attendance" });
   const { term: requestedTerm } = Route.useSearch();
   const termIds = [...new Set(allClasses.flatMap((c) => c.terms))].sort();
   const termId = requestedTerm || termIds.find((id) => { const t = termById(id); return t && +today() >= +t.start && +today() <= +t.end + 86399999; }) || termIds.at(-1) || "";
@@ -39,7 +40,7 @@ function Att() {
         <div className="flex h-10 items-center justify-end bg-foreground px-6 print:hidden"><Button variant="ghost" onClick={() => window.print()} className="text-background hover:bg-transparent hover:text-background"><Printer className="size-4" />Print to <span className="text-destructive">PDF</span></Button></div>
         <div className="px-8 py-8">
           <div className="flex flex-wrap justify-between gap-6">
-            <div><h1 className="text-[34px] font-bold">Attendance Detail</h1><div className="text-[24px]">{user?.first ?? ME.first} {user?.last ?? ME.last} <span className="text-[18px] text-muted-foreground">- Grade {user?.grade ?? ME.grade}</span></div><select aria-label="Attendance term" className="mt-1 max-w-full border border-vc-line bg-background text-[18px] print:border-0" value={termId} onChange={(e) => { window.location.assign(`/attendance?term=${encodeURIComponent(e.target.value)}`); }}>{termIds.map((id) => <option key={id} value={id}>{termLabel(id)}</option>)}</select></div>
+            <div><h1 className="text-[34px] font-bold">Attendance Detail</h1><div className="text-[24px]">{user?.first ?? ME.first} {user?.last ?? ME.last} <span className="text-[18px] text-muted-foreground">- Grade {user?.grade ?? ME.grade}</span></div><select aria-label="Attendance term" className="mt-1 max-w-full border border-vc-line bg-background text-[18px] print:border-0" value={termId} onChange={(e) => { void nav({ search: { term: e.target.value } }); }}>{termIds.map((id) => <option key={id} value={id}>{termLabel(id)}</option>)}</select></div>
             <table className="h-fit text-center"><thead><tr>{["Days Enrolled", "Days Attended", "% Attended", "Today's Status"].map((h) => <th key={h} className={`${th} text-center`}>{h}</th>)}</tr></thead>
               <tbody><tr className="text-[30px]"><td className="border border-vc-line px-3">{daily.days}</td><td className="border border-vc-line px-3">{daily.attended}</td><td className="border border-vc-line px-3">{daily.days ? `${(daily.attended / daily.days * 100).toFixed(2)}%` : "N/A"}</td><td className="border border-vc-line px-3">N/A</td></tr></tbody></table>
           </div>

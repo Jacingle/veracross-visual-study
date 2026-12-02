@@ -1,3 +1,4 @@
+import { PageLoading } from "@/components/common/PageLoading";
 import { Link } from "@tanstack/react-router";
 import { ChevronDown } from "lucide-react";
 import { useState, type ReactNode } from "react";
@@ -35,7 +36,7 @@ export function HomepageFrame({ page, children }: { page: Homepage; children: Re
           </DropdownMenu>
         </div>
       </div>
-      <div className="bg-[#ececec]">{tab === "home" ? children : <SharedWorkspace page={page} />}</div>
+      <div className="relative bg-[#ececec]"><PageLoading />{tab === "home" ? children : <SharedWorkspace page={page} />}</div>
     </>
   );
 }

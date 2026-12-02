@@ -16,6 +16,7 @@ import { PortalStoreProvider } from "../lib/portal-store";
 import { SchoolStoreProvider } from "../lib/school-store";
 import { ErrorPage } from "../components/common/ErrorPage";
 import { Toaster } from "../components/ui/sonner";
+import { PageLoadingWatcher } from "../components/common/PageLoading";
 import { PortalTitle } from "../components/common/PortalTitle";
 
 function NotFoundComponent() {
@@ -88,6 +89,7 @@ function RootComponent() {
       {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
       <SchoolStoreProvider>
         <PortalStoreProvider>
+          <PageLoadingWatcher />
           
           <Outlet />
           <PortalTitle />

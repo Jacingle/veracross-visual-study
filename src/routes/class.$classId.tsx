@@ -1,6 +1,7 @@
 import { BlocksView } from "@/components/site/PageBlocks";
 import { PersonPhoto } from "@/components/common/PersonPhoto";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { PageLoading } from "@/components/common/PageLoading";
 import { isAfter } from "date-fns";
 import { ArrowRight } from "lucide-react";
 import { useState, type ComponentType, type CSSProperties } from "react";
@@ -79,7 +80,7 @@ function Site({ c, options }: { c: Section; options: Section[] }) {
         <ClassPicker current={c.id} options={options} onPick={(id) => nav({ to: "/class/$classId", params: { classId: id } })} />
         <div className="whitespace-nowrap">{user?.email} <button onClick={() => { logout(); nav({ to: "/", replace: true }); }} className="ml-1.5 underline">log out</button></div>
       </div>
-      <div className="relative mx-auto w-[calc(100%-2rem)] max-w-[1070px] pb-12">
+      <div className="relative mx-auto w-[calc(100%-2rem)] max-w-[1070px] pb-12"><PageLoading />
         <h1 className={`pb-[8px] pt-[22px] text-[30px] font-light leading-[38px] ${styled ? "text-primary-foreground [text-shadow:0_1px_4px_rgba(0,0,0,.65)]" : "text-foreground"}`}>{c.code}: {courseTitle(c)}</h1>
         <div className="grid grid-cols-1 items-start gap-[11px] md:grid-cols-[minmax(0,1fr)_256px]">
           <div className="min-h-[680px] min-w-0 rounded-[3px] bg-background shadow-[0_1px_3px_rgba(0,0,0,.18)]">

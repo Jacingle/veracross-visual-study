@@ -1,4 +1,5 @@
 import { useRouterState } from "@tanstack/react-router";
+import { PageLoading } from "@/components/common/PageLoading";
 import { useEffect, type ReactNode } from "react";
 import { RoleGate } from "@/components/auth/RoleGate";
 import { HomepageFrame } from "@/components/admin/HomepageFrame";
@@ -15,7 +16,7 @@ export { AXIOM_LINKS } from "@/components/admin/axiom-links";
  */
 export function AxiomShell({ title, crumbs = [], actions, side, onUpdate, recordMenu, children }: { title: string; crumbs?: Crumb[]; actions?: ReactNode; /** Replaces the lightning-bolt menu on a record screen (Save to Workspace, Copy Record, Delete). */ recordMenu?: ReactNode; /** Kept for older screens; the frame no longer has a side rail. */ compactRail?: boolean; /** Left section menu for detail screens. */ side?: ReactNode; /** Shows the green UPDATE button in the bar; Ctrl or Cmd + S does the same. */ onUpdate?: (() => void) | undefined; children: ReactNode }) {
   const bar = <>{actions}{onUpdate && <button type="button" data-ax-update onClick={onUpdate} className="h-[30px] rounded-[3px] bg-ax-save px-5 text-[13px] font-bold tracking-wide text-primary-foreground active:brightness-90">UPDATE</button>}</>;
-  return <RoleGate area="admin"><Frame title={title} crumbs={crumbs} actions={bar} recordMenu={recordMenu}>{side ? <div className="flex bg-background">{side}<main className="min-w-0 flex-1">{children}</main></div> : children}</Frame></RoleGate>;
+  return <RoleGate area="admin"><Frame title={title} crumbs={crumbs} actions={bar} recordMenu={recordMenu}>{side ? <div className="flex bg-background">{side}<main className="relative min-w-0 flex-1"><PageLoading />{children}</main></div> : children}</Frame></RoleGate>;
 }
 
 function Frame({ title, crumbs, actions, recordMenu, children }: { title: string; crumbs: Crumb[]; actions: ReactNode; recordMenu: ReactNode; children: ReactNode }) {
@@ -28,7 +29,7 @@ function Frame({ title, crumbs, actions, recordMenu, children }: { title: string
   return (
     <div className="min-h-screen bg-[#ececec] text-[13px]">
       <Launchpad title={title} crumbs={crumbs} actions={actions} recordMenu={recordMenu} />
-      {here ? <HomepageFrame page={here}>{children}</HomepageFrame> : <main className="min-w-0 p-3 sm:p-4">{children}</main>}
+      {here ? <HomepageFrame page={here}>{children}</HomepageFrame> : <main className="relative min-w-0 p-3 sm:p-4"><PageLoading />{children}</main>}
     </div>
   );
 }
