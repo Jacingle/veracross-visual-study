@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "@tanstack/react-router";
 
-const LOAD_MS = 450;
+const LOAD_MS = 180;
 const listeners = new Set<(busy: boolean) => void>();
 
 /**
@@ -13,11 +13,9 @@ export function PageLoadingWatcher() {
   const router = useRouter();
   useEffect(() => {
     let timer: ReturnType<typeof setTimeout> | undefined;
-    const off = router.subscribe("onBeforeLoad", (e) => {
-      if (!e.fromLocation || !e.hrefChanged || (e.hashChanged && !e.pathChanged && e.fromLocation.searchStr === e.toLocation.searchStr)) return;
-      // Typing in a filter box rewrites the query string on every keystroke: that is not a page change.
-      const el = document.activeElement;
-      if (!e.pathChanged && el && /^(INPUT|TEXTAREA)$/.test(el.tagName)) return;
+    const off = router.subscribe("onBeforeNavigate", (e) => {
+      // Only a different page reloads: tab, filter and query-string changes inside a page stay instant, no skeleton.
+      if (!e.fromLocation || !e.pathChanged) return;
       listeners.forEach((l) => l(true));
       clearTimeout(timer);
       timer = setTimeout(() => listeners.forEach((l) => l(false)), LOAD_MS);
