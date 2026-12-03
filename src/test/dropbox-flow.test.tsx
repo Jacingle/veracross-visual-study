@@ -6,6 +6,7 @@ import { Route as SubmitRoute } from "@/routes/submit";
 import { Route as TeacherClassRoute } from "@/routes/teacher.class.$classId";
 import { PortalStoreProvider } from "@/lib/portal-store";
 import { SchoolStoreProvider } from "@/lib/school-store";
+import { PortalFrameHost } from "@/components/portal/PortalShell";
 import { yearStartFor } from "@/lib/terms";
 
 // jsdom has no ResizeObserver (the teacher class page uses one).
@@ -32,7 +33,7 @@ const isoToday = () => { const d = new Date(); return `${d.getFullYear()}-${Stri
 const saved = () => JSON.parse(localStorage.getItem(KEY) ?? "{}") as { comments: Record<string, string>; aStatus: Record<string, string>; submissions: Record<string, { text: string; files: { name: string }[] }[]> };
 
 function mount(page: { route: unknown; path: string }, url: string) {
-  const root = createRootRoute({ component: () => <SchoolStoreProvider><PortalStoreProvider><Outlet /></PortalStoreProvider></SchoolStoreProvider> });
+  const root = createRootRoute({ component: () => <SchoolStoreProvider><PortalStoreProvider><PortalFrameHost><Outlet /></PortalFrameHost></PortalStoreProvider></SchoolStoreProvider> });
   const child = (page.route as { update: (o: never) => unknown }).update({ id: page.path, path: page.path, getParentRoute: () => root } as never);
   const router = createRouter({ routeTree: root.addChildren([child as never]), history: createMemoryHistory({ initialEntries: [url] }) });
   return render(<RouterProvider router={router} />);
