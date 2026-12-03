@@ -59,7 +59,8 @@ export async function publicSettings() {
 }
 export async function save(token: string, changes: Change[]) {
   const uid = await readToken(token);
-  for (let attempt = 0; attempt < 4; attempt++) {
+  for (let attempt = 0; attempt < 8; attempt++) {
+    if (attempt) await new Promise((r) => setTimeout(r, 80 * attempt + Math.random() * 120));
     const row = await loadRow();
     const actor = actorFor(row.state, uid);
     const scrubbed = scopeSchool(row.state, { ...actor, role: "admin" });

@@ -15,7 +15,7 @@ import painting from "@/assets/class-bg.jpg";
 import { setTypeColors } from "./type-colors";
 import { isOtherClass, normalizeCourseType } from "./course-types";
 import { readSchool } from "./browser-save";
-import { changesBetween } from "./cloud-rules";
+import { changesBetween, type Change } from "./cloud-rules";
 import { cloudImport, cloudLoad, cloudPublic, cloudSave, cloudSignIn } from "./school-cloud.functions";
 import { useServerFn } from "@tanstack/react-start";
 import type { Submission } from "./dropbox";
@@ -180,23 +180,35 @@ export function SchoolStoreProvider({ children }: { children: ReactNode }) {
     return () => { window.removeEventListener("focus", bump); document.removeEventListener("visibilitychange", bump); };
   }, [refresh]);
   const sRef = useRef(s); sRef.current = s;
+  const failRef = useRef(0);
   useEffect(() => {
     if (!ready || !tokenRef.current || !baseRef.current) return;
     const t = setTimeout(() => void (async () => {
       if (busy.current || !baseRef.current || !tokenRef.current) return;
       const changes = changesBetween(baseRef.current, sRef.current);
       if (!changes.length) return;
+      // Send in batches so a pile of photos never becomes one oversized request; the rest follow right after.
+      const batch: Change[] = []; let size = 0;
+      for (const c of changes) { const n = JSON.stringify(c).length; if (batch.length && size + n > 600_000) break; batch.push(c); size += n; }
       busy.current = true;
+      let retry = false;
       try {
-        const raw = await cloudSaveFn({ data: { token: tokenRef.current, changes: JSON.stringify(changes) } });
+        const raw = await cloudSaveFn({ data: { token: tokenRef.current, changes: JSON.stringify(batch) } });
         const r = JSON.parse(raw) as { state: Partial<State>; rejected: number };
         baseRef.current = normalize(r.state) as State;
-        if (r.rejected) adopt(raw, true);
+        failRef.current = 0;
+        if (r.rejected && batch.length === changes.length) adopt(raw, true);
       } catch (e) {
-        toast.error(e instanceof Error ? e.message : "Changes could not be saved.");
-        await refresh(true);
+        const msg = e instanceof Error ? e.message : "Changes could not be saved.";
+        if (/sign in again/i.test(msg)) { toast.error(msg); await refresh(true); }
+        else {
+          // Never throw away unsaved edits (photos included): keep them on screen and keep retrying.
+          failRef.current += 1; retry = true;
+          if (failRef.current === 1 || failRef.current % 5 === 0) toast.error(`${msg} Your changes are kept and will retry.`);
+        }
       } finally { busy.current = false; }
-      if (baseRef.current && changesBetween(baseRef.current, sRef.current).length) setS((x) => ({ ...x }));
+      if (retry) setTimeout(() => setS((x) => ({ ...x })), Math.min(1000 * 2 ** failRef.current, 15000));
+      else if (baseRef.current && changesBetween(baseRef.current, sRef.current).length) setS((x) => ({ ...x }));
     })(), 500);
     return () => clearTimeout(t);
   }, [s, ready, cloudSaveFn, adopt, refresh]);

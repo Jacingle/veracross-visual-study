@@ -42,12 +42,12 @@ export function ImageCropper({ open, onClose, onSave, aspect, outWidth, title = 
     if (uncropped) context.drawImage(img, 0, 0); else context.drawImage(img, pos.x * k, pos.y * k, w * k, h * k);
     try {
       const full = document.createElement('canvas');
-      const ratio = Math.min(1, 1920 / Math.max(img.width, img.height));
+      const ratio = Math.min(1, 1600 / Math.max(img.width, img.height));
       full.width = Math.round(img.width * ratio); full.height = Math.round(img.height * ratio);
       const fullContext = full.getContext('2d');
       if (!fullContext) return;
       fullContext.drawImage(img, 0, 0, full.width, full.height);
-      onSave(cv.toDataURL("image/jpeg", 0.82), full.toDataURL('image/jpeg', 0.85)); onClose();
+      onSave(cv.toDataURL("image/jpeg", 0.82), full.toDataURL('image/jpeg', 0.8)); onClose();
     } catch { toast.error("Photo could not be saved. Please try another photo."); }
   };
   return (
