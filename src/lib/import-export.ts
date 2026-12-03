@@ -1,0 +1,331 @@
+// CSV import / export for users, courses and classes.
+// Flow (like the data-import tools in school systems): upload -> match columns -> REVIEW -> import.
+// Everything here is pure: the review plan is built first and nothing changes until the plan is applied.
+import { validateUser, type Role, type User } from "./auth-rules";
+import { csvText, publishingError } from "./admin-tools";
+import { yearStartFor } from "./terms";
+import type { CourseDef, Section } from "./school-store";
+
+export type Kind = "users" | "courses" | "classes";
+export type FieldDef = { key: string; label: string; aliases: string[]; note: string };
+export type Mapping = (string | null)[];
+
+const n = (s: string) => s.toLowerCase().replace(/[^a-z0-9]/g, "");
+const norm = (s: string) => s.trim().toLowerCase();
+
+export const FIELDS: Record<Kind, FieldDef[]> = {
+  users: [
+    { key: "email", label: "Username (Email)", aliases: ["username", "email", "emailaddress", "login", "useremail", "usernameemail"], note: "Required. Matches existing accounts." },
+    { key: "role", label: "Role", aliases: ["type", "usertype", "accounttype", "group"], note: "Student, Faculty or Administrator. Required for new users." },
+    { key: "first", label: "First Name", aliases: ["first", "firstname", "givenname"], note: "Required for new users." },
+    { key: "last", label: "Last Name", aliases: ["last", "lastname", "surname", "familyname"], note: "Required for new users." },
+    { key: "middle", label: "Middle Name", aliases: ["middle", "middlename"], note: "" },
+    { key: "preferred", label: "Preferred Name", aliases: ["preferred", "nickname", "preferredfirstname"], note: "" },
+    { key: "prefix", label: "Prefix", aliases: ["prefix", "title", "salutation"], note: "Mr., Mrs., Dr. …" },
+    { key: "suffix", label: "Suffix", aliases: ["suffix"], note: "" },
+    { key: "grade", label: "Grade", aliases: ["grade", "gradelevel", "currentgrade"], note: "Students only (0–12)." },
+    { key: "password", label: "Password", aliases: ["password", "pass", "temporarypassword"], note: "New users default to their username. Blank leaves it unchanged." },
+    { key: "active", label: "Active", aliases: ["active", "status", "enabled"], note: "Yes / No." },
+    { key: "phone", label: "Phone", aliases: ["phone", "phonenumber", "mobile", "cell"], note: "" },
+    { key: "address", label: "Address", aliases: ["address", "street", "streetaddress", "address1"], note: "" },
+    { key: "city", label: "City", aliases: ["city", "town"], note: "" },
+    { key: "state", label: "State", aliases: ["state", "province"], note: "" },
+    { key: "postal", label: "Postal Code", aliases: ["postal", "postalcode", "zip", "zipcode"], note: "" },
+  ],
+  courses: [
+    { key: "id", label: "Course Number", aliases: ["coursenumber", "courseno", "coursecode", "courseid", "number", "id", "code"], note: "Required. Up to 20 letters, digits, hyphens or underscores." },
+    { key: "name", label: "Course Name", aliases: ["coursename", "name", "title", "description1"], note: "Required for new courses." },
+    { key: "type", label: "Type", aliases: ["type", "coursetype", "category"], note: "Academic, Arts or Advisory." },
+    { key: "dept", label: "Department", aliases: ["department", "dept", "subject"], note: "" },
+    { key: "credits", label: "Credits", aliases: ["credits", "credit", "creditvalue", "units"], note: "A number, 0 or more." },
+    { key: "description", label: "Description", aliases: ["description", "coursedescription", "summary"], note: "" },
+  ],
+  classes: [
+    { key: "id", label: "Class ID", aliases: ["classid", "sectionid", "id", "classcode", "classnumber"], note: "Matches an existing class. Blank creates a new one." },
+    { key: "courseNo", label: "Course Number", aliases: ["coursenumber", "courseno", "coursecode", "courseid", "course"], note: "Required for new classes. The course must already exist." },
+    { key: "section", label: "Section", aliases: ["section", "sectionnumber", "sectionname", "sectionidentifier"], note: "" },
+    { key: "name", label: "Class Name", aliases: ["classname", "name", "title", "coursename"], note: "Defaults to the course name." },
+    { key: "terms", label: "Terms", aliases: ["terms", "term", "semester", "semesters"], note: "S1, S2 or both, e.g. S1; S2. Defaults to the full year." },
+    { key: "faculty", label: "Faculty", aliases: ["faculty", "teacher", "teachers", "instructor", "instructors", "facultyusernames"], note: "Faculty usernames, separated by ;" },
+    { key: "students", label: "Students", aliases: ["students", "enrollment", "roster", "studentusernames"], note: "Student usernames, separated by ;  Replaces the current enrollment." },
+    { key: "block", label: "Block", aliases: ["block", "period", "schedule"], note: "" },
+    { key: "room", label: "Room", aliases: ["room", "location", "roomnumber"], note: "" },
+    { key: "time", label: "Time", aliases: ["time", "meetingtime", "times"], note: "" },
+    { key: "published", label: "Published", aliases: ["published", "portal", "visible", "publishedtoportal"], note: "Yes / No. Needs faculty, a block and a room." },
+  ],
+};
+
+export const KIND_LABEL: Record<Kind, string> = { users: "Users", courses: "Courses", classes: "Classes" };
+
+// ---------- CSV ----------
+/** Parse CSV text (quotes, escaped quotes, CRLF, BOM). Comma, semicolon or tab separated files all work. */
+export function parseCsv(text: string): string[][] {
+  const s = text.replace(/^\ufeff/, "");
+  const first = s.split(/\r?\n/, 1)[0] ?? "";
+  const count = (d: string) => first.split(d).length - 1;
+  const delim = [",", ";", "\t"].reduce((best, d) => (count(d) > count(best) ? d : best), ",");
+  const rows: string[][] = [];
+  let row: string[] = []; let cell = ""; let quoted = false;
+  for (let i = 0; i < s.length; i++) {
+    const ch = s[i]!;
+    if (quoted) {
+      if (ch === '"') { if (s[i + 1] === '"') { cell += '"'; i++; } else quoted = false; } else cell += ch;
+    } else if (ch === '"' && cell === "") quoted = true;
+    else if (ch === delim) { row.push(cell); cell = ""; }
+    else if (ch === "\n" || ch === "\r") { if (ch === "\r" && s[i + 1] === "\n") i++; row.push(cell); cell = ""; rows.push(row); row = []; }
+    else cell += ch;
+  }
+  if (cell !== "" || row.length) { row.push(cell); rows.push(row); }
+  // Exports protect formulas with a leading apostrophe; take it back off.
+  return rows.map((r) => r.map((c) => c.replace(/^'(?=[=+@-])/, ""))).filter((r) => r.some((c) => c.trim() !== ""));
+}
+
+/** Guess which field each CSV column holds from its header. A field is used by one column only. */
+export function autoMap(kind: Kind, headers: string[]): Mapping {
+  const used = new Set<string>();
+  return headers.map((h) => {
+    const key = n(h);
+    const hit = FIELDS[kind].find((f) => !used.has(f.key) && (n(f.label) === key || f.aliases.includes(key)));
+    if (hit) used.add(hit.key);
+    return hit?.key ?? null;
+  });
+}
+
+/** What still needs a column before the file can be reviewed. */
+export function mappingProblem(kind: Kind, mapping: Mapping): string | null {
+  const has = (k: string) => mapping.includes(k);
+  if (kind === "users" && !has("email")) return "Match a column to Username (Email). It is how existing people are found.";
+  if (kind === "courses" && !has("id")) return "Match a column to Course Number. It is how existing courses are found.";
+  if (kind === "classes" && !has("id") && !(has("courseNo") && has("section"))) return "Match a column to Class ID, or to both Course Number and Section.";
+  return null;
+}
+
+type Rec = { line: number; v: Record<string, string> };
+function records(table: string[][], mapping: Mapping): Rec[] {
+  return table.slice(1).map((cells, i) => {
+    const v: Record<string, string> = {};
+    mapping.forEach((key, c) => { if (key) v[key] = (cells[c] ?? "").trim(); });
+    return { line: i + 2, v };
+  });
+}
+const given = (v: Record<string, string>, k: string) => (v[k] ?? "") !== "";
+const bool = (s: string): boolean | undefined => (/^(y|yes|true|1|active|enabled|published|x)$/i.test(s.trim()) ? true : /^(n|no|false|0|inactive|disabled|unpublished)$/i.test(s.trim()) ? false : undefined);
+const list = (s: string) => s.split(/[;|,\n]+/).map((x) => x.trim()).filter(Boolean);
+const yn = (b: boolean | undefined, fallback = true) => ((b ?? fallback) ? "Yes" : "No");
+const show = (x: unknown) => (x === undefined || x === "" ? "—" : String(x));
+
+// ---------- plans ----------
+export type PlanRow<P> = { line: number; label: string; action: "add" | "update" | "unchanged" | "error"; changes: string[]; warnings: string[]; errors: string[]; payload?: P };
+export type Plan<P> = { rows: PlanRow<P>[]; counts: { add: number; update: number; unchanged: number; error: number; warnings: number } };
+function finish<P>(rows: PlanRow<P>[]): Plan<P> {
+  return { rows, counts: { add: rows.filter((r) => r.action === "add").length, update: rows.filter((r) => r.action === "update").length, unchanged: rows.filter((r) => r.action === "unchanged").length, error: rows.filter((r) => r.action === "error").length, warnings: rows.filter((r) => r.warnings.length > 0).length } };
+}
+const bad = <P,>(line: number, label: string, errors: string[], warnings: string[] = []): PlanRow<P> => ({ line, label, action: "error", changes: [], warnings, errors });
+
+const ROLE: Record<string, Role> = { student: "student", students: "student", faculty: "teacher", teacher: "teacher", teachers: "teacher", admin: "admin", administrator: "admin", administrators: "admin" };
+const ROLE_LABEL: Record<Role, string> = { student: "Student", teacher: "Faculty", admin: "Administrator" };
+
+// Users ---------------------------------------------------------------------
+export type UserPayload = { user: User };
+const USER_TEXT = ["first", "last", "middle", "preferred", "prefix", "suffix", "phone", "address", "city", "state", "postal"] as const;
+
+export function planUsers(table: string[][], mapping: Mapping, existing: User[], newId: () => string): Plan<UserPayload> {
+  let working = [...existing];
+  const seen = new Map<string, number>();
+  const rows = records(table, mapping).map(({ line, v }): PlanRow<UserPayload> => {
+    const email = norm(v["email"] ?? "");
+    if (!email) return bad(line, "(no username)", ["Username (email) is required."]);
+    if (seen.has(email)) return bad(line, email, [`Same username as line ${seen.get(email)}.`]);
+    seen.set(email, line);
+    const old = working.find((u) => norm(u.email) === email);
+    const errors: string[] = []; const warnings: string[] = []; const changes: string[] = [];
+    const next: User = old ? { ...old } : { id: `u-${newId()}`, email, password: email, role: "student", first: "", last: "", personId: `p-${newId()}`, active: true };
+    if (given(v, "role")) {
+      const role = ROLE[n(v["role"]!)];
+      if (!role) errors.push(`Role "${v["role"]}" isn't Student, Faculty or Administrator.`);
+      else if (old && old.role !== role) errors.push("Role can't be changed by import. Edit the person in Users & Security.");
+      else next.role = role;
+    } else if (!old) errors.push("Role is required for new users.");
+    for (const k of USER_TEXT) if (given(v, k)) next[k] = v[k]!;
+    if (given(v, "password")) next.password = v["password"]!;
+    if (given(v, "active")) { const b = bool(v["active"]!); if (b === undefined) errors.push(`Active "${v["active"]}" should be Yes or No.`); else next.active = b; }
+    if (given(v, "grade")) {
+      const g = /^k$/i.test(v["grade"]!) ? 0 : Number(v["grade"]);
+      if (!Number.isInteger(g) || g < 0 || g > 12) errors.push(`Grade "${v["grade"]}" should be a whole number from 0 to 12.`);
+      else if (next.role !== "student") warnings.push("Grade is only used for students; ignored.");
+      else next.grade = g;
+    }
+    if (!errors.length) {
+      const err = validateUser(working, { ...next }, old?.id);
+      if (err) errors.push(err);
+      const others = working.filter((u) => u.id !== old?.id);
+      if (old && old.role === "admin" && old.active && !others.some((u) => u.role === "admin" && u.active) && !next.active) errors.push("That would leave no active administrator.");
+    }
+    if (errors.length) return bad(line, email, errors, warnings);
+    if (old) {
+      const fmt = (k: keyof User, x: unknown) => (k === "active" ? yn(x as boolean) : show(x));
+      const label = (k: keyof User, name: string) => { if (String(old[k] ?? "") !== String(next[k] ?? "")) changes.push(k === "password" ? "Password changed" : `${name}: ${fmt(k, old[k])} → ${fmt(k, next[k])}`); };
+      for (const f of FIELDS.users) if (f.key !== "email" && f.key !== "role") label(f.key as keyof User, f.label);
+      if (!changes.length) return { line, label: email, action: "unchanged", changes, warnings, errors };
+    } else changes.push(`${ROLE_LABEL[next.role]}: ${next.first} ${next.last}`);
+    working = old ? working.map((u) => (u.id === old.id ? next : u)) : [...working, next];
+    return { line, label: email, action: old ? "update" : "add", changes, warnings, errors, payload: { user: next } };
+  });
+  return finish(rows);
+}
+export function applyUsers(users: User[], plan: Plan<UserPayload>): User[] {
+  let out = [...users];
+  for (const r of plan.rows) {
+    if (!r.payload || (r.action !== "add" && r.action !== "update")) continue;
+    const u = r.payload.user;
+    out = r.action === "add" ? [...out, u] : out.map((x) => (x.id === u.id ? u : x));
+  }
+  return out;
+}
+
+// Courses -------------------------------------------------------------------
+export type CoursePayload = { course: CourseDef };
+const COURSE_TYPE: Record<string, CourseDef["type"]> = { academic: "ACADEMIC", arts: "ARTS", art: "ARTS", advisory: "ADVISORY" };
+
+export function planCourses(table: string[][], mapping: Mapping, existing: CourseDef[]): Plan<CoursePayload> {
+  const seen = new Map<string, number>();
+  const rows = records(table, mapping).map(({ line, v }): PlanRow<CoursePayload> => {
+    const id = (v["id"] ?? "").trim();
+    if (!id) return bad(line, "(no number)", ["Course number is required."]);
+    if (!/^[A-Za-z0-9_-]{1,20}$/.test(id)) return bad(line, id, ["Course number: up to 20 letters, digits, hyphens or underscores."]);
+    if (seen.has(id)) return bad(line, id, [`Same course number as line ${seen.get(id)}.`]);
+    seen.set(id, line);
+    const old = existing.find((c) => c.id === id);
+    const errors: string[] = []; const changes: string[] = [];
+    const next: CourseDef = old ? { ...old } : { id, name: "", type: "ACADEMIC", dept: "", credits: 1, description: "" };
+    if (given(v, "name")) next.name = v["name"]!;
+    if (given(v, "type")) { const t = COURSE_TYPE[n(v["type"]!)]; if (!t) errors.push(`Type "${v["type"]}" isn't Academic, Arts or Advisory.`); else next.type = t; }
+    if (given(v, "dept")) next.dept = v["dept"]!;
+    if (given(v, "description")) next.description = v["description"]!;
+    if (given(v, "credits")) { const c = Number(v["credits"]); if (!Number.isFinite(c) || c < 0) errors.push(`Credits "${v["credits"]}" should be a number, 0 or more.`); else next.credits = c; }
+    if (!next.name.trim()) errors.push("Course name is required for new courses.");
+    if (errors.length) return bad(line, id, errors);
+    if (old) {
+      for (const f of FIELDS.courses) if (f.key !== "id" && String(old[f.key as keyof CourseDef]) !== String(next[f.key as keyof CourseDef])) changes.push(`${f.label}: ${show(old[f.key as keyof CourseDef])} → ${show(next[f.key as keyof CourseDef])}`);
+      if (!changes.length) return { line, label: id, action: "unchanged", changes, warnings: [], errors };
+    } else changes.push(`${next.name} · ${next.type.toLowerCase()} · ${next.credits} credit${next.credits === 1 ? "" : "s"}`);
+    return { line, label: id, action: old ? "update" : "add", changes, warnings: [], errors, payload: { course: next } };
+  });
+  return finish(rows);
+}
+export function applyCourses(courses: CourseDef[], plan: Plan<CoursePayload>): CourseDef[] {
+  let out = [...courses];
+  for (const r of plan.rows) {
+    if (!r.payload || (r.action !== "add" && r.action !== "update")) continue;
+    const c = r.payload.course;
+    out = r.action === "add" ? [...out, c] : out.map((x) => (x.id === c.id ? c : x));
+  }
+  return out;
+}
+
+// Classes -------------------------------------------------------------------
+export type ClassPayload = { section: Section; isNew: boolean };
+const termId = (year: number, t: string) => `${year}-S${t}`;
+
+export function parseTerms(text: string, year: number): { terms: string[] } | { error: string } {
+  const out: string[] = [];
+  for (const raw of text.split(/[;|,/\s]+/).filter(Boolean)) {
+    const full = /^(full|year|fy|both|all)$/i.test(raw);
+    const m = /^(\d{4})-?S([12])$/i.exec(raw) ?? /^S?([12])$/i.exec(raw);
+    if (full) out.push(termId(year, "1"), termId(year, "2"));
+    else if (m && m.length === 3) out.push(`${m[1]}-S${m[2]}`);
+    else if (m) out.push(termId(year, m[1]!));
+    else return { error: `Term "${raw}" should be S1, S2, or like ${year}-S1.` };
+  }
+  return { terms: [...new Set(out)].sort() };
+}
+
+export function planClasses(table: string[][], mapping: Mapping, ctx: { sections: Section[]; courses: CourseDef[]; users: User[]; today?: Date }): Plan<ClassPayload> {
+  const year = yearStartFor(ctx.today ?? new Date());
+  let working = [...ctx.sections];
+  const byEmail = (role: Role) => new Map(ctx.users.filter((u) => u.role === role && u.active).map((u) => [norm(u.email), u]));
+  const faculty = byEmail("teacher"); const students = byEmail("student");
+  const emailOf = (personId: string, role: Role) => ctx.users.find((u) => u.role === role && u.personId === personId)?.email ?? personId;
+  const seen = new Map<string, number>();
+  const rows = records(table, mapping).map(({ line, v }): PlanRow<ClassPayload> => {
+    const idIn = (v["id"] ?? "").trim(); const noIn = (v["courseNo"] ?? "").trim(); const secIn = (v["section"] ?? "").trim();
+    const old = idIn ? working.find((s) => s.id === idIn) : noIn && secIn ? working.find((s) => s.courseNo === noIn && s.section === secIn) : undefined;
+    const errors: string[] = []; const warnings: string[] = []; const changes: string[] = [];
+    let next: Section;
+    if (old) next = { ...old };
+    else {
+      const courseNo = noIn || (idIn.includes("-") ? idIn.slice(0, idIn.lastIndexOf("-")) : "");
+      const course = ctx.courses.find((c) => c.id === courseNo);
+      if (!courseNo) return bad(line, idIn || "(new class)", ["Course number is required for new classes."]);
+      if (!course) return bad(line, idIn || courseNo, [`Course "${courseNo}" doesn't exist. Import courses first.`]);
+      if (idIn && !/^[A-Za-z0-9_.-]{1,30}$/.test(idIn)) return bad(line, idIn, ["Class ID: up to 30 letters, digits, dots, hyphens or underscores."]);
+      let k = working.filter((s) => s.courseNo === courseNo).length + 1;
+      let id = idIn || `${courseNo}-${k}`;
+      while (!idIn && working.some((s) => s.id === id)) id = `${courseNo}-${++k}`;
+      next = { id, code: id, name: course.name, section: secIn || String(k), teacherId: "", block: "", room: "", letter: "", pct: 0, type: course.type, days: [], time: "", courseNo, teacherIds: [], terms: [termId(year, "1"), termId(year, "2")], published: false, studentIds: [], website: undefined as unknown as Section["website"] };
+    }
+    const key = next.id;
+    if (seen.has(key)) return bad(line, key, [`Same class as line ${seen.get(key)}.`]);
+    seen.set(key, line);
+    if (given(v, "name")) next.name = v["name"]!;
+    if (given(v, "section")) next.section = v["section"]!;
+    for (const k of ["block", "room", "time"] as const) if (given(v, k)) next[k] = v[k]!;
+    if (given(v, "terms")) { const t = parseTerms(v["terms"]!, year); if ("error" in t) errors.push(t.error); else next.terms = t.terms; }
+    if (next.terms.length && new Set(next.terms.map((t) => t.split("-")[0])).size > 1) errors.push("Terms must all be in one school year.");
+    if (given(v, "faculty")) {
+      const ids: string[] = [];
+      for (const e of list(v["faculty"]!)) { const u = faculty.get(norm(e)); if (u) ids.push(u.personId); else errors.push(`No active faculty account "${e}".`); }
+      next.teacherIds = [...new Set(ids)]; next.teacherId = next.teacherIds[0] ?? "";
+    }
+    if (given(v, "students")) {
+      const ids: string[] = [];
+      for (const e of list(v["students"]!)) { const u = students.get(norm(e)); if (u) ids.push(u.personId); else errors.push(`No active student account "${e}".`); }
+      next.studentIds = [...new Set(ids)];
+    }
+    if (given(v, "published")) { const b = bool(v["published"]!); if (b === undefined) errors.push(`Published "${v["published"]}" should be Yes or No.`); else next.published = b; }
+    if (!next.name.trim()) errors.push("Class name is required.");
+    if (errors.length) return bad(line, key, errors, warnings);
+    if (next.published) { const err = publishingError(next, ctx.users); if (err) { warnings.push(`Saved unpublished: ${err}`); next.published = false; } }
+    if (old) {
+      const diff = (name: string, a: unknown, b: unknown) => { if (String(a) !== String(b)) changes.push(`${name}: ${show(a)} → ${show(b)}`); };
+      diff("Class Name", old.name, next.name); diff("Section", old.section, next.section); diff("Terms", old.terms.join("; "), next.terms.join("; "));
+      diff("Faculty", old.teacherIds.map((p) => emailOf(p, "teacher")).join("; "), next.teacherIds.map((p) => emailOf(p, "teacher")).join("; "));
+      diff("Students", `${old.studentIds.length}`, `${next.studentIds.length}`); diff("Block", old.block, next.block); diff("Room", old.room, next.room); diff("Time", old.time, next.time);
+      diff("Published", yn(old.published), yn(next.published));
+      if (!changes.length) return { line, label: key, action: "unchanged", changes, warnings, errors };
+    } else changes.push(`${next.name} · section ${next.section} · ${next.terms.map((t) => t.split("-")[1]).join("+")} · ${next.teacherIds.length} faculty · ${next.studentIds.length} students`);
+    working = old ? working.map((s) => (s.id === old.id ? next : s)) : [...working, next];
+    return { line, label: key, action: old ? "update" : "add", changes, warnings, errors, payload: { section: next, isNew: !old } };
+  });
+  return finish(rows);
+}
+export function applyClasses(sections: Section[], courseFlags: Record<string, Record<string, boolean>>, plan: Plan<ClassPayload>, blankSite: Section["website"]): { sections: Section[]; courseFlags: Record<string, Record<string, boolean>> } {
+  let out = [...sections]; const flags = { ...courseFlags };
+  for (const r of plan.rows) {
+    if (!r.payload || (r.action !== "add" && r.action !== "update")) continue;
+    const s = r.payload.section;
+    if (r.payload.isNew) { out = [...out, { ...s, website: { ...blankSite } }]; flags[s.id] = { ...flags[`course:${s.courseNo}`] }; }
+    else out = out.map((x) => (x.id === s.id ? s : x));
+  }
+  return { sections: out, courseFlags: flags };
+}
+
+// ---------- export ----------
+const head = (kind: Kind, skip: string[] = []) => FIELDS[kind].filter((f) => !skip.includes(f.key)).map((f) => f.label);
+export function usersRows(users: User[]): string[][] {
+  return [head("users", ["password"]), ...users.map((u) => [u.email, ROLE_LABEL[u.role], u.first, u.last, u.middle ?? "", u.preferred ?? "", u.prefix ?? "", u.suffix ?? "", u.grade === undefined ? "" : String(u.grade), yn(u.active), u.phone ?? "", u.address ?? "", u.city ?? "", u.state ?? "", u.postal ?? ""])];
+}
+export function coursesRows(courses: CourseDef[]): string[][] {
+  return [head("courses"), ...courses.map((c) => [c.id, c.name, c.type.charAt(0) + c.type.slice(1).toLowerCase(), c.dept, String(c.credits), c.description])];
+}
+export function classesRows(sections: Section[], users: User[]): string[][] {
+  const email = (p: string, role: Role) => users.find((u) => u.role === role && u.personId === p)?.email ?? "";
+  return [head("classes"), ...sections.map((s) => [s.id, s.courseNo, s.section, s.name, s.terms.join("; "), s.teacherIds.map((p) => email(p, "teacher")).filter(Boolean).join("; "), s.studentIds.map((p) => email(p, "student")).filter(Boolean).join("; "), s.block, s.room, s.time, yn(s.published)])];
+}
+const SAMPLE: Record<Kind, string[]> = {
+  users: ["ada.lovelace@school.org", "Student", "Ada", "Lovelace", "", "", "", "", "9", "", "Yes", "", "", "", "", ""],
+  courses: ["MATH101", "Algebra I", "Academic", "Math", "1", "Introduction to algebra"],
+  classes: ["", "MATH101", "1", "Algebra I", "S1; S2", "teacher@school.org", "ada.lovelace@school.org", "A", "101", "", "No"],
+};
+export const templateRows = (kind: Kind): string[][] => [head(kind), SAMPLE[kind]];
+export const toCsv = (rows: string[][]) => csvText(rows);

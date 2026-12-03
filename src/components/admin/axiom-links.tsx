@@ -1,4 +1,4 @@
-import { BookOpen, CalendarDays, ClipboardList, Clock, FileText, Home, LayoutGrid, Mail, Palette, Receipt, School, Search, Users } from "lucide-react";
+import { ArrowLeftRight, BookOpen, CalendarDays, ClipboardList, Clock, FileText, Home, LayoutGrid, Mail, Palette, Receipt, School, Search, Users } from "lucide-react";
 
 /** Every Axiom screen, listed under "Common Links" on the Launchpad's Rocket Ship. */
 export const AXIOM_LINKS = [
@@ -18,4 +18,5 @@ export const AXIOM_LINKS = [
   { to: "/admin/workspaces", label: "Workspaces", icon: LayoutGrid },
   { to: "/admin/messages", label: "Communications", icon: Mail },
   { to: "/admin/purchases", label: "Purchase Approvals", icon: Receipt },
+  { to: "/admin/import-export", label: "Import & Export Data", icon: ArrowLeftRight },
 ] as const;

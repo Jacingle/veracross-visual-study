@@ -26,6 +26,7 @@ import { Route as UpdatesRouteImport } from './routes/updates'
 import { Route as AdminIndexRouteImport } from './routes/admin.index'
 import { Route as AdminAssignmentTypesRouteImport } from './routes/admin.assignment-types'
 import { Route as AdminClassesRouteImport } from './routes/admin.classes'
+import { Route as AdminImportExportRouteImport } from './routes/admin.import-export'
 import { Route as AdminMessagesRouteImport } from './routes/admin.messages'
 import { Route as AdminPurchasesRouteImport } from './routes/admin.purchases'
 import { Route as AdminQueriesRouteImport } from './routes/admin.queries'
@@ -136,6 +137,11 @@ const AdminAssignmentTypesRoute = AdminAssignmentTypesRouteImport.update({
 const AdminClassesRoute = AdminClassesRouteImport.update({
   id: '/admin/classes',
   path: '/admin/classes',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AdminImportExportRoute = AdminImportExportRouteImport.update({
+  id: '/admin/import-export',
+  path: '/admin/import-export',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AdminMessagesRoute = AdminMessagesRouteImport.update({
@@ -287,6 +293,7 @@ export interface FileRoutesByFullPath {
   '/updates': typeof UpdatesRoute
   '/admin/assignment-types': typeof AdminAssignmentTypesRoute
   '/admin/classes': typeof AdminClassesRoute
+  '/admin/import-export': typeof AdminImportExportRoute
   '/admin/messages': typeof AdminMessagesRoute
   '/admin/purchases': typeof AdminPurchasesRoute
   '/admin/queries': typeof AdminQueriesRoute
@@ -332,6 +339,7 @@ export interface FileRoutesByTo {
   '/updates': typeof UpdatesRoute
   '/admin/assignment-types': typeof AdminAssignmentTypesRoute
   '/admin/classes': typeof AdminClassesRoute
+  '/admin/import-export': typeof AdminImportExportRoute
   '/admin/messages': typeof AdminMessagesRoute
   '/admin/purchases': typeof AdminPurchasesRoute
   '/admin/queries': typeof AdminQueriesRoute
@@ -378,6 +386,7 @@ export interface FileRoutesById {
   '/updates': typeof UpdatesRoute
   '/admin/assignment-types': typeof AdminAssignmentTypesRoute
   '/admin/classes': typeof AdminClassesRoute
+  '/admin/import-export': typeof AdminImportExportRoute
   '/admin/messages': typeof AdminMessagesRoute
   '/admin/purchases': typeof AdminPurchasesRoute
   '/admin/queries': typeof AdminQueriesRoute
@@ -425,6 +434,7 @@ export interface FileRouteTypes {
     | '/updates'
     | '/admin/assignment-types'
     | '/admin/classes'
+    | '/admin/import-export'
     | '/admin/messages'
     | '/admin/purchases'
     | '/admin/queries'
@@ -470,6 +480,7 @@ export interface FileRouteTypes {
     | '/updates'
     | '/admin/assignment-types'
     | '/admin/classes'
+    | '/admin/import-export'
     | '/admin/messages'
     | '/admin/purchases'
     | '/admin/queries'
@@ -515,6 +526,7 @@ export interface FileRouteTypes {
     | '/updates'
     | '/admin/assignment-types'
     | '/admin/classes'
+    | '/admin/import-export'
     | '/admin/messages'
     | '/admin/purchases'
     | '/admin/queries'
@@ -561,6 +573,7 @@ export interface RootRouteChildren {
   UpdatesRoute: typeof UpdatesRoute
   AdminAssignmentTypesRoute: typeof AdminAssignmentTypesRoute
   AdminClassesRoute: typeof AdminClassesRoute
+  AdminImportExportRoute: typeof AdminImportExportRoute
   AdminMessagesRoute: typeof AdminMessagesRoute
   AdminPurchasesRoute: typeof AdminPurchasesRoute
   AdminQueriesRoute: typeof AdminQueriesRoute
@@ -709,6 +722,13 @@ declare module '@tanstack/react-router' {
       path: '/admin/classes'
       fullPath: '/admin/classes'
       preLoaderRoute: typeof AdminClassesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/admin/import-export': {
+      id: '/admin/import-export'
+      path: '/admin/import-export'
+      fullPath: '/admin/import-export'
+      preLoaderRoute: typeof AdminImportExportRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/admin/messages': {
@@ -913,6 +933,7 @@ const rootRouteChildren: RootRouteChildren = {
   UpdatesRoute: UpdatesRoute,
   AdminAssignmentTypesRoute: AdminAssignmentTypesRoute,
   AdminClassesRoute: AdminClassesRoute,
+  AdminImportExportRoute: AdminImportExportRoute,
   AdminMessagesRoute: AdminMessagesRoute,
   AdminPurchasesRoute: AdminPurchasesRoute,
   AdminQueriesRoute: AdminQueriesRoute,
