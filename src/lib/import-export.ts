@@ -31,6 +31,7 @@ export const FIELDS: Record<Kind, FieldDef[]> = {
     { key: "city", label: "City", aliases: ["city", "town"], note: "" },
     { key: "state", label: "State", aliases: ["state", "province"], note: "" },
     { key: "postal", label: "Postal Code", aliases: ["postal", "postalcode", "zip", "zipcode"], note: "" },
+    { key: "jobTitle", label: "Job Title", aliases: ["jobtitle", "position", "role2", "staffposition", "occupation"], note: "Faculty and administrators only." },
   ],
   courses: [
     { key: "id", label: "Course Number", aliases: ["coursenumber", "courseno", "coursecode", "courseid", "number", "id", "code"], note: "Required. Up to 20 letters, digits, hyphens or underscores." },
@@ -127,7 +128,7 @@ const ROLE_LABEL: Record<Role, string> = { student: "Student", teacher: "Faculty
 
 // Users ---------------------------------------------------------------------
 export type UserPayload = { user: User };
-const USER_TEXT = ["first", "last", "middle", "preferred", "prefix", "suffix", "phone", "address", "city", "state", "postal"] as const;
+const USER_TEXT = ["first", "last", "middle", "preferred", "prefix", "suffix", "phone", "address", "city", "state", "postal", "jobTitle"] as const;
 
 export function planUsers(table: string[][], mapping: Mapping, existing: User[], newId: () => string): Plan<UserPayload> {
   let working = [...existing];
@@ -146,7 +147,8 @@ export function planUsers(table: string[][], mapping: Mapping, existing: User[],
       else if (old && old.role !== role) errors.push("Role can't be changed by import. Edit the person in Users & Security.");
       else next.role = role;
     } else if (!old) errors.push("Role is required for new users.");
-    for (const k of USER_TEXT) if (given(v, k)) next[k] = v[k]!;
+    for (const k of USER_TEXT) if (given(v, k) && !(k === "jobTitle" && next.role === "student")) next[k] = v[k]!;
+    if (given(v, "jobTitle") && next.role === "student") warnings.push("Job Title is only used for faculty and administrators; ignored.");
     if (given(v, "password")) next.password = v["password"]!;
     if (given(v, "active")) { const b = bool(v["active"]!); if (b === undefined) errors.push(`Active "${v["active"]}" should be Yes or No.`); else next.active = b; }
     if (given(v, "grade")) {
@@ -313,7 +315,7 @@ export function applyClasses(sections: Section[], courseFlags: Record<string, Re
 // ---------- export ----------
 const head = (kind: Kind, skip: string[] = []) => FIELDS[kind].filter((f) => !skip.includes(f.key)).map((f) => f.label);
 export function usersRows(users: User[]): string[][] {
-  return [head("users", ["password"]), ...users.map((u) => [u.email, ROLE_LABEL[u.role], u.first, u.last, u.middle ?? "", u.preferred ?? "", u.prefix ?? "", u.suffix ?? "", u.grade === undefined ? "" : String(u.grade), yn(u.active), u.phone ?? "", u.address ?? "", u.city ?? "", u.state ?? "", u.postal ?? ""])];
+  return [head("users", ["password"]), ...users.map((u) => [u.email, ROLE_LABEL[u.role], u.first, u.last, u.middle ?? "", u.preferred ?? "", u.prefix ?? "", u.suffix ?? "", u.grade === undefined ? "" : String(u.grade), yn(u.active), u.phone ?? "", u.address ?? "", u.city ?? "", u.state ?? "", u.postal ?? "", u.jobTitle ?? ""])];
 }
 export function coursesRows(courses: CourseDef[]): string[][] {
   return [head("courses"), ...courses.map((c) => [c.id, c.name, c.type.charAt(0) + c.type.slice(1).toLowerCase(), c.dept, String(c.credits), c.description])];
@@ -323,7 +325,7 @@ export function classesRows(sections: Section[], users: User[]): string[][] {
   return [head("classes"), ...sections.map((s) => [s.id, s.courseNo, s.section, s.name, s.terms.join("; "), s.teacherIds.map((p) => email(p, "teacher")).filter(Boolean).join("; "), s.studentIds.map((p) => email(p, "student")).filter(Boolean).join("; "), s.block, s.room, s.time, yn(s.published)])];
 }
 const SAMPLE: Record<Kind, string[]> = {
-  users: ["ada.lovelace@school.org", "Student", "Ada", "Lovelace", "", "", "", "", "9", "", "Yes", "", "", "", "", ""],
+  users: ["ada.lovelace@school.org", "Student", "Ada", "Lovelace", "", "", "", "", "9", "", "Yes", "", "", "", "", "", ""],
   courses: ["MATH101", "Algebra I", "Academic", "Math", "1", "Introduction to algebra"],
   classes: ["", "MATH101", "1", "Algebra I", "S1; S2", "teacher@school.org", "ada.lovelace@school.org", "A", "101", "", "No"],
 };

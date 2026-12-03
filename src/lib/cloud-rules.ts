@@ -79,23 +79,46 @@ export function allowedChange(state: State, actor: Actor, c: Change): boolean {
   return ['Expecting','Received'].includes(state.comments[`d|${c.key}`] ?? '') && next.length === existing.length + 1 && equal(next.slice(0,-1),existing);
 }
 
+/**
+ * Three-way merge so a save never fails because someone else saved first. Only what this change touched is applied:
+ * record fields it changed, or list entries it added or removed. Everything the other session changed stays.
+ */
+function merged(before: unknown, after: unknown, current: unknown): unknown {
+  if (after === null || after === undefined) return null;
+  if (Array.isArray(before) && Array.isArray(after) && Array.isArray(current) && [...before, ...after, ...current].every(x => typeof x === 'string')) {
+    const b = new Set(before as string[]), a = new Set(after as string[]);
+    const removed = new Set([...b].filter(x => !a.has(x)));
+    const added = [...a].filter(x => !b.has(x));
+    return [...new Set([...(current as string[]).filter(x => !removed.has(x)), ...added])];
+  }
+  const isObj = (v: unknown) => !!v && typeof v === 'object' && !Array.isArray(v);
+  if (!isObj(before) || !isObj(after) || !isObj(current)) return after;
+  const b = before as Record<string, unknown>, a = after as Record<string, unknown>, out = { ...(current as Record<string, unknown>) };
+  for (const k of new Set([...Object.keys(b), ...Object.keys(a)])) {
+    if (equal(b[k], a[k])) continue;
+    if (k in a) out[k] = a[k]; else delete out[k];
+  }
+  return out;
+}
+
 export function applyChanges(state: State, changes: Change[], actor: Actor): State {
   const out = structuredClone(state) as State & Record<string, unknown>;
   for (const c of changes) {
     if (!allowedChange(state,actor,c)) throw new Error('You do not have permission to change this record.');
     const current = c.kind === 'map' ? rec(out[c.field])[c.key ?? ''] : c.kind === 'list' ? rows(out[c.field]).find(x=>x['id']===c.key) : out[c.field];
-    if (!equal(current,c.before) && !equal(current,c.after)) throw new Error('This record changed in another session. Reload before saving it again.');
+    // Another session may have saved first. Never reject: keep its edits and layer this change on top (see `merged`).
+    const after = merged(c.before, c.after, current);
     if (c.kind === 'map') {
       const map = {...rec(out[c.field])};
-      if (c.after === null) delete map[c.key ?? '']; else map[c.key ?? ''] = c.after;
+      if (after === null) delete map[c.key ?? '']; else map[c.key ?? ''] = after;
       out[c.field] = map;
     } else if (c.kind === 'list') {
       const list = rows(out[c.field]);
       const idx = list.findIndex(x=>x['id']===c.key);
-      if (c.after === null) out[c.field] = list.filter(x=>x['id']!==c.key);
-      else if (idx < 0) out[c.field] = [...list,c.after];
-      else out[c.field] = list.map((x,i)=>i===idx?c.after:x);
-    } else out[c.field] = c.after;
+      if (after === null) out[c.field] = list.filter(x=>x['id']!==c.key);
+      else if (idx < 0) out[c.field] = [...list,after];
+      else out[c.field] = list.map((x,i)=>i===idx?after:x);
+    } else out[c.field] = after;
   }
   return out;
 }

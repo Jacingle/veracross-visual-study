@@ -37,7 +37,7 @@ export function PersonRecord({ d, set, photoUrl, onReplacePhoto }: { d: PersonDr
             {d.role !== "student" && S("prefix", "Prefix", PREFIXES)}
             {T("first", "First Name", { required: true, max: 40 })}{T("middle", "Middle Name", { max: 40 })}{T("last", "Last Name", { required: true, max: 40 })}
             {S("suffix", "Name Suffix", SUFFIXES)}{T("preferred", "Preferred Name", { max: 40 })}
-            <div className="h-[38px]" />
+            {d.role !== "student" ? T("jobTitle", "Job Title", { max: 80 }) : <div className="h-[38px]" />}
             {S("gender", "Gender", GENDERS)}{S("pronouns", "Pronouns", PRONOUNS)}
             <AxField label="Birthday"><input type="date" aria-label="Birthday" className={axInput} value={d.birthday ?? ""} max={new Date().toISOString().slice(0, 10)} onChange={(e) => set({ birthday: e.target.value })} /></AxField>
             <AxField label="Age"><div className={readonly}>{age}</div></AxField>
