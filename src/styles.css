@@ -141,8 +141,8 @@
 
 :root {
   --radius: 0.125rem;
-  --vc-topbar: oklch(0.31 0.08 257);
-  --vc-navbar: oklch(0.35 0.096 256);
+  --vc-topbar: oklch(0.276 0.083 252);
+  --vc-navbar: oklch(0.317 0.102 254);
   --vc-link: oklch(0.725 0.155 243);
   --vc-link-strong: oklch(0.55 0.13 252);
   --vc-site-blue: #007DDE;
@@ -178,7 +178,7 @@
   --vc-attn: oklch(0.95 0.08 95);
   --vc-select: oklch(0.9 0.04 240);
   --vc-bar: oklch(0.949 0 0);
-  --vc-toggle: oklch(0.72 0.13 248);
+  --vc-toggle: #2ea4fc;
   --vc-paper: oklch(0.96 0.006 90);
   --vc-submit: oklch(0.46 0.07 262);
   --vc-done: oklch(0.52 0.12 145);

@@ -30,3 +30,12 @@ export function validateSchedulingSet(set: SchedulingSet): string | null {
   if (ms.some((m) => !set.blocks.some((b) => b.id === m.blockId))) return 'Assign a block to every meeting time.';
   return null;
 }
+
+/** True while a class that starts at `start` (HH:MM) and ends at `end` is happening on `day`; an unknown end counts as an hour. */
+export function isNow(day: Date, start: string, end: string, now: Date): boolean {
+  if (!start || day.toDateString() !== now.toDateString()) return false;
+  const mins = (t: string) => { const [h = "0", m = "0"] = t.split(":"); return Number(h) * 60 + Number(m); };
+  const at = now.getHours() * 60 + now.getMinutes();
+  const from = mins(start);
+  return at >= from && at < (end ? mins(end) : from + 60);
+}

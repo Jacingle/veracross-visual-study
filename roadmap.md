@@ -78,3 +78,15 @@ How to check a screen: run `npx vite dev --port 5199`, seed `localStorage["cra-s
 
 **Not built yet because the app has no data or screens for them (waiting on the owner's answer):** Find Households, Find Groups, Find Group Events, Find Future Students, Find Alumni/Former Students, Find Organizations, Find Individual Events, Find Volunteers, Find Reports, Where is Student/Faculty Now?, School/Staff Calendar, Master Attendance (by level and by class), and the Launchpad's Registration, Business, Daily Logistics and System/IT columns.
 
+## Student portal navigation and layout (from the owner's screen recording, Dec 2)
+
+The recording shows the Veracross student portal: the top nav (Classes & Reports, Daily Schedule, Assignments, My Calendar, Resources, Directories) and Messages at the top right stay on every page; the page card keeps one set of tabs (Student Overview, Daily Schedule, Recent Updates, Assignments); each click changes the address and swaps the card's content. Frames were compared with our pages at the same window size (1470 wide); a screenshot harness is described under the Axiom replica section above.
+
+- [x] Assignments week grid opens on yesterday with today's column yellow (it was opening on the earliest assignment because the scroll was set before the grid existed); column, row, chip and date sizes match ("Tuesday, Dec 01")
+- [x] Messages: same card width as the other pages, groups Today / Yesterday / Last week / Over a week ago, rows inset like Veracross, long subjects wrap, People lists people only (not the school), tab strip sizes
+- [x] Daily Schedule: row size, toggle blue, red NOW under the time of the class that is happening
+- [x] Header blues and toggle blue sampled from the recording
+- [ ] Not done: Veracross shows a gray spinner in an empty card for a moment when changing pages; ours changes instantly (left alone on purpose, a fake delay would only slow the app)
+- [ ] Not done: photos of people on Messages > People (needs the photo feature on user records), Lunch / Office Hours / Advisory rows on Daily Schedule (needs those scheduled in the owner's data)
+- [ ] Still to compare with recordings: Resources, Directories, My Calendar, Recent Updates, a class's All Assignments, Categories tab, faculty and administrator portals
+

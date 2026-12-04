@@ -29,26 +29,26 @@ export const Route = createFileRoute("/messages")({
 
 type Item = ReturnType<typeof useInbox>[number];
 const GENERAL = "Group Distribution List";
-const bucket = (d: Date) => { const n = differenceInCalendarDays(today(), d); return n <= 0 ? "Today" : n <= 7 ? "Last week" : n <= 30 ? "Over a week ago" : "Over a month ago"; };
+const bucket = (d: Date) => { const n = differenceInCalendarDays(today(), d); return n <= 0 ? "Today" : n === 1 ? "Yesterday" : n <= 7 ? "Last week" : n <= 30 ? "Over a week ago" : "Over a month ago"; };
 const groupOf = (list: string) => (list === GENERAL || /^[A-Za-z0-9-]+:\s/.test(list) ? "General" : "School News & Announcements");
 const PAGE = 12;
 
-const outlineBtn = "inline-flex h-[24px] items-center gap-1.5 rounded-[3px] border border-[#d4d4d4] bg-white px-[9px] text-[11px] font-semibold text-[#444] shadow-[0_1px_1px_rgba(0,0,0,.18)] hover:bg-[#fafafa]";
+const outlineBtn = "inline-flex h-[27px] items-center gap-1.5 rounded-[3px] border border-[#d4d4d4] bg-white px-[10px] text-[12px] font-semibold text-[#444] shadow-[0_1px_1px_rgba(0,0,0,.18)] hover:bg-[#fafafa]";
 
 function Avatar({ id, size }: { id: string; size: number }) {
   return id
-    ? <PersonPhoto personId={id} fit={{ w: size, h: size }} squareIfMissing alt="" className="border border-[#d9d9d9] shadow-sm" />
-    : <img src="/default-avatar.png" alt="" width={size} height={size} style={{ width: size, height: size }} className="border border-[#d9d9d9] object-cover shadow-sm" />;
+    ? <PersonPhoto personId={id} fit={{ w: size, h: size }} squareIfMissing alt="" className="rounded-[4px] border border-[#d9d9d9] shadow-sm" />
+    : <img src="/default-avatar.png" alt="" width={size} height={size} style={{ width: size, height: size }} className="rounded-[4px] border border-[#d9d9d9] object-cover shadow-sm" />;
 }
 
 function Header({ title, view, onView }: { title: string; view?: string; onView: (v: "recent" | "people" | "categories") => void }) {
   const tabs = [["recent", "Recent", Clock], ["people", "People", Users], ["categories", "Categories", Tag]] as const;
   return (
-    <div className="flex h-[58px] items-stretch border-b border-[#dcdcdc] bg-[#f5f5f5]">
-      <h1 className="flex-1 self-center pl-[18px] text-[21px] font-normal text-black">{title}</h1>
+    <div className="flex h-[66px] items-stretch border-b border-[#dcdcdc] bg-[#f5f5f5]">
+      <h1 className="flex-1 self-center pl-[18px] text-[22px] font-normal text-black">{title}</h1>
       {tabs.map(([v, label, Icon]) => (
-        <button key={v} type="button" onClick={() => onView(v)} className={`flex w-[109px] flex-col items-center justify-center gap-[3px] border-l border-[#dcdcdc] text-[12px] ${view === v ? "-mb-px bg-white text-vc-link" : "text-[#555] hover:bg-[#efefef]"}`}>
-          <Icon className={`size-[19px] ${v === "recent" ? "" : "fill-current"}`} strokeWidth={v === "recent" ? 1.5 : 2} />{label}
+        <button key={v} type="button" onClick={() => onView(v)} className={`flex w-[124px] flex-col items-center justify-center gap-[3px] border-l border-[#dcdcdc] text-[13px] ${view === v ? "-mb-px bg-white text-vc-link" : "text-[#555] hover:bg-[#efefef]"}`}>
+          <Icon className={`size-[21px] ${v === "recent" ? "" : "fill-current"}`} strokeWidth={v === "recent" ? 1.5 : 2} />{label}
         </button>
       ))}
     </div>
@@ -65,13 +65,13 @@ function Rows({ items, open }: { items: Item[]; open: (m: Item) => void }) {
     <>
       {groups.map((g) => (
         <div key={g.label}>
-          <div className="mx-[21px] mt-[10px] border-b border-[#dcdcdc] pb-[13px] pt-[4px] text-center text-[18px] font-semibold text-[#444]">{g.label}</div>
+          <div className="mx-[50px] mt-[10px] border-b border-[#dcdcdc] pb-[13px] pt-[4px] text-center text-[18px] font-semibold text-[#444]">{g.label}</div>
           {g.items.map((x) => (
-            <button key={x.id} type="button" onClick={() => open(x)} className="relative mx-[21px] grid h-[59px] w-[calc(100%-42px)] grid-cols-[178px_minmax(0,1fr)_110px] items-start gap-x-3 border-b border-[#d9d9d9] pl-[17px] pr-[36px] pt-[9px] text-left hover:bg-[#f7f7f7]">
+            <button key={x.id} type="button" onClick={() => open(x)} className="relative mx-[50px] grid min-h-[64px] w-[calc(100%-100px)] grid-cols-[208px_minmax(0,418px)_minmax(0,1fr)] items-start gap-x-3 border-b border-[#d9d9d9] pb-[9px] pl-[20px] pr-[86px] pt-[9px] text-left hover:bg-[#f7f7f7]">
               {!read.includes(x.id) && <span aria-label="Unread" className="absolute left-[5px] top-[26px] size-[9px] rounded-full bg-[#4f87e0]" />}
-              <span className="min-w-0"><span className="block text-[9.5px] leading-[13px] text-black">From</span><span className="block truncate text-[14px] leading-[19px] text-black">{x.from}</span></span>
-              <span className={`min-w-0 ${read.includes(x.id) ? "" : ""}`}><span className="block truncate text-[12px] font-light leading-[13px] text-[#555]">{x.list}</span><span className={`block truncate text-[14px] leading-[19px] text-black ${read.includes(x.id) ? "" : "font-semibold"}`}>{x.subject}</span></span>
-              <span className="text-right text-[10px] font-semibold leading-[13px] text-[#999]">{format(x.date, "EEE, MMM dd")}</span>
+              <span className="min-w-0"><span className="block text-[10.5px] leading-[13px] text-black">From</span><span className="block truncate text-[15.5px] leading-[20px] text-black">{x.from}</span></span>
+              <span className={`min-w-0 ${read.includes(x.id) ? "" : ""}`}><span className="block truncate text-[13px] font-light leading-[14px] text-[#555]">{x.list}</span><span className={`block text-[15.5px] leading-[20px] text-black ${read.includes(x.id) ? "" : "font-semibold"}`}>{x.subject}</span></span>
+              <span className="text-right text-[11px] font-semibold leading-[14px] text-[#999]">{format(x.date, "EEE, MMM dd")}</span>
             </button>
           ))}
         </div>
@@ -124,7 +124,7 @@ function Messages() {
   const title = view === "people" ? (person ? "Messages" : "Messages - People") : view === "categories" ? (cat ? "Messages" : "Messages - Categories") : "Messages";
   let body: ReactNode;
   if (view === "recent") {
-    body = <div className="pb-6 pt-[17px]"><div className="px-[21px]"><button type="button" onClick={() => inbox.forEach((x) => markRead(x.id))} className={outlineBtn}><Inbox className="size-3.5" />Mark All Read</button></div>
+    body = <div className="pb-6 pt-[17px]"><div className="px-[50px]"><button type="button" onClick={() => inbox.forEach((x) => markRead(x.id))} className={outlineBtn}><Inbox className="size-3.5" />Mark All Read</button></div>
       {inbox.length ? <Rows items={inbox} open={open} /> : <p className="py-12 text-center text-[13px] text-[#777]">No messages.</p>}</div>;
   } else if (view === "people") {
     if (person) {
@@ -133,10 +133,10 @@ function Messages() {
         <div className="-mt-1 flex flex-col items-center pb-3"><Avatar id={list[0]?.fromId ?? ""} size={52} /><div className="mt-1 text-[20px] font-light text-black"><span className="text-[#777]">From:</span> {person}</div></div>
         <Rows items={list} open={open} /></div>;
     } else {
-      const names = [...new Set(inbox.map((x) => x.from))].map((n) => { const l = inbox.filter((x) => x.from === n); return { n, last: l[0]!.date, fromId: l[0]!.fromId }; });
-      body = <div className="px-[21px] pb-14 pt-[22px]"><div className="border-b border-[#dcdcdc] pb-[13px] text-center text-[18px] font-semibold text-[#444]">General</div>
-        <div className="mt-[13px] grid grid-cols-3 gap-y-[18px] pl-[17px]">{names.map((p) => (
-          <button key={p.n} type="button" onClick={() => nav({ search: { view: "people", person: p.n } })} className="flex items-center gap-[9px] text-left"><Avatar id={p.fromId} size={43} /><span><span className="block text-[15px] leading-[19px] text-black">{p.n}</span><span className="block text-[12px] font-light leading-[17px] text-[#666]">Last Message: {format(p.last, "MMM dd")}</span></span></button>))}
+      const names = [...new Set(inbox.filter((x) => x.fromId).map((x) => x.from))].map((n) => { const l = inbox.filter((x) => x.from === n); return { n, last: l[0]!.date, fromId: l[0]!.fromId }; });
+      body = <div className="px-[50px] pb-14 pt-[22px]"><div className="border-b border-[#dcdcdc] pb-[13px] text-center text-[18px] font-semibold text-[#444]">General</div>
+        <div className="mt-[13px] grid grid-cols-3 gap-y-[22px] pl-[19px]">{names.map((p) => (
+          <button key={p.n} type="button" onClick={() => nav({ search: { view: "people", person: p.n } })} className="flex items-center gap-[9px] text-left"><Avatar id={p.fromId} size={46} /><span><span className="block text-[16px] leading-[20px] text-black">{p.n}</span><span className="block text-[13px] font-light leading-[17px] text-[#666]">Last Message: {format(p.last, "MMM dd")}</span></span></button>))}
         </div>{!names.length && <p className="py-10 text-center text-[13px] text-[#777]">No messages.</p>}</div>;
     }
   } else if (cat) {
@@ -145,14 +145,14 @@ function Messages() {
   } else {
     const lists = [...new Set(inbox.map((x) => x.list))];
     const groups = ["General", "School News & Announcements"].map((g) => ({ g, lists: lists.filter((l) => groupOf(l) === g) })).filter((x) => x.lists.length);
-    body = <div className="px-[21px] pb-14 pt-[22px]">{groups.map((g) => (
+    body = <div className="px-[50px] pb-14 pt-[22px]">{groups.map((g) => (
       <div key={g.g} className="mb-[22px]"><div className="border-b border-[#dcdcdc] pb-[13px] text-center text-[18px] font-semibold text-[#444]">{g.g}</div>
         <div className="mt-[10px] grid grid-cols-2 gap-y-3 pl-[17px]">{g.lists.map((l) => (
-          <button key={l} type="button" onClick={() => nav({ search: { view: "categories", cat: l } })} className="relative text-left">{inbox.some((x) => x.list === l && !read.includes(x.id)) && <span aria-label="Unread" className="absolute -left-[13px] top-[8px] size-[9px] rounded-full bg-[#4aa3ff]" />}<span className="block text-[15px] leading-[19px] text-black">{l}</span><span className="block text-[12px] font-light leading-[17px] text-[#666]">Last Message: {format(inbox.find((x) => x.list === l)!.date, "MMM dd")}</span></button>))}
+          <button key={l} type="button" onClick={() => nav({ search: { view: "categories", cat: l } })} className="relative text-left">{inbox.some((x) => x.list === l && !read.includes(x.id)) && <span aria-label="Unread" className="absolute -left-[13px] top-[8px] size-[9px] rounded-full bg-[#4aa3ff]" />}<span className="block text-[16px] leading-[20px] text-black">{l}</span><span className="block text-[13px] font-light leading-[17px] text-[#666]">Last Message: {format(inbox.find((x) => x.list === l)!.date, "MMM dd")}</span></button>))}
         </div></div>))}{!groups.length && <p className="py-10 text-center text-[13px] text-[#777]">No messages.</p>}</div>;
   }
   return (
-    <PortalShell maxWidth={876}>
+    <PortalShell>
       <Header title={title} view={view} onView={goView} />
       {body}
     </PortalShell>

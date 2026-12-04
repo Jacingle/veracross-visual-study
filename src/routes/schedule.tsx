@@ -8,7 +8,7 @@ import { AssignmentDialog } from '@/components/portal/AssignmentDialog';
 import { Button } from '@/components/ui/button';
 import { today, courseTitle, events, type Assignment } from '@/lib/sis-data';
 import { useMySections, useStudentAssignments, useSchool } from '@/lib/school-store';
-import { meetingsOn } from '@/lib/scheduling';
+import { isNow, meetingsOn } from '@/lib/scheduling';
 import { scheduleTime, teacherNames } from '@/lib/student-presentation';
 import { pageHead } from '@/lib/head';
 
@@ -27,7 +27,8 @@ function Schedule() {
   const mine = useMySections();
   const { schedulingSets, users } = useSchool();
   const faculty = users.map((u) => ({ ...u, id: u.personId }));
-  const periods = mine.flatMap((c) => meetingsOn(c, schedulingSets, d).map((b) => ({ start: b.start, time: scheduleTime(b.start), title: courseTitle(c), detail: [teacherNames(c.teacherIds, faculty), b.name || c.block, c.room].filter(Boolean).join(' • '), courseId: c.id, kind: /^(lunch|office hours|break)\b/i.test(courseTitle(c)) ? 'break' : 'class' }))).sort((a, b) => a.start.localeCompare(b.start));
+  const now = new Date();
+  const periods = mine.flatMap((c) => meetingsOn(c, schedulingSets, d).map((b) => ({ start: b.start, end: b.end, time: scheduleTime(b.start), title: courseTitle(c), detail: [teacherNames(c.teacherIds, faculty), b.name || c.block, c.room].filter(Boolean).join(' • '), courseId: c.id, kind: /^(lunch|office hours|break)\b/i.test(courseTitle(c)) ? 'break' : 'class' }))).sort((a, b) => a.start.localeCompare(b.start));
   const all = useStudentAssignments();
   const [selected, setSelected] = useState<Assignment | null>(null);
   const dayEvents = events().filter((e) => isSameDay(e.date, d));
@@ -49,9 +50,9 @@ function Schedule() {
       {periods.length === 0 && <div className="pb-24 text-center"><Calendar className="mx-auto size-[26px] text-foreground" strokeWidth={1.6} /><h2 className="mt-[26px] text-[27px] font-semibold leading-8 text-foreground/80">Nothing Scheduled</h2><p className="mt-[22px] text-[14.5px] leading-5 text-foreground">Nothing is scheduled for this day</p></div>}
       {periods.map((p, i) => {
         const hw = view === 'student' ? all.filter((a) => a.courseId === p.courseId && isSameDay(a.due, d)) : [];
-        return <div key={`${p.courseId}-${i}`} className="grid grid-cols-[56px_minmax(0,1fr)] items-start gap-x-[18px] border-b border-vc-line py-2.5 sm:grid-cols-[56px_300px_minmax(0,1fr)]">
-          <div className="pt-0.5 text-right text-[14px] font-semibold leading-5 text-foreground/85">{p.time}</div>
-          <div className={`border-l-[3px] pl-4 ${p.kind === 'break' ? 'border-vc-tile-warm-fg' : 'border-vc-link'}`}><div className="text-[17px] leading-6 text-foreground/90">{p.title}</div><div className="text-[13px] leading-5 text-vc-gray">{p.detail}</div></div>
+        return <div key={`${p.courseId}-${i}`} className="grid grid-cols-[56px_minmax(0,1fr)] items-start gap-x-[18px] border-b border-vc-line py-[9px] sm:grid-cols-[56px_300px_minmax(0,1fr)]">
+          <div className="pt-0.5 text-right text-[14px] font-semibold leading-5 text-foreground/85">{p.time}{isNow(d, p.start, p.end, now) && <div className="text-[9px] font-bold uppercase leading-[11px] text-destructive">Now</div>}</div>
+          <div className={`border-l-[3px] pl-4 ${p.kind === 'break' ? 'border-vc-tile-warm-fg' : 'border-vc-link'}`}><div className="text-[16px] leading-[22px] text-foreground/90">{p.title}</div><div className="text-[13px] leading-5 text-vc-gray">{p.detail}</div></div>
           <div className="col-start-2 mt-2 space-y-2 sm:col-start-3 sm:mt-0">{hw.map((a) => <div key={a.id} className="flex items-start gap-8 pt-0.5"><span className="mt-0.5 border border-foreground/70 px-1.5 py-[3px] text-[10.5px] uppercase leading-[14px] text-foreground/80">{a.category}</span><Button variant="ghost" onClick={() => setSelected(a)} className="mt-1 h-auto min-w-0 whitespace-normal rounded-none p-0 text-left text-[14px] font-normal hover:bg-transparent hover:text-vc-link-strong">{a.title}</Button></div>)}</div>
         </div>;
       })}
