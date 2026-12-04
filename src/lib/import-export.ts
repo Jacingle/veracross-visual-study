@@ -187,7 +187,7 @@ export function applyUsers(users: User[], plan: Plan<UserPayload>): User[] {
 
 // Courses -------------------------------------------------------------------
 export type CoursePayload = { course: CourseDef };
-const COURSE_TYPE: Record<string, CourseDef["type"]> = { academic: "ACADEMIC", arts: "ARTS", art: "ARTS", advisory: "ADVISORY" };
+const COURSE_TYPE: Record<string, CourseDef["type"]> = { academic: "ACADEMIC", arts: "ACADEMIC", art: "ACADEMIC", advisory: "ADVISORY" };
 
 export function planCourses(table: string[][], mapping: Mapping, existing: CourseDef[]): Plan<CoursePayload> {
   const seen = new Map<string, number>();

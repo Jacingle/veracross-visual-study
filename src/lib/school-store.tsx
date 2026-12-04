@@ -1,6 +1,8 @@
 // Demo app state shared by every portal (accounts, session, portal settings, teacher edits).
 // Saved in Lovable Cloud through role-checked server functions; this browser only keeps the sign-in.
-import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { SchoolContext, useSchool } from "./school-context";
+export { useSchool } from "./school-context";
 import { format, parseISO } from "date-fns";
 import { canImpersonate, findLogin, loginBlocked, userExists, type User } from "./auth-rules";
 import { ALL_ASSIGNMENTS, ALL_SECTIONS, applySchool, EXTRA, MESSAGES, SEED_USERS, studentById, teacherRoster, today, type Assignment, type Category, type Course, type SchoolInfo, type Student } from "./sis-data";
@@ -132,7 +134,7 @@ function normalize(v: Partial<State>): State {
   return { ...INITIAL, ...rest, sessionId: null, users: v.users ?? [], settings: { student: { ...DEFAULT_SETTINGS.student, ...st.student }, teacher: { ...DEFAULT_SETTINGS.teacher, ...st.teacher }, login: { ...DEFAULT_SETTINGS.login, ...st.login } } } as State;
 }
 
-type Ctx = State & {
+export type SchoolContextValue = State & {
   ready: boolean; user: User | null;
   update: (fn: (s: State) => State) => void;
   /** Checks the newest saved accounts (not just this tab's copy), so a just-created account can sign in. */
@@ -141,7 +143,6 @@ type Ctx = State & {
   impersonate: (id: string) => boolean;
   stopImpersonating: () => void;
 };
-const C = createContext<Ctx | null>(null);
 
 export function SchoolStoreProvider({ children }: { children: ReactNode }) {
   const [s, setS] = useState<State>(INITIAL);
@@ -238,7 +239,7 @@ export function SchoolStoreProvider({ children }: { children: ReactNode }) {
     EXTRA.teachers = s.users.filter((u) => (u.role === "teacher" || aideSet.has(u.personId)) && u.personId).map((u) => ({ id: u.personId, prefix: u.prefix ?? "", first: u.preferred || u.first, last: u.last, email: u.email, dept: "", title: "Faculty" }));
     EXTRA.students = s.users.filter((u) => u.role === "student" && u.personId).map((u) => ({ id: u.personId, first: u.preferred || u.first, last: u.last, email: u.email, grade: u.grade ?? 9, address: [u.address, u.city, u.state, u.postal].filter(Boolean).join(", "), homePhone: u.phone ?? "", parents: [] }));
   }, [s.users, s.sections]);
-  const value = useMemo<Ctx>(() => ({
+  const value = useMemo<SchoolContextValue>(() => ({
     ...s, ready, update,
     user: s.users.find((u) => u.id === s.sessionId && u.active) ?? null,
     login: async (username, password) => {
@@ -259,9 +260,8 @@ export function SchoolStoreProvider({ children }: { children: ReactNode }) {
     },
     stopImpersonating: () => setS((x) => ({ ...x, sessionId: x.impersonatorId ?? x.sessionId, impersonatorId: null })),
   }), [s, ready, update, adopt, signInFn, cloudLoadFn]);
-  return <C.Provider value={value}>{children}</C.Provider>;
+  return <SchoolContext.Provider value={value}>{children}</SchoolContext.Provider>;
 }
-export function useSchool() { const c = useContext(C); if (!c) throw new Error("SchoolStoreProvider missing"); return c; }
 
 const short: Record<string, string> = { HOMEWORK: "HW", QUIZ: "QZ", TEST: "Test", COLLABORATION: "Col", "CLASSWORK/HOMEWORK": "CwHw", VOCABULARY: "Vocab", WRITING: "Wr", READING: "Rd" };
 export function toAssignment(c: CustomAssignment, base?: Assignment): Assignment {

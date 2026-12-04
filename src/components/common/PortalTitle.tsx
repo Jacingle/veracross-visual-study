@@ -1,7 +1,7 @@
 import { useRouterState } from "@tanstack/react-router";
 import { useEffect } from "react";
 import { classIdFromPath, portalAbbr, portalTitle, setPortalIdentity, toPublicPath } from "@/lib/portal-url";
-import { useSchool } from "@/lib/school-store";
+import { useSchool } from "@/lib/school-context";
 import { SCHOOL } from "@/lib/sis-data";
 
 /**

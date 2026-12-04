@@ -13,7 +13,7 @@ import { useEffect, type ReactNode } from "react";
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 import { PortalStoreProvider } from "../lib/portal-store";
-import { SchoolStoreProvider } from "../lib/school-store";
+import { SchoolStoreProvider } from "@/lib/school-store";
 import { ErrorPage } from "../components/common/ErrorPage";
 import { Toaster } from "../components/ui/sonner";
 import { PortalFrameHost } from "../components/portal/PortalShell";

@@ -65,7 +65,7 @@ describe("courses import", () => {
     const plan = planCourses(t, autoMap("courses", t[0]!), [course]);
     expect(plan.rows.map((r) => r.action)).toEqual(["add", "update", "error", "error", "error"]);
     const out = applyCourses([course], plan);
-    expect(out.map((c) => [c.id, c.type, c.credits])).toEqual([["MATH1", "ACADEMIC", 2], ["ART1", "ARTS", 0.5]]);
+    expect(out.map((c) => [c.id, c.type, c.credits])).toEqual([["MATH1", "ACADEMIC", 2], ["ART1", "ACADEMIC", 0.5]]);
   });
 });
 
