@@ -44,3 +44,4 @@ use the editor.
 - Use PersonPhoto for all portraits and ImageCropper for bounded square crop or full-image uploads; one shared photo per person prevents inconsistent portraits.
 - Scheduling sets live in the school store and meetingsOn resolves weekly blocks inside both class and scheduling-set terms; all daily schedules and attendance share this rule.
 - Assignment category colors are set once by the administrator (Class Assignment Types, `assignmentTypes` in the school store) and read through src/lib/category-colors.ts; never hardcode per-category color classes and never let teachers set colors. Why: one type must look the same on every page.
+- Reloads and new tabs show the last Cloud records cached in IndexedDB instantly, then refresh; saving waits for a fresh Cloud load so stale cache never overwrites newer data.

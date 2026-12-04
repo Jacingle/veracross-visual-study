@@ -16,7 +16,7 @@ import lobby from "@/assets/school-lobby.jpg";
 import painting from "@/assets/class-bg.jpg";
 import { setTypeColors } from "./type-colors";
 import { isOtherClass, normalizeCourseType } from "./course-types";
-import { readSchool } from "./browser-save";
+import { readCloudCache, readSchool, writeCloudCache } from "./browser-save";
 import { changesBetween, type Change } from "./cloud-rules";
 import { cloudImport, cloudLoad, cloudPublic, cloudSave, cloudSignIn } from "./school-cloud.functions";
 import { useServerFn } from "@tanstack/react-start";
@@ -153,12 +153,14 @@ export function SchoolStoreProvider({ children }: { children: ReactNode }) {
   const baseRef = useRef<State | null>(null);
   const busy = useRef(false);
   const cloudLoadFn = useServerFn(cloudLoad), cloudSaveFn = useServerFn(cloudSave), signInFn = useServerFn(cloudSignIn), publicFn = useServerFn(cloudPublic), importFn = useServerFn(cloudImport);
-  const adopt = useCallback((raw: string, keepSession: boolean) => {
+  const freshRef = useRef(false);
+  const adopt = useCallback((raw: string, keepSession: boolean, fromCache = false) => {
     const r = JSON.parse(raw) as { state: Partial<State>; userId: string };
     const v = normalize(r.state);
     baseRef.current = v as State;
     setS((prev) => ({ ...v as State, sessionId: keepSession && prev.sessionId ? prev.sessionId : r.userId, impersonatorId: keepSession ? prev.impersonatorId ?? null : null }));
     lastRaw.current = JSON.stringify(v);
+    if (!fromCache) { freshRef.current = true; writeCloudCache(raw); }
   }, []);
   const refresh = useCallback(async (keepSession: boolean, attempt = 0): Promise<void> => {
     const token = tokenRef.current;
@@ -167,14 +169,19 @@ export function SchoolStoreProvider({ children }: { children: ReactNode }) {
     catch (e) {
       // Only a rejected sign-in ends the session; a network hiccup or slow server keeps you signed in and retries.
       const msg = e instanceof Error ? e.message : "";
-      if (/sign in again|token|unauthori/i.test(msg)) { tokenRef.current = null; localStorage.removeItem(TOKEN); baseRef.current = null; setS((x) => ({ ...x, sessionId: null, impersonatorId: null })); return; }
+      if (/sign in again|token|unauthori/i.test(msg)) { tokenRef.current = null; localStorage.removeItem(TOKEN); writeCloudCache(null); baseRef.current = null; setS((x) => ({ ...x, sessionId: null, impersonatorId: null })); return; }
       if (attempt < 4) { await new Promise((r) => setTimeout(r, 600 * (attempt + 1))); return refresh(keepSession, attempt + 1); }
     }
   }, [adopt, cloudLoadFn]);
   useEffect(() => {
     void (async () => {
       tokenRef.current = localStorage.getItem(TOKEN);
-      if (tokenRef.current) await refresh(false);
+      if (tokenRef.current) {
+        // Show the last records instantly, then swap in fresh ones from Cloud without a blank page.
+        const cached = await readCloudCache();
+        if (cached) { try { adopt(cached, false, true); readyRef.current = true; setReady(true); } catch { /* ignore bad cache */ } }
+        await refresh(false);
+      }
       else try { const p = JSON.parse(await publicFn()) as { login: Settings["login"] | null; school: State["school"] | null }; setS((x) => ({ ...x, settings: { ...x.settings, login: { ...x.settings.login, ...p.login } }, ...(p.school ? { school: p.school } : {}) })); } catch { /* keep defaults */ }
       readyRef.current = true; setReady(true);
     })();
@@ -188,7 +195,7 @@ export function SchoolStoreProvider({ children }: { children: ReactNode }) {
   const sRef = useRef(s); sRef.current = s;
   const failRef = useRef(0);
   useEffect(() => {
-    if (!ready || !tokenRef.current || !baseRef.current) return;
+    if (!ready || !freshRef.current || !tokenRef.current || !baseRef.current) return;
     const t = setTimeout(() => void (async () => {
       if (busy.current || !baseRef.current || !tokenRef.current) return;
       const changes = changesBetween(baseRef.current, sRef.current);
@@ -202,7 +209,7 @@ export function SchoolStoreProvider({ children }: { children: ReactNode }) {
         const raw = await cloudSaveFn({ data: { token: tokenRef.current, changes: JSON.stringify(batch) } });
         const r = JSON.parse(raw) as { state: Partial<State>; rejected: number };
         baseRef.current = normalize(r.state) as State;
-        failRef.current = 0;
+        failRef.current = 0; writeCloudCache(raw);
         if (r.rejected && batch.length === changes.length) adopt(raw, true);
       } catch (e) {
         const msg = e instanceof Error ? e.message : "Changes could not be saved.";
@@ -256,7 +263,7 @@ export function SchoolStoreProvider({ children }: { children: ReactNode }) {
       const v = JSON.parse(raw) as { state: State; userId: string };
       return { user: v.state.users.find((u) => u.id === v.userId) ?? null, exists: true, blocked: false };
     },
-    logout: () => { tokenRef.current = null; baseRef.current = null; localStorage.removeItem(TOKEN); setS((x) => ({ ...INITIAL, settings: { ...INITIAL.settings, login: x.settings.login }, ...(x.school ? { school: x.school } : {}), sessionId: null, impersonatorId: null })); },
+    logout: () => { writeCloudCache(null); freshRef.current = false; tokenRef.current = null; baseRef.current = null; localStorage.removeItem(TOKEN); setS((x) => ({ ...INITIAL, settings: { ...INITIAL.settings, login: x.settings.login }, ...(x.school ? { school: x.school } : {}), sessionId: null, impersonatorId: null })); },
     impersonate: (id) => {
       const actor = s.users.find((u) => u.id === s.sessionId) ?? null;
       const target = s.users.find((u) => u.id === id);

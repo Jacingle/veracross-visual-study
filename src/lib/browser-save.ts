@@ -40,3 +40,16 @@ export function saveSchool(value: string): Promise<void> {
 }
 /** Resolves once every queued save has reached browser storage (used before a full page load). */
 export const savesSettled = (): Promise<void> => pending.catch(() => {});
+/** Last records this browser loaded from Cloud, shown instantly on reload/new tab while fresh ones load. IndexedDB only. */
+const cacheOp = async <T,>(fn: (s: IDBObjectStore) => IDBRequest<T>, mode: IDBTransactionMode): Promise<T | null> => {
+  try {
+    const db = await open();
+    return await new Promise<T | null>((resolve) => {
+      const tx = db.transaction("state", mode); const r = fn(tx.objectStore("state"));
+      r.onsuccess = () => resolve(r.result ?? null); r.onerror = () => resolve(null);
+      tx.oncomplete = () => db.close();
+    });
+  } catch { return null; }
+};
+export const readCloudCache = () => cacheOp<string>((s) => s.get("cloud-cache") as IDBRequest<string>, "readonly");
+export const writeCloudCache = (raw: string | null) => { void cacheOp((s) => (raw === null ? s.delete("cloud-cache") : s.put(raw, "cloud-cache")) as IDBRequest<unknown>, "readwrite"); };
