@@ -59,17 +59,24 @@ export async function publicSettings() {
 }
 export async function save(token: string, changes: Change[]) {
   const uid = await readToken(token);
+  let last: unknown = null;
   for (let attempt = 0; attempt < 8; attempt++) {
     if (attempt) await new Promise((r) => setTimeout(r, 80 * attempt + Math.random() * 120));
-    const row = await loadRow();
-    const actor = actorFor(row.state, uid);
-    const scrubbed = scopeSchool(row.state, { ...actor, role: "admin" });
-    const ok = changes.filter((c) => allowedChange(scrubbed, actor, c));
-    const next = keepPasswords(row.state.users, applyChanges(scrubbed, ok, actor));
-    const rev = await writeRow(row.revision, next);
-    if (rev !== null) return { ...view({ state: next, revision: rev }, actor), rejected: changes.length - ok.length };
+    try {
+      const row = await loadRow();
+      const actor = actorFor(row.state, uid);
+      const scrubbed = scopeSchool(row.state, { ...actor, role: "admin" });
+      const ok = changes.filter((c) => allowedChange(scrubbed, actor, c));
+      const next = keepPasswords(row.state.users, applyChanges(scrubbed, ok, actor));
+      const rev = await writeRow(row.revision, next);
+      if (rev !== null) return { ...view({ state: next, revision: rev }, actor), rejected: changes.length - ok.length };
+    } catch (e) {
+      // Quick successive saves can hit a momentary database error; retry those. A real sign-in problem is not retried.
+      if (e instanceof Error && /sign in again/i.test(e.message)) throw e;
+      last = e;
+    }
   }
-  throw new Error("Too many people are saving at once. Please try again.");
+  throw last instanceof Error ? last : new Error("Too many people are saving at once. Please try again.");
 }
 export async function importLocal(token: string, local: Partial<State>) {
   const uid = await readToken(token);

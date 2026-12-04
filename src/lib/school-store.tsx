@@ -204,7 +204,7 @@ export function SchoolStoreProvider({ children }: { children: ReactNode }) {
         else {
           // Never throw away unsaved edits (photos included): keep them on screen and keep retrying.
           failRef.current += 1; retry = true;
-          if (failRef.current === 1 || failRef.current % 5 === 0) toast.error(`${msg} Your changes are kept and will retry.`);
+          if (failRef.current === 3 || failRef.current % 10 === 0) toast.error(`${msg} Your changes are kept and will retry.`);
         }
       } finally { busy.current = false; }
       if (retry) setTimeout(() => setS((x) => ({ ...x })), Math.min(1000 * 2 ** failRef.current, 15000));

@@ -1,5 +1,5 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import crest from "@/assets/crest.png";
 import { homeFor, userExists } from "@/lib/auth-rules";
@@ -17,16 +17,31 @@ function Login() {
   const nav = useNavigate();
   const [step, setStep] = useState<1 | 2>(1);
   const [username, setUsername] = useState("");
-  const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   useEffect(() => { if (ready && user) nav({ to: homeFor(user.role), replace: true }); }, [ready, user, nav]);
   const src = bgSrc(settings.login.bg);
 
-  const next = (e?: React.SyntheticEvent) => { e?.preventDefault(); if (!username.trim()) return; setError(""); setStep(2); };
-  const submit = async (e?: React.SyntheticEvent) => {
-    e?.preventDefault();
-    const { user: u, exists, blocked } = await login(username, password);
-    if (!u) { setError(blocked ? "Portal logins are currently disabled for this account. Please contact the school office." : exists ? "The password you entered is incorrect." : "We couldn't find an account with that username."); setPassword(""); return; }
+  const [busy, setBusy] = useState(false);
+  const pwRef = useRef<HTMLInputElement>(null);
+  // Values are read from the form itself, not from React state: browser autofill and password managers fill the
+  // fields without a change event, which used to leave the button disabled or the password empty.
+  const next = (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    const u = String(new FormData(e.currentTarget).get("username") ?? "").trim();
+    if (!u) return;
+    setUsername(u); setError(""); setStep(2);
+  };
+  const submit = async (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    if (busy) return;
+    const pw = String(new FormData(e.currentTarget).get("password") ?? "");
+    if (!pw) { setError("Please enter your password."); return; }
+    setBusy(true);
+    try {
+      const { user: u, exists, blocked } = await login(username, pw);
+      if (!u) { setError(blocked ? "Portal logins are currently disabled for this account. Please contact the school office." : exists ? "The password you entered is incorrect." : "We couldn't find an account with that username."); if (pwRef.current) pwRef.current.value = ""; }
+    } catch { setError("Sign in could not finish. Check your connection and try again."); }
+    finally { setBusy(false); }
   };
 
   // Pixel-matched to Veracross DevTools: the card is 520 x 481.08, school name 1.728em (base 16px), fields 37px tall.
@@ -45,17 +60,17 @@ function Login() {
         {step === 1 ? (
           <form onSubmit={next} className={gap}>
             <label htmlFor="username" className={label}>Username</label>
-            <input id="username" autoFocus autoComplete="username" value={username} onChange={(e) => setUsername(e.target.value)} maxLength={120} className={`${field} mt-2`} style={sans} />
-            <button type="button" onClick={() => next()} disabled={!username.trim()} className={`${btn} mt-[17px]`}>Next</button>
+            <input id="username" name="username" autoFocus autoComplete="username" defaultValue={username} maxLength={120} className={`${field} mt-2`} style={sans} />
+            <button type="submit" className={`${btn} mt-[17px]`}>Next</button>
           </form>
         ) : (
           <form onSubmit={submit} className={gap}>
             <div className={label}>Username</div>
             <div className={`${field} mt-2 flex items-center justify-between bg-[#f5f5f5] text-[#777]`} style={sans}><span className="truncate">{username}</span>
-              <button type="button" onClick={() => { setStep(1); setPassword(""); setError(""); }} className="ml-2 pr-0.5 text-[17px] text-vc-link underline">change</button></div>
+              <button type="button" onClick={() => { setStep(1); setError(""); }} className="ml-2 pr-0.5 text-[17px] text-vc-link underline">change</button></div>
             <label htmlFor="password" className={`${label} mt-[9px]`}>Password</label>
-            <input id="password" type="password" autoFocus autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} maxLength={120} className={`${field} mt-2`} style={sans} />
-            <button type="button" onClick={() => submit()} disabled={!password} className={btn}>Log In</button>
+            <input id="password" name="password" ref={pwRef} type="password" autoFocus autoComplete="current-password" maxLength={120} className={`${field} mt-2`} style={sans} />
+            <button type="submit" disabled={busy} className={btn}>Log In</button>
           </form>
         )}
         <button type="button" onClick={() => toast.info("Contact the school office", { description: "Your administrator can reset your password from Axiom → Users & Security." })} className="mt-4 block h-[21px] text-[16px] leading-[21px] text-vc-link hover:underline">Can't access your account?</button>
