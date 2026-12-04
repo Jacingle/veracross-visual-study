@@ -1,4 +1,5 @@
 import { Link, useNavigate, useRouter, useRouterState } from "@tanstack/react-router";
+import { AppLink } from "@/components/common/AppLink";
 import { BookOpen, ChevronDown, ClipboardList, FileText, History, LayoutGrid, Plus, Rocket, Search, Settings, Star, User } from "lucide-react";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { ActionsMenu } from "@/components/admin/AdminTools";
@@ -105,7 +106,7 @@ export function Launchpad({ title, crumbs, actions, recordMenu }: { title: strin
                 className="min-w-0 flex-1 bg-transparent px-3 text-[20px] outline-none" />
             ) : panel ? <div className="flex-1" /> : (
               <div className="flex min-w-0 flex-1 items-center text-[18px] leading-none">
-                {home && <a href={home.path} title={`Back to ${home.title}`} className="relative z-[1] -mr-3 flex h-full shrink-0 items-center bg-white/25 pl-4 pr-7 font-semibold [clip-path:polygon(0_0,calc(100%-12px)_0,100%_50%,calc(100%-12px)_100%,0_100%)] hover:bg-white/35">{home.title}</a>}
+                {home && <AppLink href={home.path} title={`Back to ${home.title}`} className="relative z-[1] -mr-3 flex h-full shrink-0 items-center bg-white/25 pl-4 pr-7 font-semibold [clip-path:polygon(0_0,calc(100%-12px)_0,100%_50%,calc(100%-12px)_100%,0_100%)] hover:bg-white/35">{home.title}</AppLink>}
                 {home ? <span className="truncate pl-5 font-light" aria-current="page">{title}</span> : <span aria-current="page" className="flex h-full items-center bg-white/25 pl-4 pr-7 font-semibold [clip-path:polygon(0_0,calc(100%-12px)_0,100%_50%,calc(100%-12px)_100%,0_100%)]">{title}</span>}
               </div>)}
             {!white && <><div onClick={(e) => e.stopPropagation()} className="flex shrink-0 items-center gap-2 px-2">{actions}</div><div onClick={(e) => e.stopPropagation()} className="flex shrink-0 items-stretch">{recordMenu ?? <ActionsMenu />}<OrganizeMenu title={title} /></div></>}
@@ -178,11 +179,11 @@ function HistoryPanel({ entries }: { entries: { title: string; path: string; at?
   return (
     <div className="pb-5 pt-1" style={{ paddingLeft: LEFT + 10, paddingRight: RIGHT }}>
       {entries.map((e) => { const tag = historyLabel(e.path); return (
-        <a key={e.path} href={e.path} className={rowCls}>
+        <AppLink key={e.path} href={e.path} className={rowCls}>
           <span className={`w-[96px] shrink-0 rounded-[3px] bg-[#f0f0f0] px-2 py-1 text-center text-[12px] font-bold uppercase tracking-wide ${TAG_COLOR[tag]}`}>{tag}</span>
           <span className="min-w-0 flex-1 truncate">{e.title}</span>
           <span className="shrink-0 text-[16px] italic text-[#a3a3a3]">{timeAgo(e.at, now)}</span><Ring tag={tag} />
-        </a>); })}
+        </AppLink>); })}
       {!entries.length && <p className="px-3 py-8 text-[16px] text-[#999]">No recent screens.</p>}
     </div>
   );
@@ -197,7 +198,7 @@ function FavoritesPanel({ legacy }: { legacy: { title: string; path: string }[] 
   ];
   return (
     <div className="pb-5 pt-1" style={{ paddingLeft: LEFT + 10, paddingRight: RIGHT }}>
-      {rows.map((r) => <a key={r.id} href={r.path} className={rowCls}><Star className="size-4 shrink-0 fill-[#e9b949] text-[#e9b949]" /><span className="min-w-0 flex-1 truncate">{r.title}</span><span className="shrink-0 text-[16px] italic text-[#a3a3a3]">{r.where}</span></a>)}
+      {rows.map((r) => <AppLink key={r.id} href={r.path} className={rowCls}><Star className="size-4 shrink-0 fill-[#e9b949] text-[#e9b949]" /><span className="min-w-0 flex-1 truncate">{r.title}</span><span className="shrink-0 text-[16px] italic text-[#a3a3a3]">{r.where}</span></AppLink>)}
       {!rows.length && <p className="px-3 py-8 text-[16px] text-[#999]">No favorites yet. Use the + button on any screen and turn on Favorite.</p>}
     </div>
   );

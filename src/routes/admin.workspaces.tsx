@@ -3,6 +3,7 @@ import { Pencil, Star, X } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 import { z } from "zod";
+import { AppLink } from "@/components/common/AppLink";
 import { AxAction, axInput } from "@/components/admin/AxiomDetail";
 import { AxiomShell } from "@/components/admin/AxiomShell";
 import { useWorkspaces } from "@/lib/use-workspaces";
@@ -52,7 +53,7 @@ function Open({ ws: cur }: { ws: Workspace }) {
     <ul>{items.map((i) => (
       <li key={i.id} className="group flex items-center gap-2 border-b border-vc-line px-2 py-2 hover:bg-vc-panel">
         <button type="button" aria-label={i.favorite ? `Remove ${i.title} from Favorites` : `Display ${i.title} in Favorites`} aria-pressed={i.favorite} onClick={() => ws.mutate((l) => toggleFavorite(l, cur.id, i.id))}><Star className={`size-4 ${i.favorite ? "fill-current text-vc-tile-warm-fg" : "text-vc-gray"}`} /></button>
-        <a href={i.path} className="min-w-0 flex-1 truncate text-vc-link-strong hover:underline">{i.title}</a><span className="text-[11px] uppercase text-vc-gray">{i.kind}</span>
+        <AppLink href={i.path} className="min-w-0 flex-1 truncate text-vc-link-strong hover:underline">{i.title}</AppLink><span className="text-[11px] uppercase text-vc-gray">{i.kind}</span>
         <button type="button" aria-label={`Remove ${i.title}`} title="Remove" onClick={() => ws.mutate((l) => removeItem(l, cur.id, i.id))} className="invisible text-destructive group-hover:visible group-focus-within:visible"><X className="size-4" /></button>
       </li>))}</ul>
   ) : <p className="px-2 py-3 text-vc-gray">{empty}</p>;

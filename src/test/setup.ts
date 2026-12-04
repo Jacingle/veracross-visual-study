@@ -33,7 +33,11 @@ vi.mock("@/lib/school-cloud.functions", async () => {
       const u = (read().users ?? []).find((x) => (x as { email?: string }).email === data.username);
       return u ? { token: `tok-${u.id}-xxxxxxxx`, exists: true, blocked: false } : { token: null, exists: false, blocked: false };
     },
-    cloudLoad: async ({ data }: { data: { token: string } }) => view(data.token.replace(/^tok-|-xxxxxxxx$/g, "")),
+    cloudLoad: async ({ data }: { data: { token: string } }) => {
+      const g = globalThis as { __cloudLoad?: { fail: number; message: string } };
+      if (g.__cloudLoad && g.__cloudLoad.fail > 0) { g.__cloudLoad.fail--; throw new Error(g.__cloudLoad.message); }
+      return view(data.token.replace(/^tok-|-xxxxxxxx$/g, ""));
+    },
     cloudPublic: async () => JSON.stringify({ login: null, school: null }),
     cloudSave: async ({ data }: { data: { token: string; changes: string } }) => {
       const cur = read();

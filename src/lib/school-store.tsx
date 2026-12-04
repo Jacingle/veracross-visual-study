@@ -135,6 +135,10 @@ function normalize(v: Partial<State>): State {
 }
 
 export type SchoolContextValue = State & {
+  /** True when signed in but the school records could not be loaded (slow or lost connection). The person stays signed in. */
+  connecting: boolean;
+  /** Try loading the school records again now. */
+  retryConnection: () => void;
   ready: boolean; user: User | null;
   update: (fn: (s: State) => State) => void;
   /** Checks the newest saved accounts (not just this tab's copy), so a just-created account can sign in. */
@@ -147,6 +151,7 @@ export type SchoolContextValue = State & {
 export function SchoolStoreProvider({ children }: { children: ReactNode }) {
   const [s, setS] = useState<State>(INITIAL);
   const [ready, setReady] = useState(false);
+  const [connecting, setConnecting] = useState(false);
   const lastRaw = useRef("");
   const readyRef = useRef(false);
   const tokenRef = useRef<string | null>(null);
@@ -181,6 +186,7 @@ export function SchoolStoreProvider({ children }: { children: ReactNode }) {
         const cached = await readCloudCache();
         if (cached) { try { adopt(cached, false, true); readyRef.current = true; setReady(true); } catch { /* ignore bad cache */ } }
         await refresh(false);
+        if (!baseRef.current && tokenRef.current) setConnecting(true);
       }
       else try { const p = JSON.parse(await publicFn()) as { login: Settings["login"] | null; school: State["school"] | null }; setS((x) => ({ ...x, settings: { ...x.settings, login: { ...x.settings.login, ...p.login } }, ...(p.school ? { school: p.school } : {}) })); } catch { /* keep defaults */ }
       readyRef.current = true; setReady(true);
@@ -240,6 +246,12 @@ export function SchoolStoreProvider({ children }: { children: ReactNode }) {
       toast(`${extra} records were saved only in this browser.`, { duration: 60000, action: { label: "Copy to Cloud", onClick: () => void importFn({ data: { token: tokenRef.current ?? "", local: raw } }).then((r) => { adopt(r, true); toast.success("Browser records copied to Cloud."); }).catch(() => toast.error("Records could not be copied.")) } });
     }).catch(() => undefined);
   }, [ready, s.sessionId]);
+  // Leaving with a change that has not reached Cloud (a reload, closing the tab) asks first, so nothing is lost silently.
+  useEffect(() => {
+    const guard = (e: BeforeUnloadEvent) => { if (baseRef.current && (busy.current || changesBetween(baseRef.current, sRef.current).length > 0)) { e.preventDefault(); e.returnValue = ""; } };
+    window.addEventListener("beforeunload", guard);
+    return () => window.removeEventListener("beforeunload", guard);
+  }, []);
   const update = useCallback((fn: (s: State) => State) => setS(fn), []);
   // The administrator's assignment-type colors are read by every page through categoryColor().
   useMemo(() => { setTypeColors(s.assignmentTypes); }, [s.assignmentTypes]);
@@ -252,7 +264,8 @@ export function SchoolStoreProvider({ children }: { children: ReactNode }) {
     EXTRA.students = s.users.filter((u) => u.role === "student" && u.personId).map((u) => ({ id: u.personId, first: u.preferred || u.first, last: u.last, email: u.email, grade: u.grade ?? 9, address: [u.address, u.city, u.state, u.postal].filter(Boolean).join(", "), homePhone: u.phone ?? "", parents: [] }));
   }, [s.users, s.sections]);
   const value = useMemo<SchoolContextValue>(() => ({
-    ...s, ready, update,
+    ...s, ready, connecting, update,
+    retryConnection: () => { void refresh(false).then(() => setConnecting(!baseRef.current && !!tokenRef.current)); },
     user: s.users.find((u) => u.id === s.sessionId && u.active) ?? null,
     login: async (username, password) => {
       const r = await signInFn({ data: { username, password } });
@@ -271,7 +284,7 @@ export function SchoolStoreProvider({ children }: { children: ReactNode }) {
       setS((x) => ({ ...x, impersonatorId: actor?.id ?? null, sessionId: id })); return true;
     },
     stopImpersonating: () => setS((x) => ({ ...x, sessionId: x.impersonatorId ?? x.sessionId, impersonatorId: null })),
-  }), [s, ready, update, adopt, signInFn, cloudLoadFn]);
+  }), [s, ready, connecting, update, adopt, signInFn, cloudLoadFn, refresh]);
   return <SchoolContext.Provider value={value}>{children}</SchoolContext.Provider>;
 }
 
