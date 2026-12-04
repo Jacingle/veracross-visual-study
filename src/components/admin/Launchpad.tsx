@@ -1,4 +1,4 @@
-import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
+import { Link, useNavigate, useRouter, useRouterState } from "@tanstack/react-router";
 import { BookOpen, ChevronDown, ClipboardList, FileText, History, LayoutGrid, Plus, Rocket, Search, Settings, Star, User } from "lucide-react";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { ActionsMenu } from "@/components/admin/AdminTools";
@@ -64,10 +64,11 @@ export function Launchpad({ title, crumbs, actions, recordMenu }: { title: strin
     document.addEventListener("keydown", on);
     return () => document.removeEventListener("keydown", on);
   }, []);
+  const router = useRouter();
   const close = () => { setPanel(null); setSearching(false); setQ(""); };
   const go = (d: Dest | { path: string }) => {
     close();
-    if ("path" in d) { window.location.assign(d.path); return; }
+    if ("path" in d) { router.history.push(d.path); return; }
     if ("action" in d) { if (d.action === "new-course") openRecord("/admin/course/new"); else if (d.action === "new-class") openRecord("/admin/class/new"); else nav({ to: "/admin/users", search: { add: "user" } }); return; }
     nav({ to: d.to, ...(d.params ? { params: d.params } : {}), ...(d.search ? { search: d.search } : {}) } as never);
   };

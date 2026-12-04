@@ -160,11 +160,16 @@ export function SchoolStoreProvider({ children }: { children: ReactNode }) {
     setS((prev) => ({ ...v as State, sessionId: keepSession && prev.sessionId ? prev.sessionId : r.userId, impersonatorId: keepSession ? prev.impersonatorId ?? null : null }));
     lastRaw.current = JSON.stringify(v);
   }, []);
-  const refresh = useCallback(async (keepSession: boolean) => {
+  const refresh = useCallback(async (keepSession: boolean, attempt = 0): Promise<void> => {
     const token = tokenRef.current;
     if (!token) return;
     try { adopt(await cloudLoadFn({ data: { token } }), keepSession); }
-    catch { tokenRef.current = null; localStorage.removeItem(TOKEN); baseRef.current = null; setS((x) => ({ ...x, sessionId: null, impersonatorId: null })); }
+    catch (e) {
+      // Only a rejected sign-in ends the session; a network hiccup or slow server keeps you signed in and retries.
+      const msg = e instanceof Error ? e.message : "";
+      if (/sign in again|token|unauthori/i.test(msg)) { tokenRef.current = null; localStorage.removeItem(TOKEN); baseRef.current = null; setS((x) => ({ ...x, sessionId: null, impersonatorId: null })); return; }
+      if (attempt < 4) { await new Promise((r) => setTimeout(r, 600 * (attempt + 1))); return refresh(keepSession, attempt + 1); }
+    }
   }, [adopt, cloudLoadFn]);
   useEffect(() => {
     void (async () => {
