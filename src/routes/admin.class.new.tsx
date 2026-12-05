@@ -6,6 +6,7 @@ import { AdvancedSearch, type SearchRow } from "@/components/admin/AdvancedSearc
 import { AxAction, AxBanner, AxEmpty, AxField, AxFooter, axInput, axTh } from "@/components/admin/AxiomDetail";
 import { PersonField } from "@/components/admin/PersonField";
 import { RecordWindow } from "@/components/admin/RecordWindow";
+import { RoomSelect } from "@/components/admin/RoomSelect";
 import { enrollmentPeople, validateClassRecord } from "@/lib/class-records";
 import { makeSectionId } from "@/lib/course-records";
 import { BLANK_SITE, useSchool, type Section } from "@/lib/school-store";
@@ -77,7 +78,7 @@ function NewClass() {
         <div>
           <AxField label="School Year" required><select aria-label="School year" className={axInput} value={year} onChange={(e) => setYear(e.target.value)}>{years.map((y) => <option key={y.id} value={y.id}>{y.label}</option>)}</select></AxField>
           <AxField label="Terms"><select aria-label="Terms" className={axInput} value={mode} onChange={(e) => setMode(e.target.value as "FY" | "S1" | "S2")}><option value="FY">Full Year (S1 + S2)</option><option value="S1">Semester 1 only</option><option value="S2">Semester 2 only</option></select></AxField>
-          <AxField label="Room"><input aria-label="Room" className={axInput} value={room} maxLength={12} placeholder="<None Specified>" onChange={(e) => setRoom(e.target.value)} /></AxField>
+          <AxField label="Room"><RoomSelect value={room} onChange={setRoom} /></AxField>
           <AxField label="Status" required><div className={`${axInput} flex items-center bg-vc-panel`}>{STATUS[classStatus(terms)]}</div></AxField>
         </div>
       </div>

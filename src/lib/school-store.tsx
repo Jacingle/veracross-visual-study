@@ -26,6 +26,7 @@ import type { Discussion, PageBlock, ResourceTopic, SitePost } from "./class-sit
 import type { SchedulingSet } from './scheduling';
 import type { ReviewSettings } from './schedule-review';
 import type { Workspace } from './workspaces';
+import type { Room } from './rooms';
 import { DEFAULT_DOC_LAYOUT, defaultPortals, type DocLayout, type PortalRec } from './axiom';
 
 export const BACKGROUNDS: { key: string; label: string; src: string }[] = [
@@ -109,6 +110,8 @@ export type State = {
   scheduleReview?: ReviewSettings;
   /** School Information saved by an administrator (name, logo, address ...). */
   school?: Partial<SchoolInfo>;
+  /** Rooms classes can meet in. Until an administrator changes them, the default list (see rooms.ts) applies. */
+  rooms?: Room[];
   /** Axiom workspaces: personal and shared folders of bookmarks and reports. */
   workspaces?: Workspace[];
 };

@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { z } from "zod";
 import { AxiomShell } from "@/components/admin/AxiomShell";
+import { DeleteUserDialog } from "@/components/admin/DeleteUserDialog";
 import { PersonRecord } from "@/components/admin/PersonRecord";
 import { Switch } from "@/components/ui/switch";
 import { canImpersonate, homeFor, loginName, ROLE_LABEL, validateUser, type Role, type User } from "@/lib/auth-rules";
@@ -29,6 +30,7 @@ function UsersPage() {
   const [photoFor, setPhotoFor] = useState<string | null>(null);
   const [edit, setEdit] = useState<{ id?: string; d: Draft } | null>(null);
   const [pending, setPending] = useState<{ url: string; full: string } | null>(null);
+  const [deleting, setDeleting] = useState<User | null>(null);
   const [cropNew, setCropNew] = useState(false);
   useEffect(() => { if (add === "user") { setEdit({ d: { ...blank } }); nav({ search: (p) => ({ ...p, add: undefined }), replace: true }); } }, [add, nav]);
   const shown = users.filter((u) => (!role || u.role === role) && `${u.first} ${u.last} ${u.email} ${u.username ?? ""}`.toLowerCase().includes(q.toLowerCase())).sort((a, b) => a.last.localeCompare(b.last) || a.first.localeCompare(b.first));
@@ -78,13 +80,14 @@ function UsersPage() {
                 <button aria-label={`Edit ${loginName(u)}`} onClick={() => setEdit({ id: u.id, d: { ...u, username: loginName(u) } })} className="p-1 text-vc-link-strong"><Pencil className="size-4" /></button>
                 {u.personId && <button aria-label={`Photo for ${loginName(u)}`} onClick={() => setPhotoFor(u.personId)} className="p-1 text-vc-link-strong"><Camera className="size-4" /></button>}
                 <button aria-label={`Reset password for ${loginName(u)}`} onClick={() => { update((s) => ({ ...s, users: s.users.map((x) => (x.id === u.id ? { ...x, password: loginName(x) } : x)) })); toast.success("Password reset to the username"); }} className="p-1 text-vc-link-strong"><KeyRound className="size-4" /></button>
-                <button aria-label={`Delete ${loginName(u)}`} disabled={u.id === me?.id} onClick={() => { if (confirm(`Delete ${loginName(u)}?`)) { update((s) => ({ ...s, users: s.users.filter((x) => x.id !== u.id) })); toast("User deleted"); } }} className="p-1 text-destructive disabled:opacity-30"><Trash2 className="size-4" /></button>
+                <button aria-label={`Delete ${loginName(u)}`} disabled={u.id === me?.id} onClick={() => setDeleting(u)} className="p-1 text-destructive disabled:opacity-30"><Trash2 className="size-4" /></button>
               </td>
             </tr>))}</tbody>
         </table></div>
       </div>
       <ImageCropper open={!!photoFor} onClose={() => setPhotoFor(null)} aspect={1} outWidth={300} title="Directory Photo"
         onSave={(url, fullPhoto) => { if (!photoFor) return; update((s) => ({ ...s, photos: { ...s.photos, [photoFor]: url }, fullPhotos: { ...s.fullPhotos, [photoFor]: fullPhoto } })); toast.success("Photo saved"); }} />
+      {deleting && <DeleteUserDialog user={deleting} onClose={() => setDeleting(null)} />}
     </AxiomShell>
   );
 }

@@ -2,6 +2,7 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { blockMeetings } from '@/lib/scheduling';
 import { useState } from "react";
 import { toast } from "sonner";
+import { RoomSelect } from "@/components/admin/RoomSelect";
 import { AxiomShell, Panel } from "@/components/admin/AxiomShell";
 import { AxAction, AxAdd, AxBanner, AxDetail, AxEmpty, AxField, AxFooter, AxOpen, AxToggle, axInput, axTd, axTh, type AxGroup } from "@/components/admin/AxiomDetail";
 import { EXTRA, ME_STUDENT, STUDENTS, TEACHERS, teacherFull } from "@/lib/sis-data";
@@ -112,7 +113,7 @@ function Editor({ c }: { c: Section }) {
             <div>
               <AxField label="Teacher" dirty={d.teacherIds.join() !== c.teacherIds.join()}><PersonField label="Teacher" ids={d.teacherIds.slice(0, 1)} onChange={(ids) => setD({ ...d, teacherIds: ids.slice(0, 1) })} nameOf={personName} onSearch={() => setPicking("teacher")} onOpen={openPerson} /></AxField>
               <AxField label="Teacher's Aide" dirty={aides.join() !== (c.aideIds ?? []).join()}><PersonField label="Teacher's Aide" multi ids={aides} onChange={(ids) => setD({ ...d, aideIds: ids })} nameOf={personName} onSearch={() => setPicking("aide")} onOpen={openPerson} /></AxField>
-              <AxField label="Room" dirty={d.room !== c.room}><input aria-label="Room" className={axInput} value={d.room} maxLength={12} placeholder="<None Specified>" onChange={(e) => setD({ ...d, room: e.target.value })} /></AxField>
+              <AxField label="Room" dirty={d.room !== c.room}><RoomSelect value={d.room} onChange={(room) => setD({ ...d, room })} /></AxField>
               <AxField label="Schedule"><div className={`${axInput} flex items-center bg-vc-panel`}>{scheduleText}</div></AxField>
             </div>
             <div>
@@ -177,7 +178,7 @@ function Editor({ c }: { c: Section }) {
             </div>
             <div>
               <AxField label="Meets Today"><div className={`${axInput} flex items-center bg-vc-panel`}>{d.days.includes(((new Date().getDay() + 6) % 7) + 1) ? "Yes" : "No"}</div></AxField>
-              <AxField label="Room"><input className={axInput} value={d.room} maxLength={12} onChange={(e) => setD({ ...d, room: e.target.value })} /></AxField>
+              <AxField label="Room"><RoomSelect ariaLabel="Class room" value={d.room} onChange={(room) => setD({ ...d, room })} /></AxField>
             </div>
           </div>
           <div className="overflow-x-auto border-t border-vc-line">
