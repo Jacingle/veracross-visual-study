@@ -17,6 +17,7 @@ import painting from "@/assets/class-bg.jpg";
 import { setTypeColors } from "./type-colors";
 import { isOtherClass, normalizeCourseType } from "./course-types";
 import { readCloudCache, readSchool, writeCloudCache } from "./browser-save";
+import { advanceBase } from "./cloud-base";
 import { changesBetween, type Change } from "./cloud-rules";
 import { cloudImport, cloudLoad, cloudPublic, cloudSave, cloudSignIn } from "./school-cloud.functions";
 import { useServerFn } from "@tanstack/react-start";
@@ -160,6 +161,7 @@ export function SchoolStoreProvider({ children }: { children: ReactNode }) {
   const tokenRef = useRef<string | null>(null);
   const baseRef = useRef<State | null>(null);
   const busy = useRef(false);
+  const saveSeq = useRef(0);
   const cloudLoadFn = useServerFn(cloudLoad), cloudSaveFn = useServerFn(cloudSave), signInFn = useServerFn(cloudSignIn), publicFn = useServerFn(cloudPublic), importFn = useServerFn(cloudImport);
   const freshRef = useRef(false);
   const adopt = useCallback((raw: string, keepSession: boolean, fromCache = false) => {
@@ -173,7 +175,14 @@ export function SchoolStoreProvider({ children }: { children: ReactNode }) {
   const refresh = useCallback(async (keepSession: boolean, attempt = 0): Promise<void> => {
     const token = tokenRef.current;
     if (!token) return;
-    try { adopt(await cloudLoadFn({ data: { token } }), keepSession); }
+    const seq = saveSeq.current;
+    try {
+      const raw = await cloudLoadFn({ data: { token } });
+      // Never put an older copy over what is on screen: skip it if a save went through while this loaded, one is still
+      // in flight, or there are edits (a photo just added, say) that are not saved yet. They save next, and the newest copy follows.
+      if (baseRef.current && (saveSeq.current !== seq || busy.current || changesBetween(baseRef.current, sRef.current).length)) return;
+      adopt(raw, keepSession);
+    }
     catch (e) {
       // Only a rejected sign-in ends the session; a network hiccup or slow server keeps you signed in and retries.
       const msg = e instanceof Error ? e.message : "";
@@ -217,7 +226,9 @@ export function SchoolStoreProvider({ children }: { children: ReactNode }) {
       try {
         const raw = await cloudSaveFn({ data: { token: tokenRef.current, changes: JSON.stringify(batch) } });
         const r = JSON.parse(raw) as { state: Partial<State>; rejected: number };
-        baseRef.current = normalize(r.state) as State;
+        // Nothing turned down: the saved copy is the old one plus exactly what was sent, so other people's edits are never mistaken for this person's.
+        baseRef.current = !r.rejected && baseRef.current ? advanceBase(baseRef.current, batch) : normalize(r.state) as State;
+        saveSeq.current++;
         failRef.current = 0; writeCloudCache(raw);
         if (r.rejected && batch.length === changes.length) adopt(raw, true);
       } catch (e) {
