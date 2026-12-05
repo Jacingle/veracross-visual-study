@@ -3,7 +3,7 @@ import type { Role } from './auth-rules';
 
 export type Actor = { userId: string; schoolUserId: string; personId: string; role: Role };
 export type Change = { field: string; key?: string; kind: 'map' | 'list' | 'value'; before: unknown; after: unknown };
-const lists = new Set(['users', 'custom', 'courses', 'sections', 'sent', 'purchases', 'schedulingSets', 'portals', 'assignmentTypes', 'workspaces', 'rooms']);
+const lists = new Set(['users', 'custom', 'courses', 'sections', 'sent', 'purchases', 'schedulingSets', 'portals', 'assignmentTypes', 'workspaces', 'rooms', 'departments']);
 const maps = new Set(['scores', 'aStatus', 'pub', 'attendance', 'attNotes', 'comments', 'termGrades', 'submissions', 'weights', 'courseFlags', 'photos', 'fullPhotos']);
 export const fields = [...lists, ...maps, 'attDone', 'settings', 'docLayout', 'scheduleReview', 'school'];
 const equal = (a: unknown, b: unknown) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);

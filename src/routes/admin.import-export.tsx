@@ -3,6 +3,7 @@ import { AlertTriangle, CheckCircle2, Download, FileUp, XCircle } from "lucide-r
 import { useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import { AxiomShell } from "@/components/admin/AxiomShell";
+import { CatalogPanel } from "@/components/admin/CatalogPanel";
 import { AxGroup, axSelect } from "@/components/admin/ax";
 import { Button } from "@/components/ui/button";
 import { downloadCsv } from "@/lib/admin-tools";
@@ -163,6 +164,7 @@ function ImportExport() {
           )}
         </AxGroup>
       </div>
+      <CatalogPanel />
     </AxiomShell>
   );
 }

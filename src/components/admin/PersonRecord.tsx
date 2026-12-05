@@ -11,7 +11,7 @@ const SIDE = ["General", "Daily Schedule", "Boarding", "Related People", "Emerge
 const GENDERS = ["", "Female", "Male", "Non-binary", "Other"];
 const PRONOUNS = ["", "She/Her", "He/Him", "They/Them", "Other"];
 const SUFFIXES = ["", "Jr.", "Sr.", "II", "III", "IV"];
-const PREFIXES = ["", "Mr.", "Mrs.", "Ms.", "Miss", "Mx.", "Dr.", "Prof.", "Rev."];
+const PREFIXES = ["", "Mr.", "Mrs.", "Ms.", "Miss", "Mx.", "Dr.", "Prof.", "Rev.", "Mme.", "M.", "Sr.", "Sra."];
 const sel = `${axInput} appearance-none bg-[url('data:image/svg+xml;utf8,<svg xmlns=%22http://www.w3.org/2000/svg%22 width=%2210%22 height=%226%22><path d=%22M0 0h10L5 6z%22 fill=%22%23888%22/></svg>')] bg-[length:10px_6px] bg-[right_10px_center] bg-no-repeat pr-7`;
 const readonly = "flex h-[30px] items-center justify-end bg-vc-panel px-2.5 text-[13px]";
 

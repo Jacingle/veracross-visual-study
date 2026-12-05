@@ -3,10 +3,12 @@ import { useState } from "react";
 import { toast } from "sonner";
 import { AxAction, AxBanner, AxEmpty, AxField, AxFooter, AxToggle, axInput, axTh } from "@/components/admin/AxiomDetail";
 import { CourseTypeSelect } from "@/components/admin/CourseTypeSelect";
+import { DepartmentSelect } from "@/components/admin/DepartmentSelect";
 import { RecordWindow } from "@/components/admin/RecordWindow";
 import { DEFAULT_COURSE_TYPE, isOtherClass, type CourseType } from "@/lib/course-types";
 import { defaultCourseFlags, makeCourseId, validateCourse } from "@/lib/course-records";
 import { useSchool, type CourseDef } from "@/lib/school-store";
+import { useDepartments } from "@/lib/use-departments";
 import { pageHead } from "@/lib/head";
 
 export const Route = createFileRoute("/admin/course/new")({
@@ -22,7 +24,7 @@ function NewCourse() {
   const [id, setId] = useState("");
   const [name, setName] = useState("");
   const [flags, setFlags] = useState(defaultCourseFlags());
-  const subjects = [...new Set(courses.map((c) => c.dept).filter(Boolean))].sort();
+  const { departments } = useDepartments();
   const flag = (k: string, label: string) => <AxField label={label}><AxToggle label={label} on={flags[k] ?? false} onChange={(v) => setFlags({ ...flags, [k]: v })} /></AxField>;
   const add = () => {
     const taken = courses.map((c) => c.id);
@@ -41,7 +43,7 @@ function NewCourse() {
       <div className="grid grid-cols-1 gap-x-8 px-6 py-4 md:grid-cols-3 [&>div]:border-l [&>div]:border-vc-line [&>div]:pl-5">
         <div>
           <AxField label="Course Type" required><CourseTypeSelect value={type} onChange={setType} /></AxField>
-          <AxField label="Subject" required><><input aria-label="Subject" list="course-subjects" className={axInput} value={dept} maxLength={40} placeholder="<None Specified>" onChange={(e) => setDept(e.target.value)} /><datalist id="course-subjects">{subjects.map((s) => <option key={s} value={s} />)}</datalist></></AxField>
+          <AxField label="Subject" required><DepartmentSelect value={dept} onChange={(name) => { setDept(name); const d = departments.find((x) => x.name === name); if (d) setType(d.type); }} /></AxField>
           <AxField label="Course ID"><input aria-label="Course ID" className={axInput} value={id} maxLength={20} placeholder="Made from the name if blank" onChange={(e) => setId(e.target.value)} /></AxField>
           <AxField label="Course Name" required><input aria-label="Course name" className={axInput} value={name} maxLength={80} onChange={(e) => setName(e.target.value)} /></AxField>
         </div>

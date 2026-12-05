@@ -4,6 +4,7 @@ import { useState } from "react";
 import { AxiomShell, Panel } from "@/components/admin/AxiomShell";
 import { AxAction, AxAdd, AxField, AxFooter, AxToggle, axInput } from "@/components/admin/AxiomDetail";
 import { CourseTypeSelect } from "@/components/admin/CourseTypeSelect";
+import { DepartmentSelect } from "@/components/admin/DepartmentSelect";
 import { teacherFull } from "@/lib/sis-data";
 import { useRecordWindow } from "@/lib/record-window";
 import { useSchool, yearLabel, type CourseDef } from "@/lib/school-store";
@@ -77,7 +78,7 @@ function Courses() {
               <div className="grid grid-cols-1 gap-x-8 px-6 py-5 xl:grid-cols-3 [&>div]:border-l [&>div]:border-vc-line [&>div]:pl-5">
                 <div>
                   <AxField label="Course Type" required><CourseTypeSelect value={c.type} onChange={(type) => patch({ type })} /></AxField>
-                  <AxField label="Subject" required><input aria-label="Subject or department" className={axInput} value={c.dept} maxLength={40} placeholder="<None Specified>" onChange={(e) => patch({ dept: e.target.value })} /></AxField>
+                  <AxField label="Subject" required><DepartmentSelect ariaLabel="Subject or department" value={c.dept} onChange={(dept) => patch({ dept })} /></AxField>
                   <AxField label="Course ID"><input aria-label="Course ID" className={axInput} value={c.id} disabled /></AxField>
                   <AxField label="Course Name" required><input aria-label="Course name" className={axInput} value={c.name} maxLength={80} onChange={(e) => patch({ name: e.target.value })} /></AxField>
                   <AxField label="Credits"><input aria-label="Credits" type="number" min={0} max={5} step={0.25} className={`${axInput} text-right`} value={c.credits} onChange={(e) => patch({ credits: Math.max(0, Number(e.target.value) || 0) })} /></AxField>

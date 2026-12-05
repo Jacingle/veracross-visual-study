@@ -28,6 +28,7 @@ import type { SchedulingSet } from './scheduling';
 import type { ReviewSettings } from './schedule-review';
 import type { Workspace } from './workspaces';
 import type { Room } from './rooms';
+import type { Department } from './departments';
 import { DEFAULT_DOC_LAYOUT, defaultPortals, type DocLayout, type PortalRec } from './axiom';
 
 export const BACKGROUNDS: { key: string; label: string; src: string }[] = [
@@ -113,6 +114,8 @@ export type State = {
   school?: Partial<SchoolInfo>;
   /** Rooms classes can meet in. Until an administrator changes them, the default list (see rooms.ts) applies. */
   rooms?: Room[];
+  /** Departments (subjects) courses belong to. Until an administrator changes them, the default list (see departments.ts) applies. */
+  departments?: Department[];
   /** Axiom workspaces: personal and shared folders of bookmarks and reports. */
   workspaces?: Workspace[];
 };

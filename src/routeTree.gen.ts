@@ -27,6 +27,7 @@ import { Route as AdminIndexRouteImport } from './routes/admin.index'
 import { Route as AdminAssignmentTypesRouteImport } from './routes/admin.assignment-types'
 import { Route as AdminClassesRouteImport } from './routes/admin.classes'
 import { Route as AdminImportExportRouteImport } from './routes/admin.import-export'
+import { Route as AdminDepartmentsRouteImport } from './routes/admin.departments'
 import { Route as AdminMessagesRouteImport } from './routes/admin.messages'
 import { Route as AdminPurchasesRouteImport } from './routes/admin.purchases'
 import { Route as AdminQueriesRouteImport } from './routes/admin.queries'
@@ -143,6 +144,11 @@ const AdminClassesRoute = AdminClassesRouteImport.update({
 const AdminImportExportRoute = AdminImportExportRouteImport.update({
   id: '/admin/import-export',
   path: '/admin/import-export',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AdminDepartmentsRoute = AdminDepartmentsRouteImport.update({
+  id: '/admin/departments',
+  path: '/admin/departments',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AdminMessagesRoute = AdminMessagesRouteImport.update({
@@ -300,6 +306,7 @@ export interface FileRoutesByFullPath {
   '/admin/assignment-types': typeof AdminAssignmentTypesRoute
   '/admin/classes': typeof AdminClassesRoute
   '/admin/import-export': typeof AdminImportExportRoute
+  '/admin/departments': typeof AdminDepartmentsRoute
   '/admin/messages': typeof AdminMessagesRoute
   '/admin/purchases': typeof AdminPurchasesRoute
   '/admin/queries': typeof AdminQueriesRoute
@@ -347,6 +354,7 @@ export interface FileRoutesByTo {
   '/admin/assignment-types': typeof AdminAssignmentTypesRoute
   '/admin/classes': typeof AdminClassesRoute
   '/admin/import-export': typeof AdminImportExportRoute
+  '/admin/departments': typeof AdminDepartmentsRoute
   '/admin/messages': typeof AdminMessagesRoute
   '/admin/purchases': typeof AdminPurchasesRoute
   '/admin/queries': typeof AdminQueriesRoute
@@ -395,6 +403,7 @@ export interface FileRoutesById {
   '/admin/assignment-types': typeof AdminAssignmentTypesRoute
   '/admin/classes': typeof AdminClassesRoute
   '/admin/import-export': typeof AdminImportExportRoute
+  '/admin/departments': typeof AdminDepartmentsRoute
   '/admin/messages': typeof AdminMessagesRoute
   '/admin/purchases': typeof AdminPurchasesRoute
   '/admin/queries': typeof AdminQueriesRoute
@@ -444,6 +453,7 @@ export interface FileRouteTypes {
     | '/admin/assignment-types'
     | '/admin/classes'
     | '/admin/import-export'
+    | '/admin/departments'
     | '/admin/messages'
     | '/admin/purchases'
     | '/admin/queries'
@@ -491,6 +501,7 @@ export interface FileRouteTypes {
     | '/admin/assignment-types'
     | '/admin/classes'
     | '/admin/import-export'
+    | '/admin/departments'
     | '/admin/messages'
     | '/admin/purchases'
     | '/admin/queries'
@@ -538,6 +549,7 @@ export interface FileRouteTypes {
     | '/admin/assignment-types'
     | '/admin/classes'
     | '/admin/import-export'
+    | '/admin/departments'
     | '/admin/messages'
     | '/admin/purchases'
     | '/admin/queries'
@@ -586,6 +598,7 @@ export interface RootRouteChildren {
   AdminAssignmentTypesRoute: typeof AdminAssignmentTypesRoute
   AdminClassesRoute: typeof AdminClassesRoute
   AdminImportExportRoute: typeof AdminImportExportRoute
+  AdminDepartmentsRoute: typeof AdminDepartmentsRoute
   AdminMessagesRoute: typeof AdminMessagesRoute
   AdminPurchasesRoute: typeof AdminPurchasesRoute
   AdminQueriesRoute: typeof AdminQueriesRoute
@@ -742,6 +755,13 @@ declare module '@tanstack/react-router' {
       path: '/admin/import-export'
       fullPath: '/admin/import-export'
       preLoaderRoute: typeof AdminImportExportRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/admin/departments': {
+      id: '/admin/departments'
+      path: '/admin/departments'
+      fullPath: '/admin/departments'
+      preLoaderRoute: typeof AdminDepartmentsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/admin/messages': {
@@ -954,6 +974,7 @@ const rootRouteChildren: RootRouteChildren = {
   AdminAssignmentTypesRoute: AdminAssignmentTypesRoute,
   AdminClassesRoute: AdminClassesRoute,
   AdminImportExportRoute: AdminImportExportRoute,
+  AdminDepartmentsRoute: AdminDepartmentsRoute,
   AdminMessagesRoute: AdminMessagesRoute,
   AdminPurchasesRoute: AdminPurchasesRoute,
   AdminQueriesRoute: AdminQueriesRoute,
