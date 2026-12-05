@@ -1,0 +1,61 @@
+Course Number,Course Name,Type,Department
+68,Academic Research Program 9,Academic,Academic Research Program
+70,Academic Research Program 11,Academic,Academic Research Program
+71,Academic Research Program 12,Academic,Academic Research Program
+100,English: Core 1,Academic,English
+101,Honors English: Core 1,Academic,English
+102,English: Core 2,Academic,English
+103,Honors English: Core 2,Academic,English
+209,Biology,Academic,Science
+210,Honors Biology,Academic,Science
+211,Chemistry,Academic,Science
+212,Honors Chemistry,Academic,Science
+282,Physical Science,Academic,Science
+142,Integrated Mathematics 1,Academic,Mathematics
+143,Honors Integrated Mathematics 1,Academic,Mathematics
+144,Integrated Mathematics 2,Academic,Mathematics
+145,Honors Integrated Mathematics 2,Academic,Mathematics
+146,Integrated Mathematics 3,Academic,Mathematics
+147,Precalculus,Academic,Mathematics
+148,Honors Precalculus,Academic,Mathematics
+149,Honors Calculus 1,Academic,Mathematics
+150,Honors Calculus 2,Academic,Mathematics
+151,Statistics,Academic,Mathematics
+153,Fundamentals of Integrated Mathematics 1,Academic,Mathematics
+154,Fundamentals of Integrated Mathematics 2,Academic,Mathematics
+155,Fundamentals of Integrated Mathematics 3,Academic,Mathematics
+121,World History 9,Academic,History and Social Studies
+122,Honors World History 9,Academic,History and Social Studies
+123,United States History 10,Academic,History and Social Studies
+124,Honors United States History 10,Academic,History and Social Studies
+189,Chinese 1,Academic,Modern and Classical Languages
+190,Chinese 2,Academic,Modern and Classical Languages
+191,Chinese 3,Academic,Modern and Classical Languages
+192,Chinese 4,Academic,Modern and Classical Languages
+193,Chinese: Culture & Civilization,Academic,Modern and Classical Languages
+194,Chinese: Literature,Academic,Modern and Classical Languages
+195,French 1,Academic,Modern and Classical Languages
+196,French 2,Academic,Modern and Classical Languages
+197,French 3,Academic,Modern and Classical Languages
+198,French 4,Academic,Modern and Classical Languages
+199,French 5,Academic,Modern and Classical Languages
+200,French: Francophone Literature,Academic,Modern and Classical Languages
+202,Spanish 1,Academic,Modern and Classical Languages
+203,Spanish 2,Academic,Modern and Classical Languages
+204,Spanish 3,Academic,Modern and Classical Languages
+205,Spanish 4,Academic,Modern and Classical Languages
+206,Spanish 5,Academic,Modern and Classical Languages
+208,Spanish: Hispanic Literature,Academic,Modern and Classical Languages
+94,Photography,Academic,Creative and Performing Arts
+93,Upper School Orchestra,Academic,Creative and Performing Arts
+76,Upper School Band,Academic,Creative and Performing Arts
+77,Advanced Upper School Band,Academic,Creative and Performing Arts
+78,Upper School Choir,Academic,Creative and Performing Arts
+79,Advanced Upper School Choir,Academic,Creative and Performing Arts
+99,Advanced Upper School Orchestra,Academic,Creative and Performing Arts
+73,Art Studio,Academic,Creative and Performing Arts
+284,Introduction to Theater Production,Academic,Creative and Performing Arts
+240,Structured Study Hall,Academic,Scheduled Study
+241,Study Hall,Academic,Scheduled Study
+253,Roundtable,Advisory,Scheduled Study
+264,US Advisory,Advisory,Scheduled Study
