@@ -184,7 +184,7 @@ export function SchoolStoreProvider({ children }: { children: ReactNode }) {
       if (baseRef.current && freshRef.current && (saveSeq.current !== seq || busy.current || pending.length)) return;
       // Edits made while only the cached copy was showing (a photo added right away) are replayed onto the fresh copy so they save.
       adopt(raw, keepSession || pending.length > 0);
-      if (pending.length) setS((x) => ({ ...advanceBase(x, pending), sessionId: x.sessionId, impersonatorId: x.impersonatorId }));
+      if (pending.length) setS((x) => ({ ...advanceBase(x, pending), sessionId: x.sessionId, impersonatorId: x.impersonatorId ?? null }));
     }
     catch (e) {
       // Only a rejected sign-in ends the session; a network hiccup or slow server keeps you signed in and retries.
