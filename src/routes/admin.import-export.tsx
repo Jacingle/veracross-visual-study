@@ -6,6 +6,7 @@ import { AxiomShell } from "@/components/admin/AxiomShell";
 import { CatalogPanel } from "@/components/admin/CatalogPanel";
 import { AxGroup, axSelect } from "@/components/admin/ax";
 import { Button } from "@/components/ui/button";
+import { catalogCounts, clearCatalog } from "@/lib/clear-catalog";
 import { downloadCsv } from "@/lib/admin-tools";
 import {
   applyClasses, applyCourses, applyUsers, autoMap, classesRows, coursesRows, FIELDS, KIND_LABEL, mappingProblem, parseCsv, planClasses, planCourses, planUsers, templateRows, usersRows,
@@ -40,6 +41,8 @@ function ImportExport() {
   const [problemsOnly, setProblemsOnly] = useState(false);
   const [done, setDone] = useState<{ add: number; update: number; skipped: number } | null>(null);
   const input = useRef<HTMLInputElement>(null);
+  const [clearing, setClearing] = useState(false);
+  const [typed, setTyped] = useState("");
   const counts: Record<Kind, number> = { users: users.length, courses: courses.length, classes: sections.length };
 
   const exportKind = (k: Kind) => downloadCsv(`${k}-${stamp()}.csv`, k === "users" ? usersRows(users) : k === "courses" ? coursesRows(courses) : classesRows(sections, users));
@@ -162,6 +165,17 @@ function ImportExport() {
               <Button onClick={reset}>Import another file</Button>
             </div>
           )}
+        </AxGroup>
+
+        <AxGroup title="Clear Courses & Classes">
+          <p className="max-w-[760px] text-muted-foreground">Starting over? This deletes every course and class, with their enrollments, assignments, grades, attendance, comments and submissions. People, photos and rooms stay. Export first if you may need them back.</p>
+          {!clearing ? <Button variant="outline" className="text-destructive" onClick={() => { setTyped(""); setClearing(true); }}>Delete all courses and classes…</Button> : (
+            <div className="max-w-[520px] space-y-2 border border-destructive/40 bg-destructive/5 p-3">
+              <p>This will delete <b>{catalogCounts({ courses, sections }).courses} courses</b> and <b>{catalogCounts({ courses, sections }).classes} classes</b>. It can't be undone. Type <b>DELETE</b> to confirm.</p>
+              <input aria-label="Type DELETE to confirm" className={axSelect} value={typed} onChange={(e) => setTyped(e.target.value)} autoFocus />
+              <div className="flex gap-2"><Button variant="outline" onClick={() => setClearing(false)}>Cancel</Button>
+                <Button disabled={typed.trim() !== "DELETE"} className="bg-destructive text-primary-foreground" onClick={() => { update((st) => clearCatalog(st)); setClearing(false); reset(); toast.success("All courses and classes were deleted"); }}>Delete everything</Button></div>
+            </div>)}
         </AxGroup>
       </div>
       <CatalogPanel />
