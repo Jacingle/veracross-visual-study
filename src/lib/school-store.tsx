@@ -180,8 +180,11 @@ export function SchoolStoreProvider({ children }: { children: ReactNode }) {
       const raw = await cloudLoadFn({ data: { token } });
       // Never put an older copy over what is on screen: skip it if a save went through while this loaded, one is still
       // in flight, or there are edits (a photo just added, say) that are not saved yet. They save next, and the newest copy follows.
-      if (baseRef.current && (saveSeq.current !== seq || busy.current || changesBetween(baseRef.current, sRef.current).length)) return;
-      adopt(raw, keepSession);
+      const pending = baseRef.current ? changesBetween(baseRef.current, sRef.current) : [];
+      if (baseRef.current && freshRef.current && (saveSeq.current !== seq || busy.current || pending.length)) return;
+      // Edits made while only the cached copy was showing (a photo added right away) are replayed onto the fresh copy so they save.
+      adopt(raw, keepSession || pending.length > 0);
+      if (pending.length) setS((x) => ({ ...advanceBase(x, pending), sessionId: x.sessionId, impersonatorId: x.impersonatorId }));
     }
     catch (e) {
       // Only a rejected sign-in ends the session; a network hiccup or slow server keeps you signed in and retries.

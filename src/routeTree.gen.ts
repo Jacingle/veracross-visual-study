@@ -27,11 +27,11 @@ import { Route as AdminIndexRouteImport } from './routes/admin.index'
 import { Route as AdminAssignmentTypesRouteImport } from './routes/admin.assignment-types'
 import { Route as AdminClassesRouteImport } from './routes/admin.classes'
 import { Route as AdminImportExportRouteImport } from './routes/admin.import-export'
-import { Route as AdminRoomsRouteImport } from './routes/admin.rooms'
 import { Route as AdminMessagesRouteImport } from './routes/admin.messages'
 import { Route as AdminPurchasesRouteImport } from './routes/admin.purchases'
 import { Route as AdminQueriesRouteImport } from './routes/admin.queries'
 import { Route as AdminReportLayoutsRouteImport } from './routes/admin.report-layouts'
+import { Route as AdminRoomsRouteImport } from './routes/admin.rooms'
 import { Route as AdminSchedulingRouteImport } from './routes/admin.scheduling'
 import { Route as AdminSchoolRouteImport } from './routes/admin.school'
 import { Route as AdminSettingsRouteImport } from './routes/admin.settings'
@@ -145,11 +145,6 @@ const AdminImportExportRoute = AdminImportExportRouteImport.update({
   path: '/admin/import-export',
   getParentRoute: () => rootRouteImport,
 } as any)
-const AdminRoomsRoute = AdminRoomsRouteImport.update({
-  id: '/admin/rooms',
-  path: '/admin/rooms',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const AdminMessagesRoute = AdminMessagesRouteImport.update({
   id: '/admin/messages',
   path: '/admin/messages',
@@ -168,6 +163,11 @@ const AdminQueriesRoute = AdminQueriesRouteImport.update({
 const AdminReportLayoutsRoute = AdminReportLayoutsRouteImport.update({
   id: '/admin/report-layouts',
   path: '/admin/report-layouts',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AdminRoomsRoute = AdminRoomsRouteImport.update({
+  id: '/admin/rooms',
+  path: '/admin/rooms',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AdminSchedulingRoute = AdminSchedulingRouteImport.update({
@@ -300,11 +300,11 @@ export interface FileRoutesByFullPath {
   '/admin/assignment-types': typeof AdminAssignmentTypesRoute
   '/admin/classes': typeof AdminClassesRoute
   '/admin/import-export': typeof AdminImportExportRoute
-  '/admin/rooms': typeof AdminRoomsRoute
   '/admin/messages': typeof AdminMessagesRoute
   '/admin/purchases': typeof AdminPurchasesRoute
   '/admin/queries': typeof AdminQueriesRoute
   '/admin/report-layouts': typeof AdminReportLayoutsRoute
+  '/admin/rooms': typeof AdminRoomsRoute
   '/admin/scheduling': typeof AdminSchedulingRoute
   '/admin/school': typeof AdminSchoolRoute
   '/admin/settings': typeof AdminSettingsRoute
@@ -347,11 +347,11 @@ export interface FileRoutesByTo {
   '/admin/assignment-types': typeof AdminAssignmentTypesRoute
   '/admin/classes': typeof AdminClassesRoute
   '/admin/import-export': typeof AdminImportExportRoute
-  '/admin/rooms': typeof AdminRoomsRoute
   '/admin/messages': typeof AdminMessagesRoute
   '/admin/purchases': typeof AdminPurchasesRoute
   '/admin/queries': typeof AdminQueriesRoute
   '/admin/report-layouts': typeof AdminReportLayoutsRoute
+  '/admin/rooms': typeof AdminRoomsRoute
   '/admin/scheduling': typeof AdminSchedulingRoute
   '/admin/school': typeof AdminSchoolRoute
   '/admin/settings': typeof AdminSettingsRoute
@@ -395,11 +395,11 @@ export interface FileRoutesById {
   '/admin/assignment-types': typeof AdminAssignmentTypesRoute
   '/admin/classes': typeof AdminClassesRoute
   '/admin/import-export': typeof AdminImportExportRoute
-  '/admin/rooms': typeof AdminRoomsRoute
   '/admin/messages': typeof AdminMessagesRoute
   '/admin/purchases': typeof AdminPurchasesRoute
   '/admin/queries': typeof AdminQueriesRoute
   '/admin/report-layouts': typeof AdminReportLayoutsRoute
+  '/admin/rooms': typeof AdminRoomsRoute
   '/admin/scheduling': typeof AdminSchedulingRoute
   '/admin/school': typeof AdminSchoolRoute
   '/admin/settings': typeof AdminSettingsRoute
@@ -444,11 +444,11 @@ export interface FileRouteTypes {
     | '/admin/assignment-types'
     | '/admin/classes'
     | '/admin/import-export'
-    | '/admin/rooms'
     | '/admin/messages'
     | '/admin/purchases'
     | '/admin/queries'
     | '/admin/report-layouts'
+    | '/admin/rooms'
     | '/admin/scheduling'
     | '/admin/school'
     | '/admin/settings'
@@ -491,11 +491,11 @@ export interface FileRouteTypes {
     | '/admin/assignment-types'
     | '/admin/classes'
     | '/admin/import-export'
-    | '/admin/rooms'
     | '/admin/messages'
     | '/admin/purchases'
     | '/admin/queries'
     | '/admin/report-layouts'
+    | '/admin/rooms'
     | '/admin/scheduling'
     | '/admin/school'
     | '/admin/settings'
@@ -538,11 +538,11 @@ export interface FileRouteTypes {
     | '/admin/assignment-types'
     | '/admin/classes'
     | '/admin/import-export'
-    | '/admin/rooms'
     | '/admin/messages'
     | '/admin/purchases'
     | '/admin/queries'
     | '/admin/report-layouts'
+    | '/admin/rooms'
     | '/admin/scheduling'
     | '/admin/school'
     | '/admin/settings'
@@ -586,11 +586,11 @@ export interface RootRouteChildren {
   AdminAssignmentTypesRoute: typeof AdminAssignmentTypesRoute
   AdminClassesRoute: typeof AdminClassesRoute
   AdminImportExportRoute: typeof AdminImportExportRoute
-  AdminRoomsRoute: typeof AdminRoomsRoute
   AdminMessagesRoute: typeof AdminMessagesRoute
   AdminPurchasesRoute: typeof AdminPurchasesRoute
   AdminQueriesRoute: typeof AdminQueriesRoute
   AdminReportLayoutsRoute: typeof AdminReportLayoutsRoute
+  AdminRoomsRoute: typeof AdminRoomsRoute
   AdminSchedulingRoute: typeof AdminSchedulingRoute
   AdminSchoolRoute: typeof AdminSchoolRoute
   AdminSettingsRoute: typeof AdminSettingsRoute
@@ -744,13 +744,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminImportExportRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/admin/rooms': {
-      id: '/admin/rooms'
-      path: '/admin/rooms'
-      fullPath: '/admin/rooms'
-      preLoaderRoute: typeof AdminRoomsRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/admin/messages': {
       id: '/admin/messages'
       path: '/admin/messages'
@@ -777,6 +770,13 @@ declare module '@tanstack/react-router' {
       path: '/admin/report-layouts'
       fullPath: '/admin/report-layouts'
       preLoaderRoute: typeof AdminReportLayoutsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/admin/rooms': {
+      id: '/admin/rooms'
+      path: '/admin/rooms'
+      fullPath: '/admin/rooms'
+      preLoaderRoute: typeof AdminRoomsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/admin/scheduling': {
@@ -954,11 +954,11 @@ const rootRouteChildren: RootRouteChildren = {
   AdminAssignmentTypesRoute: AdminAssignmentTypesRoute,
   AdminClassesRoute: AdminClassesRoute,
   AdminImportExportRoute: AdminImportExportRoute,
-  AdminRoomsRoute: AdminRoomsRoute,
   AdminMessagesRoute: AdminMessagesRoute,
   AdminPurchasesRoute: AdminPurchasesRoute,
   AdminQueriesRoute: AdminQueriesRoute,
   AdminReportLayoutsRoute: AdminReportLayoutsRoute,
+  AdminRoomsRoute: AdminRoomsRoute,
   AdminSchedulingRoute: AdminSchedulingRoute,
   AdminSchoolRoute: AdminSchoolRoute,
   AdminSettingsRoute: AdminSettingsRoute,
