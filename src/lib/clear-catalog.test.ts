@@ -16,3 +16,17 @@ describe("clearing courses and classes", () => {
     expect(o["users"]).toHaveLength(1); expect(o["photos"]).toEqual({ p1: "x" });
   });
 });
+
+import { removeFromCatalog } from "./clear-catalog";
+describe("deleting one course or one class", () => {
+  const s = { courses: [{ id: "ENG" }, { id: "MAT" }], sections: [{ id: "ENG-1", courseNo: "ENG" }, { id: "ENG-2", courseNo: "ENG" }, { id: "MAT-1", courseNo: "MAT" }],
+    custom: [], scores: {}, attendance: { "ENG-2|d|p": "P", "MAT-1|d|p": "P" }, weights: {}, courseFlags: { "course:ENG": {} }, comments: {}, termGrades: {}, submissions: {}, aStatus: {}, pub: {}, attNotes: {} } as unknown as State;
+  it("deleting a course takes its classes with it", () => {
+    const o = removeFromCatalog(s, ["ENG"]) as unknown as { courses: { id: string }[]; sections: { id: string }[]; courseFlags: object };
+    expect(o.courses.map((c) => c.id)).toEqual(["MAT"]); expect(o.sections.map((c) => c.id)).toEqual(["MAT-1"]); expect(o.courseFlags).toEqual({});
+  });
+  it("deleting one class leaves its course and the other classes", () => {
+    const o = removeFromCatalog(s, [], ["ENG-2"]) as unknown as { courses: unknown[]; sections: { id: string }[]; attendance: object };
+    expect(o.courses).toHaveLength(2); expect(o.sections.map((c) => c.id)).toEqual(["ENG-1", "MAT-1"]); expect(o.attendance).toEqual({ "MAT-1|d|p": "P" });
+  });
+});
