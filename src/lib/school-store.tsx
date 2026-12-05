@@ -16,10 +16,10 @@ import lobby from "@/assets/school-lobby.jpg";
 import painting from "@/assets/class-bg.jpg";
 import { setTypeColors } from "./type-colors";
 import { isOtherClass, normalizeCourseType } from "./course-types";
-import { readCloudCache, readSchool, writeCloudCache } from "./browser-save";
+import { readCloudCache, readPhotoCache, readSchool, writeCloudCache, writePhotoCache } from "./browser-save";
 import { advanceBase } from "./cloud-base";
 import { changesBetween, type Change } from "./cloud-rules";
-import { cloudImport, cloudLoad, cloudPublic, cloudSave, cloudSignIn } from "./school-cloud.functions";
+import { cloudImport, cloudLoad, cloudPhotos, cloudPublic, cloudSave, cloudSignIn } from "./school-cloud.functions";
 import { useServerFn } from "@tanstack/react-start";
 import type { Submission } from "./dropbox";
 import { toast } from "sonner";
@@ -164,9 +164,27 @@ export function SchoolStoreProvider({ children }: { children: ReactNode }) {
   const saveSeq = useRef(0);
   const cloudLoadFn = useServerFn(cloudLoad), cloudSaveFn = useServerFn(cloudSave), signInFn = useServerFn(cloudSignIn), publicFn = useServerFn(cloudPublic), importFn = useServerFn(cloudImport);
   const freshRef = useRef(false);
+  const photosFn = useServerFn(cloudPhotos);
+  // Photos load separately from the rest of the records (they are large), so the records never wait on them.
+  const photosRef = useRef<{ photos: Record<string, string>; fullPhotos: Record<string, string> }>({ photos: {}, fullPhotos: {} });
+  const setPhotos = useCallback((p: { photos: Record<string, string>; fullPhotos: Record<string, string> }) => {
+    const oldBase = baseRef.current;
+    photosRef.current = p;
+    if (oldBase) baseRef.current = { ...oldBase, ...p };
+    // Keep any photo added here that has not reached Cloud yet.
+    setS((x) => {
+      const keep = (f: "photos" | "fullPhotos") => { const out = { ...p[f] }; for (const [k, v] of Object.entries(x[f])) if (!oldBase || oldBase[f][k] !== v) out[k] = v; return out; };
+      return { ...x, photos: keep("photos"), fullPhotos: keep("fullPhotos") };
+    });
+  }, []);
+  const loadPhotos = useCallback(async () => {
+    const token = tokenRef.current;
+    if (!token) return;
+    try { const p = await photosFn({ data: { token } }); setPhotos(p); writePhotoCache(JSON.stringify(p)); } catch { /* keep the photos already shown */ }
+  }, [photosFn, setPhotos]);
   const adopt = useCallback((raw: string, keepSession: boolean, fromCache = false) => {
     const r = JSON.parse(raw) as { state: Partial<State>; userId: string };
-    const v = normalize(r.state);
+    const v = normalize({ ...r.state, ...photosRef.current });
     baseRef.current = v as State;
     setS((prev) => ({ ...v as State, sessionId: keepSession && prev.sessionId ? prev.sessionId : r.userId, impersonatorId: keepSession ? prev.impersonatorId ?? null : null }));
     lastRaw.current = JSON.stringify(v);
@@ -185,6 +203,7 @@ export function SchoolStoreProvider({ children }: { children: ReactNode }) {
       // Edits made while only the cached copy was showing (a photo added right away) are replayed onto the fresh copy so they save.
       adopt(raw, keepSession || pending.length > 0);
       if (pending.length) setS((x) => ({ ...advanceBase(x, pending), sessionId: x.sessionId, impersonatorId: x.impersonatorId ?? null }));
+      void loadPhotos();
     }
     catch (e) {
       // Only a rejected sign-in ends the session; a network hiccup or slow server keeps you signed in and retries.
@@ -192,13 +211,14 @@ export function SchoolStoreProvider({ children }: { children: ReactNode }) {
       if (/sign in again|token|unauthori/i.test(msg)) { tokenRef.current = null; localStorage.removeItem(TOKEN); writeCloudCache(null); baseRef.current = null; setS((x) => ({ ...x, sessionId: null, impersonatorId: null })); return; }
       if (attempt < 4) { await new Promise((r) => setTimeout(r, 600 * (attempt + 1))); return refresh(keepSession, attempt + 1); }
     }
-  }, [adopt, cloudLoadFn]);
+  }, [adopt, cloudLoadFn, loadPhotos]);
   useEffect(() => {
     void (async () => {
       tokenRef.current = localStorage.getItem(TOKEN);
       if (tokenRef.current) {
         // Show the last records instantly, then swap in fresh ones from Cloud without a blank page.
-        const cached = await readCloudCache();
+        const [cached, cachedPhotos] = await Promise.all([readCloudCache(), readPhotoCache()]);
+        if (cachedPhotos) try { photosRef.current = JSON.parse(cachedPhotos); } catch { /* ignore bad cache */ }
         if (cached) { try { adopt(cached, false, true); readyRef.current = true; setReady(true); } catch { /* ignore bad cache */ } }
         await refresh(false);
         if (!baseRef.current && tokenRef.current) setConnecting(true);
@@ -230,7 +250,7 @@ export function SchoolStoreProvider({ children }: { children: ReactNode }) {
         const raw = await cloudSaveFn({ data: { token: tokenRef.current, changes: JSON.stringify(batch) } });
         const r = JSON.parse(raw) as { state: Partial<State>; rejected: number };
         // Nothing turned down: the saved copy is the old one plus exactly what was sent, so other people's edits are never mistaken for this person's.
-        baseRef.current = !r.rejected && baseRef.current ? advanceBase(baseRef.current, batch) : normalize(r.state) as State;
+        baseRef.current = !r.rejected && baseRef.current ? advanceBase(baseRef.current, batch) : normalize({ ...r.state, photos: baseRef.current?.photos ?? {}, fullPhotos: baseRef.current?.fullPhotos ?? {} }) as State;
         saveSeq.current++;
         failRef.current = 0; writeCloudCache(raw);
         if (r.rejected && batch.length === changes.length) adopt(raw, true);
@@ -290,10 +310,11 @@ export function SchoolStoreProvider({ children }: { children: ReactNode }) {
       tokenRef.current = r.token; localStorage.setItem(TOKEN, r.token);
       const raw = await cloudLoadFn({ data: { token: r.token } });
       adopt(raw, false);
+      void loadPhotos();
       const v = JSON.parse(raw) as { state: State; userId: string };
       return { user: v.state.users.find((u) => u.id === v.userId) ?? null, exists: true, blocked: false };
     },
-    logout: () => { writeCloudCache(null); freshRef.current = false; tokenRef.current = null; baseRef.current = null; localStorage.removeItem(TOKEN); setS((x) => ({ ...INITIAL, settings: { ...INITIAL.settings, login: x.settings.login }, ...(x.school ? { school: x.school } : {}), sessionId: null, impersonatorId: null })); },
+    logout: () => { writeCloudCache(null); writePhotoCache(null); photosRef.current = { photos: {}, fullPhotos: {} }; freshRef.current = false; tokenRef.current = null; baseRef.current = null; localStorage.removeItem(TOKEN); setS((x) => ({ ...INITIAL, settings: { ...INITIAL.settings, login: x.settings.login }, ...(x.school ? { school: x.school } : {}), sessionId: null, impersonatorId: null })); },
     impersonate: (id) => {
       const actor = s.users.find((u) => u.id === s.sessionId) ?? null;
       const target = s.users.find((u) => u.id === id);
@@ -301,7 +322,7 @@ export function SchoolStoreProvider({ children }: { children: ReactNode }) {
       setS((x) => ({ ...x, impersonatorId: actor?.id ?? null, sessionId: id })); return true;
     },
     stopImpersonating: () => setS((x) => ({ ...x, sessionId: x.impersonatorId ?? x.sessionId, impersonatorId: null })),
-  }), [s, ready, connecting, update, adopt, signInFn, cloudLoadFn, refresh]);
+  }), [s, ready, connecting, update, adopt, signInFn, cloudLoadFn, refresh, loadPhotos]);
   return <SchoolContext.Provider value={value}>{children}</SchoolContext.Provider>;
 }
 

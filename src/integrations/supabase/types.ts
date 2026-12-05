@@ -16,15 +16,16 @@ export type Database = {
     Tables: {
       portal_preferences: {
         Row: {
-          payload: Json
+          payload: NonNullable<Json>
           user_id: string
         }
+        ComputedFields: never
         Insert: {
-          payload?: Json
+          payload?: NonNullable<Json>
           user_id: string
         }
         Update: {
-          payload?: Json
+          payload?: NonNullable<Json>
           user_id?: string
         }
         Relationships: []
@@ -38,6 +39,7 @@ export type Database = {
           school_user_id: string
           username: string
         }
+        ComputedFields: never
         Insert: {
           active?: boolean
           id: string
@@ -56,22 +58,45 @@ export type Database = {
         }
         Relationships: []
       }
+      school_photos: {
+        Row: {
+          data: string
+          kind: string
+          person_id: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          data: string
+          kind: string
+          person_id: string
+          updated_at?: string
+        }
+        Update: {
+          data?: string
+          kind?: string
+          person_id?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       school_record_history: {
         Row: {
           id: number
-          payload: Json
+          payload: NonNullable<Json>
           revision: number
           saved_at: string
         }
+        ComputedFields: never
         Insert: {
           id?: never
-          payload: Json
+          payload: NonNullable<Json>
           revision: number
           saved_at?: string
         }
         Update: {
           id?: never
-          payload?: Json
+          payload?: NonNullable<Json>
           revision?: number
           saved_at?: string
         }
@@ -80,19 +105,20 @@ export type Database = {
       school_records: {
         Row: {
           id: string
-          payload: Json
+          payload: NonNullable<Json>
           revision: number
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           id?: string
-          payload?: Json
+          payload?: NonNullable<Json>
           revision?: number
           updated_at?: string
         }
         Update: {
           id?: string
-          payload?: Json
+          payload?: NonNullable<Json>
           revision?: number
           updated_at?: string
         }
@@ -103,6 +129,7 @@ export type Database = {
           role: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           role: string
           user_id: string

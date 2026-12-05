@@ -8,6 +8,13 @@
       "when": 1796102055435,
       "tag": "0000_cloud_school_records",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1796497967106,
+      "tag": "0001_school_photos",
+      "breakpoints": true
     }
   ]
 }

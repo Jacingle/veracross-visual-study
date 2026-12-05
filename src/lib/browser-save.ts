@@ -53,3 +53,5 @@ const cacheOp = async <T,>(fn: (s: IDBObjectStore) => IDBRequest<T>, mode: IDBTr
 };
 export const readCloudCache = () => cacheOp<string>((s) => s.get("cloud-cache") as IDBRequest<string>, "readonly");
 export const writeCloudCache = (raw: string | null) => { void cacheOp((s) => (raw === null ? s.delete("cloud-cache") : s.put(raw, "cloud-cache")) as IDBRequest<unknown>, "readwrite"); };
+export const readPhotoCache = () => cacheOp<string>((s) => s.get("cloud-photos") as IDBRequest<string>, "readonly");
+export const writePhotoCache = (raw: string | null) => { void cacheOp((s) => (raw === null ? s.delete("cloud-photos") : s.put(raw, "cloud-photos")) as IDBRequest<unknown>, "readwrite"); };

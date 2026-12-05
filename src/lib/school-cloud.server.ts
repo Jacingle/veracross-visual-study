@@ -34,7 +34,8 @@ function emptyState(): Partial<State> {
   return { users: [], custom: [], scores: {}, aStatus: {}, pub: {}, attendance: {}, attNotes: {}, attDone: [], comments: {}, termGrades: {}, submissions: {}, weights: {}, sent: [], purchases: [], courseFlags: {}, courses: [], sections: [], photos: {}, fullPhotos: {}, schedulingSets: [] };
 }
 async function writeRow(revision: number, state: State) {
-  const { sessionId: _s, impersonatorId: _i, ...payload } = state;
+  // Photos live in their own table so the main record stays small and fast to load and save.
+  const { sessionId: _s, impersonatorId: _i, photos: _p, fullPhotos: _f, ...payload } = state;
   const { data, error } = await supabaseAdmin.from("school_records").update({ payload: payload as never, revision: revision + 1 }).eq("id", "school").eq("revision", revision).select("revision");
   if (error) throw new Error("Changes could not be saved.");
   return data?.length ? revision + 1 : null;
@@ -57,8 +58,44 @@ export async function publicSettings() {
   const { state } = await loadRow();
   return { login: state.settings?.login ?? null, school: state.school ?? null };
 }
+const PHOTO_FIELDS = new Set(["photos", "fullPhotos"]);
+async function loadPhotos() {
+  const { data, error } = await supabaseAdmin.from("school_photos").select("person_id, kind, data");
+  if (error) throw new Error("Photos could not be loaded.");
+  const photos: Record<string, string> = {}, fullPhotos: Record<string, string> = {};
+  for (const r of data ?? []) (r.kind === "full" ? fullPhotos : photos)[r.person_id] = r.data;
+  return { photos, fullPhotos };
+}
+/** The photos this person may see (the same people the rest of their records show). */
+export async function photos(token: string) {
+  const [row, ph, uid] = await Promise.all([loadRow(), loadPhotos(), readToken(token)]);
+  const scoped = scopeSchool({ ...row.state, ...ph }, actorFor(row.state, uid));
+  return { photos: scoped.photos, fullPhotos: scoped.fullPhotos };
+}
+async function writePhotos(list: Change[]) {
+  for (const c of list) {
+    const kind = c.field === "fullPhotos" ? "full" : "square", id = c.key ?? "";
+    const v = typeof c.after === "string" ? c.after : "";
+    const { error } = v
+      ? await supabaseAdmin.from("school_photos").upsert({ person_id: id, kind, data: v, updated_at: new Date().toISOString() })
+      : await supabaseAdmin.from("school_photos").delete().eq("person_id", id).eq("kind", kind);
+    if (error) throw new Error("Photo could not be saved.");
+  }
+}
 export async function save(token: string, changes: Change[]) {
   const uid = await readToken(token);
+  const photoChanges = changes.filter((c) => PHOTO_FIELDS.has(c.field) && c.kind === "map");
+  changes = changes.filter((c) => !PHOTO_FIELDS.has(c.field));
+  let photoRejected = 0;
+  if (photoChanges.length) {
+    const row = await loadRow();
+    const actor = actorFor(row.state, uid);
+    const scrubbed = scopeSchool(row.state, { ...actor, role: "admin" });
+    const okPhotos = photoChanges.filter((c) => allowedChange(scrubbed, actor, c));
+    await writePhotos(okPhotos);
+    photoRejected = photoChanges.length - okPhotos.length;
+    if (!changes.length) return { ...view(row, actor), rejected: photoChanges.length - okPhotos.length };
+  }
   let last: unknown = null;
   for (let attempt = 0; attempt < 8; attempt++) {
     if (attempt) await new Promise((r) => setTimeout(r, 80 * attempt + Math.random() * 120));
@@ -69,7 +106,7 @@ export async function save(token: string, changes: Change[]) {
       const ok = changes.filter((c) => allowedChange(scrubbed, actor, c));
       const next = keepPasswords(row.state.users, applyChanges(scrubbed, ok, actor));
       const rev = await writeRow(row.revision, next);
-      if (rev !== null) return { ...view({ state: next, revision: rev }, actor), rejected: changes.length - ok.length };
+      if (rev !== null) return { ...view({ state: next, revision: rev }, actor), rejected: changes.length - ok.length + photoRejected };
     } catch (e) {
       // Quick successive saves can hit a momentary database error; retry those. A real sign-in problem is not retried.
       if (e instanceof Error && /sign in again/i.test(e.message)) throw e;
@@ -85,6 +122,9 @@ export async function importLocal(token: string, local: Partial<State>) {
     const actor = actorFor(row.state, uid);
     if (actor.role !== "admin") throw new Error("Only an administrator can import records.");
     const next = mergeLocal(row.state, local);
+    const have = await loadPhotos();
+    const add = (["photos", "fullPhotos"] as const).flatMap((field) => Object.entries(local[field] ?? {}).filter(([id, v]) => v && !have[field][id]).map(([key, after]) => ({ field, key, kind: "map", before: null, after }) as Change));
+    await writePhotos(add);
     const rev = await writeRow(row.revision, next);
     if (rev !== null) return view({ state: next, revision: rev }, actor);
   }

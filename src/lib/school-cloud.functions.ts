@@ -16,3 +16,6 @@ export const cloudSave = createServerFn({ method: "POST" })
 export const cloudImport = createServerFn({ method: "POST" })
   .inputValidator((d) => z.object({ token: tok, local: z.string().max(40_000_000) }).parse(d))
   .handler(async ({ data }) => { const m = await import("./school-cloud.server"); return JSON.stringify(await m.importLocal(data.token, JSON.parse(data.local))); });
+export const cloudPhotos = createServerFn({ method: "POST" })
+  .inputValidator((d) => z.object({ token: tok }).parse(d))
+  .handler(async ({ data }) => { const m = await import("./school-cloud.server"); return await m.photos(data.token); });
