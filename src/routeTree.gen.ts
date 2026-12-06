@@ -23,6 +23,7 @@ import { Route as ScheduleReportRouteImport } from './routes/schedule-report'
 import { Route as StudentRouteImport } from './routes/student'
 import { Route as SubmitRouteImport } from './routes/submit'
 import { Route as UpdatesRouteImport } from './routes/updates'
+import { Route as DailyAttendanceRouteImport } from './routes/daily-attendance'
 import { Route as AdminIndexRouteImport } from './routes/admin.index'
 import { Route as AdminAssignmentTypesRouteImport } from './routes/admin.assignment-types'
 import { Route as AdminClassesRouteImport } from './routes/admin.classes'
@@ -124,6 +125,11 @@ const SubmitRoute = SubmitRouteImport.update({
 const UpdatesRoute = UpdatesRouteImport.update({
   id: '/updates',
   path: '/updates',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const DailyAttendanceRoute = DailyAttendanceRouteImport.update({
+  id: '/daily-attendance',
+  path: '/daily-attendance',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AdminIndexRoute = AdminIndexRouteImport.update({
@@ -303,6 +309,7 @@ export interface FileRoutesByFullPath {
   '/student': typeof StudentRoute
   '/submit': typeof SubmitRoute
   '/updates': typeof UpdatesRoute
+  '/daily-attendance': typeof DailyAttendanceRoute
   '/admin/assignment-types': typeof AdminAssignmentTypesRoute
   '/admin/classes': typeof AdminClassesRoute
   '/admin/import-export': typeof AdminImportExportRoute
@@ -351,6 +358,7 @@ export interface FileRoutesByTo {
   '/student': typeof StudentRoute
   '/submit': typeof SubmitRoute
   '/updates': typeof UpdatesRoute
+  '/daily-attendance': typeof DailyAttendanceRoute
   '/admin/assignment-types': typeof AdminAssignmentTypesRoute
   '/admin/classes': typeof AdminClassesRoute
   '/admin/import-export': typeof AdminImportExportRoute
@@ -400,6 +408,7 @@ export interface FileRoutesById {
   '/student': typeof StudentRoute
   '/submit': typeof SubmitRoute
   '/updates': typeof UpdatesRoute
+  '/daily-attendance': typeof DailyAttendanceRoute
   '/admin/assignment-types': typeof AdminAssignmentTypesRoute
   '/admin/classes': typeof AdminClassesRoute
   '/admin/import-export': typeof AdminImportExportRoute
@@ -450,6 +459,7 @@ export interface FileRouteTypes {
     | '/student'
     | '/submit'
     | '/updates'
+    | '/daily-attendance'
     | '/admin/assignment-types'
     | '/admin/classes'
     | '/admin/import-export'
@@ -498,6 +508,7 @@ export interface FileRouteTypes {
     | '/student'
     | '/submit'
     | '/updates'
+    | '/daily-attendance'
     | '/admin/assignment-types'
     | '/admin/classes'
     | '/admin/import-export'
@@ -546,6 +557,7 @@ export interface FileRouteTypes {
     | '/student'
     | '/submit'
     | '/updates'
+    | '/daily-attendance'
     | '/admin/assignment-types'
     | '/admin/classes'
     | '/admin/import-export'
@@ -595,6 +607,7 @@ export interface RootRouteChildren {
   StudentRoute: typeof StudentRoute
   SubmitRoute: typeof SubmitRoute
   UpdatesRoute: typeof UpdatesRoute
+  DailyAttendanceRoute: typeof DailyAttendanceRoute
   AdminAssignmentTypesRoute: typeof AdminAssignmentTypesRoute
   AdminClassesRoute: typeof AdminClassesRoute
   AdminImportExportRoute: typeof AdminImportExportRoute
@@ -727,6 +740,13 @@ declare module '@tanstack/react-router' {
       path: '/updates'
       fullPath: '/updates'
       preLoaderRoute: typeof UpdatesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/daily-attendance': {
+      id: '/daily-attendance'
+      path: '/daily-attendance'
+      fullPath: '/daily-attendance'
+      preLoaderRoute: typeof DailyAttendanceRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/admin/': {
@@ -971,6 +991,7 @@ const rootRouteChildren: RootRouteChildren = {
   StudentRoute: StudentRoute,
   SubmitRoute: SubmitRoute,
   UpdatesRoute: UpdatesRoute,
+  DailyAttendanceRoute: DailyAttendanceRoute,
   AdminAssignmentTypesRoute: AdminAssignmentTypesRoute,
   AdminClassesRoute: AdminClassesRoute,
   AdminImportExportRoute: AdminImportExportRoute,

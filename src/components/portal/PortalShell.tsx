@@ -13,6 +13,7 @@ import { ROLE_LABEL, type Area } from "@/lib/auth-rules";
 import { SCHOOL } from "@/lib/sis-data";
 import { usePortal } from "@/lib/portal-store";
 import { bgSrc, useInbox, useSchool } from "@/lib/school-store";
+import { NavAssignments, NavCalendar, NavClasses, NavClock, NavDirectory, NavResources, TabLines, TabMegaphone, TabOverview, TabStopwatch, TopHome, TopMail } from "@/components/portal/StudentIcons";
 import { PortalChooser } from './PortalChooser';
 import { Button } from '@/components/ui/button';
 
@@ -23,12 +24,12 @@ type NavIcon = ComponentType<{ className?: string }>;
 type NavItem = { to: string; label: string; icon: NavIcon; kind: "custom" | "solid" | "line" };
 const NAV = {
   student: [
-    { to: "/classes", label: "Classes & Reports", icon: ListSquares, kind: "custom" },
-    { to: "/schedule", label: "Daily Schedule", icon: ClockSolid, kind: "custom" },
-    { to: "/assignments", label: "Assignments", icon: BookRibbon, kind: "custom" },
-    { to: "/calendar", label: "My Calendar", icon: CalendarDays, kind: "solid" },
-    { to: "/resources", label: "Resources", icon: ResourcesIcon, kind: "custom" },
-    { to: "/directories", label: "Directories", icon: DeskPhone, kind: "custom" },
+    { to: "/classes", label: "Classes & Reports", icon: NavClasses, kind: "custom" },
+    { to: "/schedule", label: "Daily Schedule", icon: NavClock, kind: "custom" },
+    { to: "/assignments", label: "Assignments", icon: NavAssignments, kind: "custom" },
+    { to: "/calendar", label: "My Calendar", icon: NavCalendar, kind: "custom" },
+    { to: "/resources", label: "Resources", icon: NavResources, kind: "custom" },
+    { to: "/directories", label: "Directories", icon: NavDirectory, kind: "custom" },
   ],
   teacher: [
     { to: "/teacher", label: "Grade & Student Management", icon: BriefcaseSolid, kind: "custom" },
@@ -111,7 +112,7 @@ function Frame({ contentRef, portal, wide, bare, maxWidth, fullWidth }: ShellCfg
           <span className="hidden min-w-0 items-center gap-2 lg:flex">{SCHOOL.logo && <img src={SCHOOL.logo} alt="" className="h-[24px] w-auto max-w-[90px] object-contain" />}<span className="truncate">{SCHOOL.name}</span></span>
           <div className="flex h-[34px] min-w-0 items-stretch sm:absolute sm:left-1/2 sm:top-0 sm:-translate-x-1/2">
             <Link to={p === "student" ? "/student" : "/teacher"} className="portal-title flex items-center gap-2 whitespace-nowrap bg-vc-navbar px-7 [--cut:var(--vc-navbar)] text-[16px] font-semibold">
-              <HomeSolid className="size-[17px]" /> {p === "student" ? "Student Portal" : "Faculty Portal"}
+              <TopHome /> {p === "student" ? "Student Portal" : "Faculty Portal"}
             </Link>
             <Button variant="ghost" aria-label="Switch portal" onClick={() => setChooser(true)} className="mb-[4px] ml-[5px] mt-[4px] h-[26px] w-[54px] shrink-0 skew-x-[16.4deg] rounded-none border border-primary-foreground/30 bg-vc-navbar p-0 text-primary-foreground hover:bg-vc-navbar hover:text-primary-foreground">
                 <span className="flex -skew-x-[16.4deg] items-center justify-center gap-[7px]"><VcLogo className="h-[18px] w-5" /><ChevronDown className="size-[13px]" /></span>
@@ -119,11 +120,11 @@ function Frame({ contentRef, portal, wide, bare, maxWidth, fullWidth }: ShellCfg
           </div>
           <div className="ml-auto flex h-full items-center">
             <Link to="/messages" className={TOP_LINK}>
-              <SharpEnvelope className="size-[21px]" /><span className="hidden lg:inline">Messages</span>{unread > 0 && <span className="rounded-full bg-vc-link px-1.5 text-[11px] font-semibold">{unread}</span>}
+              <TopMail /><span className="hidden lg:inline">Messages</span>{unread > 0 && <span className="rounded-full bg-vc-link px-1.5 text-[11px] font-semibold">{unread}</span>}
             </Link>
-            <Link to="/calendar" className={TOP_LINK}><CalendarDays className="size-[21px] fill-current stroke-(--cut)" /><span className="hidden lg:inline">My Calendar</span></Link>
+            <Link to="/calendar" className={TOP_LINK}><NavCalendar /><span className="hidden lg:inline">My Calendar</span></Link>
             <DropdownMenu>
-              <Button variant="ghost" onClick={() => setChooser(true)} aria-label="Account menu" className="ml-2.5 grid size-6 overflow-hidden place-items-center rounded-full bg-primary-foreground/25 p-0 text-[11px] font-semibold text-primary-foreground outline-none hover:bg-primary-foreground/25 hover:text-primary-foreground">{user?.personId && photos[user.personId] ? <PersonPhoto personId={user.personId} fit={{ w: 24, h: 24 }} className="size-6 rounded-full" /> : initials}</Button>
+              <Button variant="ghost" onClick={() => setChooser(true)} aria-label="Account menu" className="ml-2.5 grid size-[27px] overflow-hidden place-items-center rounded-full bg-primary-foreground/25 p-0 text-[12.5px] font-normal text-primary-foreground outline-none hover:bg-primary-foreground/25 hover:text-primary-foreground">{user?.personId && photos[user.personId] ? <PersonPhoto personId={user.personId} fit={{ w: 27, h: 27 }} className="size-[27px] rounded-full" /> : initials}</Button>
               <DropdownMenuContent align="end" className="text-[13px]">
                 <DropdownMenuLabel>{user?.first} {user?.last}<div className="text-xs font-normal text-muted-foreground">{user?.email} · {user ? ROLE_LABEL[user.role] : ""}</div></DropdownMenuLabel>
                 <DropdownMenuSeparator />
@@ -155,10 +156,10 @@ function Frame({ contentRef, portal, wide, bare, maxWidth, fullWidth }: ShellCfg
 }
 
 const TABS = [
-  { to: "/classes", label: "Student Overview", icon: OverviewClipboard, solid: false },
-  { to: "/schedule", label: "Daily Schedule", icon: Stopwatch, solid: false },
-  { to: "/updates", label: "Recent Updates", icon: MegaphoneSparks, solid: false },
-  { to: "/assignments", label: "Assignments", icon: AlignLeft, solid: false },
+  { to: "/classes", label: "Student Overview", icon: TabOverview, solid: false },
+  { to: "/schedule", label: "Daily Schedule", icon: TabStopwatch, solid: false },
+  { to: "/updates", label: "Recent Updates", icon: TabMegaphone, solid: false },
+  { to: "/assignments", label: "Assignments", icon: TabLines, solid: false },
 ] as const;
 
 export function StudentTabs({ compact = false }: { compact?: boolean }) {
@@ -167,7 +168,7 @@ export function StudentTabs({ compact = false }: { compact?: boolean }) {
       {TABS.map(({ to, label, icon: Icon, solid }) => (
         <Link key={to} to={to} className={`flex min-w-0 flex-col items-center border-l border-vc-line text-foreground/75 ${compact ? "gap-[5px] px-[15px] pb-px pt-[17px] text-[13px] leading-[18px]" : "gap-1 px-2 pb-[11px] pt-[19px] sm:min-w-[125px] sm:px-5 text-[12.5px] leading-[18.75px]"} [--cut:var(--vc-panel)] hover:bg-background hover:[--cut:var(--background)]`}
           activeProps={{ className: "!bg-background !text-vc-link -mb-px [--cut:var(--background)]" }}>
-          <Icon className={compact ? "size-[18px]" : "size-[22px]"} strokeWidth={1.5} />{label}
+          <Icon />{label}
         </Link>
       ))}
     </div>

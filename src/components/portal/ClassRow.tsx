@@ -40,7 +40,7 @@ export function ClassRow({ c, variant }: { c: Course; variant: "home" | "overvie
       <div className="min-w-0">
         <div className="flex items-center gap-3.5">
           <Link to="/class/$classId" params={{ classId: c.id }} target="_blank" rel="noopener noreferrer" className="text-[22px] font-light leading-[26px] text-foreground/90">{courseTitle(c)}</Link>
-          <span className="border border-foreground/80 px-[5px] py-[3px] text-[10px] leading-[15px] tracking-wide text-foreground/80">{c.type}</span>
+          <span className="rounded-[2px] border border-foreground/80 px-[5px] py-[3px] text-[10px] leading-[15px] tracking-wide text-foreground/80">{c.type}</span>
         </div>
         <div className="mt-[9px] text-[16px] font-light leading-6 text-vc-gray-dark">{faculty}</div>
         <div className="mt-[9px] flex gap-[18px] text-[12.5px] leading-[18px] text-vc-gray-dark">{tools}</div>

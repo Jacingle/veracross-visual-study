@@ -8,7 +8,7 @@ import { MailEditor } from "@/components/common/MailEditor";
 import { PersonPhoto } from "@/components/common/PersonPhoto";
 import { PortalShell } from "@/components/portal/PortalShell";
 import { usePortal } from "@/lib/portal-store";
-import { rosterOf, useInbox, useSchool, useSection } from "@/lib/school-store";
+import { useInbox, useSchool, useSection } from "@/lib/school-store";
 import { sanitizeHtml } from "@/lib/sanitize-html";
 import { pageHead } from "@/lib/head";
 import { today } from "@/lib/sis-data";
@@ -70,10 +70,10 @@ function Rows({ items, open }: { items: Item[]; open: (m: Item) => void }) {
         <div key={g.label}>
           <div className="mx-[50px] mt-[10px] border-b border-[#dcdcdc] pb-[13px] pt-[4px] text-center text-[18px] font-semibold text-[#444]">{g.label}</div>
           {g.items.map((x) => (
-            <button key={x.id} type="button" onClick={() => open(x)} className="relative mx-[50px] grid min-h-[66.5px] w-[calc(100%-100px)] grid-cols-[208px_minmax(0,418px)_minmax(0,1fr)] items-start gap-x-3 border-b border-[#d9d9d9] pb-[9px] pl-[20px] pr-[91px] pt-[9px] text-left hover:bg-[#f7f7f7]">
+            <button key={x.id} type="button" onClick={() => open(x)} className="group relative mx-[50px] grid min-h-[66.5px] w-[calc(100%-100px)] grid-cols-[208px_minmax(0,418px)_minmax(0,1fr)] items-start gap-x-3 border-b border-[#d9d9d9] pb-[9px] pl-[20px] pr-[91px] pt-[9px] text-left hover:bg-[#f7f7f7]">
               {!read.includes(x.id) && <span aria-label="Unread" className="absolute left-[5px] top-[26px] size-[9px] rounded-full bg-[#4f87e0]" />}
               <span className="min-w-0"><span className="block text-[11px] leading-[13px] text-black">From</span><span className="block truncate text-[15.5px] leading-[20px] text-black">{x.from}</span></span>
-              <span className={`min-w-0 ${read.includes(x.id) ? "" : ""}`}><span className="block truncate text-[13px] font-light leading-[14px] text-[#555]">{catOf(x)}</span><span className={`block text-[15.5px] leading-[20px] text-black ${read.includes(x.id) ? "" : "font-semibold"}`}>{x.subject}</span></span>
+              <span className={`min-w-0 ${read.includes(x.id) ? "" : ""}`}><span className="block truncate text-[13px] font-light leading-[14px] text-[#555]">{catOf(x)}</span><span className={`block text-[15.5px] leading-[20px] text-black group-hover:underline ${read.includes(x.id) ? "" : "font-semibold"}`}>{x.subject}</span></span>
               <span className="text-right text-[11px] font-semibold leading-[14px] text-[#999]">{format(x.date, "EEE, MMM dd")}</span>
             </button>
           ))}
@@ -167,7 +167,8 @@ function Compose({ cls, aud }: { cls?: string | undefined; aud: "parents" | "stu
   const nav = useNavigate({ from: "/messages" });
   const { user, update } = useSchool();
   const section = useSection(cls ?? "");
-  const roster = rosterOf(section);
+  // Recipients are everyone enrolled, including students added by import, not only the built-in sample students.
+  const roster = (section?.studentIds ?? []).map((id) => ({ id }));
   const [audience, setAudience] = useState(aud);
   const [subject, setSubject] = useState("");
   const [html, setHtml] = useState("");
