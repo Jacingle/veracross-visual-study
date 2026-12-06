@@ -47,6 +47,17 @@ describe("Messages", () => {
   });
 });
 
+describe("Message categories", () => {
+  it("files teacher mail under Group Distribution List and school mail under School News & Announcements", async () => {
+    mount(MessagesRoute, "/messages", "/messages?view=categories");
+    await screen.findByText("Messages - Categories");
+    expect(screen.getByText("General")).toBeTruthy();
+    expect(screen.getByText("Group Distribution List")).toBeTruthy();
+    expect(screen.getByText("School News & Announcements")).toBeTruthy();
+    expect(screen.getByText("School Announcements")).toBeTruthy();
+  });
+});
+
 describe("Assignments", () => {
   it("opens the week grid on yesterday, not on the first column", async () => {
     const view = mount(AssignmentsRoute, "/assignments", "/assignments");

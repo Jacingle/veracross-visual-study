@@ -56,7 +56,8 @@ export function ClassRow({ c, variant }: { c: Course; variant: "home" | "overvie
   return (
     <div className="flex justify-between border-b border-vc-line pb-[25px] pt-[16.5px] last:border-b-0">
       <div className="min-w-0">
-        <div className="flex items-baseline gap-2">
+        {/* The teacher stays beside the class name while the pair fits; a longer pair puts the teacher on its own line. */}
+        <div className="flex max-w-[400px] flex-wrap items-baseline gap-x-2">
           <Link to="/class/$classId" params={{ classId: c.id }} target="_blank" rel="noopener noreferrer" className="text-[22px] font-light leading-[26px] text-vc-link">{courseTitle(c)}</Link>
           <span className="text-[12.5px] italic text-vc-gray">{faculty}</span>
         </div>

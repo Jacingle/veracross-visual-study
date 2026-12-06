@@ -30,7 +30,10 @@ export const Route = createFileRoute("/messages")({
 type Item = ReturnType<typeof useInbox>[number];
 const GENERAL = "Group Distribution List";
 const bucket = (d: Date) => { const n = differenceInCalendarDays(today(), d); return n <= 0 ? "Today" : n === 1 ? "Yesterday" : n <= 7 ? "Last week" : n <= 30 ? "Over a week ago" : "Over a month ago"; };
-const groupOf = (list: string) => (list === GENERAL || /^[A-Za-z0-9-]+:\s/.test(list) ? "General" : "School News & Announcements");
+const SCHOOL_LIST = "School Announcements";
+/** Mail from a person (teachers) is always the Group Distribution List; mail sent by the school itself is a school announcement. */
+const catOf = (x: { fromId: string }) => (x.fromId ? GENERAL : SCHOOL_LIST);
+const groupOf = (list: string) => (list === GENERAL ? "General" : "School News & Announcements");
 const PAGE = 12;
 
 const outlineBtn = "inline-flex h-[27px] items-center gap-1.5 rounded-[3px] border border-[#d4d4d4] bg-white px-[10px] text-[12px] font-semibold text-[#444] shadow-[0_1px_1px_rgba(0,0,0,.18)] hover:bg-[#fafafa]";
@@ -67,10 +70,10 @@ function Rows({ items, open }: { items: Item[]; open: (m: Item) => void }) {
         <div key={g.label}>
           <div className="mx-[50px] mt-[10px] border-b border-[#dcdcdc] pb-[13px] pt-[4px] text-center text-[18px] font-semibold text-[#444]">{g.label}</div>
           {g.items.map((x) => (
-            <button key={x.id} type="button" onClick={() => open(x)} className="relative mx-[50px] grid min-h-[64px] w-[calc(100%-100px)] grid-cols-[208px_minmax(0,418px)_minmax(0,1fr)] items-start gap-x-3 border-b border-[#d9d9d9] pb-[9px] pl-[20px] pr-[86px] pt-[9px] text-left hover:bg-[#f7f7f7]">
+            <button key={x.id} type="button" onClick={() => open(x)} className="relative mx-[50px] grid min-h-[66.5px] w-[calc(100%-100px)] grid-cols-[208px_minmax(0,418px)_minmax(0,1fr)] items-start gap-x-3 border-b border-[#d9d9d9] pb-[9px] pl-[20px] pr-[91px] pt-[9px] text-left hover:bg-[#f7f7f7]">
               {!read.includes(x.id) && <span aria-label="Unread" className="absolute left-[5px] top-[26px] size-[9px] rounded-full bg-[#4f87e0]" />}
-              <span className="min-w-0"><span className="block text-[10.5px] leading-[13px] text-black">From</span><span className="block truncate text-[15.5px] leading-[20px] text-black">{x.from}</span></span>
-              <span className={`min-w-0 ${read.includes(x.id) ? "" : ""}`}><span className="block truncate text-[13px] font-light leading-[14px] text-[#555]">{x.list}</span><span className={`block text-[15.5px] leading-[20px] text-black ${read.includes(x.id) ? "" : "font-semibold"}`}>{x.subject}</span></span>
+              <span className="min-w-0"><span className="block text-[11px] leading-[13px] text-black">From</span><span className="block truncate text-[15.5px] leading-[20px] text-black">{x.from}</span></span>
+              <span className={`min-w-0 ${read.includes(x.id) ? "" : ""}`}><span className="block truncate text-[13px] font-light leading-[14px] text-[#555]">{catOf(x)}</span><span className={`block text-[15.5px] leading-[20px] text-black ${read.includes(x.id) ? "" : "font-semibold"}`}>{x.subject}</span></span>
               <span className="text-right text-[11px] font-semibold leading-[14px] text-[#999]">{format(x.date, "EEE, MMM dd")}</span>
             </button>
           ))}
@@ -107,7 +110,7 @@ function Messages() {
           <span className="text-[12px] font-semibold uppercase text-[#444]">Email</span>
         </div>
         <div className="px-[17px] pb-8 pt-[16px]">
-          <div className="text-[10px] font-semibold uppercase leading-[14px] text-vc-link">{m.list}</div>
+          <div className="text-[10px] font-semibold uppercase leading-[14px] text-vc-link">{catOf(m)}</div>
           <h2 className="mt-[2px] text-[20px] font-semibold leading-[26px] text-[#444]">{m.subject}</h2>
           <div className="mt-[6px] grid grid-cols-2 gap-4 border-b border-[#dcdcdc] pb-[13px] text-[12px] leading-[16px]">
             <div><div className="text-[#777]">From:</div><div className="text-black">{m.from}</div></div>
@@ -135,20 +138,20 @@ function Messages() {
     } else {
       const names = [...new Set(inbox.filter((x) => x.fromId).map((x) => x.from))].map((n) => { const l = inbox.filter((x) => x.from === n); return { n, last: l[0]!.date, fromId: l[0]!.fromId }; });
       body = <div className="px-[50px] pb-14 pt-[22px]"><div className="border-b border-[#dcdcdc] pb-[13px] text-center text-[18px] font-semibold text-[#444]">General</div>
-        <div className="mt-[13px] grid grid-cols-3 gap-y-[22px] pl-[19px]">{names.map((p) => (
-          <button key={p.n} type="button" onClick={() => nav({ search: { view: "people", person: p.n } })} className="flex items-center gap-[9px] text-left"><Avatar id={p.fromId} size={46} /><span><span className="block text-[16px] leading-[20px] text-black">{p.n}</span><span className="block text-[13px] font-light leading-[17px] text-[#666]">Last Message: {format(p.last, "MMM dd")}</span></span></button>))}
+        <div className="mt-[13px] grid grid-cols-3 gap-y-[21px] pl-[19px]">{names.map((p) => (
+          <button key={p.n} type="button" onClick={() => nav({ search: { view: "people", person: p.n } })} className="flex items-center gap-[10px] text-left"><Avatar id={p.fromId} size={50} /><span><span className="block text-[16px] leading-[20px] text-black">{p.n}</span><span className="block text-[13px] font-light leading-[17px] text-[#666]">Last Message: {format(p.last, "MMM dd")}</span></span></button>))}
         </div>{!names.length && <p className="py-10 text-center text-[13px] text-[#777]">No messages.</p>}</div>;
     }
   } else if (cat) {
     body = <div className="pb-6 pt-[17px]"><div className="px-[21px]"><button type="button" onClick={() => nav({ search: { view: "categories" } })} className={outlineBtn}><Undo2 className="size-3.5" />Back to Categories</button></div>
-      <Rows items={inbox.filter((x) => x.list === cat)} open={open} /></div>;
+      <Rows items={inbox.filter((x) => catOf(x) === cat)} open={open} /></div>;
   } else {
-    const lists = [...new Set(inbox.map((x) => x.list))];
+    const lists = [...new Set(inbox.map(catOf))];
     const groups = ["General", "School News & Announcements"].map((g) => ({ g, lists: lists.filter((l) => groupOf(l) === g) })).filter((x) => x.lists.length);
     body = <div className="px-[50px] pb-14 pt-[22px]">{groups.map((g) => (
       <div key={g.g} className="mb-[22px]"><div className="border-b border-[#dcdcdc] pb-[13px] text-center text-[18px] font-semibold text-[#444]">{g.g}</div>
         <div className="mt-[10px] grid grid-cols-2 gap-y-3 pl-[17px]">{g.lists.map((l) => (
-          <button key={l} type="button" onClick={() => nav({ search: { view: "categories", cat: l } })} className="relative text-left">{inbox.some((x) => x.list === l && !read.includes(x.id)) && <span aria-label="Unread" className="absolute -left-[13px] top-[8px] size-[9px] rounded-full bg-[#4aa3ff]" />}<span className="block text-[16px] leading-[20px] text-black">{l}</span><span className="block text-[13px] font-light leading-[17px] text-[#666]">Last Message: {format(inbox.find((x) => x.list === l)!.date, "MMM dd")}</span></button>))}
+          <button key={l} type="button" onClick={() => nav({ search: { view: "categories", cat: l } })} className="relative text-left">{inbox.some((x) => catOf(x) === l && !read.includes(x.id)) && <span aria-label="Unread" className="absolute -left-[13px] top-[8px] size-[9px] rounded-full bg-[#4aa3ff]" />}<span className="block text-[16px] leading-[20px] text-black">{l}</span><span className="block text-[13px] font-light leading-[17px] text-[#666]">Last Message: {format(inbox.find((x) => catOf(x) === l)!.date, "MMM dd")}</span></button>))}
         </div></div>))}{!groups.length && <p className="py-10 text-center text-[13px] text-[#777]">No messages.</p>}</div>;
   }
   return (
@@ -178,7 +181,7 @@ function Compose({ cls, aud }: { cls?: string | undefined; aud: "parents" | "stu
     if (!text.trim()) { toast.error("Write a message first."); return; }
     const name = `${user.prefix ? `${user.prefix} ` : ""}${user.preferred || user.first} ${user.last}`.trim();
     update((x) => ({ ...x, sent: [{
-      id: `m-${crypto.randomUUID().slice(0, 8)}`, from: name, fromId: user.personId, list: label, subject: subject.trim(), body: sanitizeHtml(html), html: true,
+      id: `m-${crypto.randomUUID().slice(0, 8)}`, from: name, fromId: user.personId, list: GENERAL, subject: subject.trim(), body: sanitizeHtml(html), html: true,
       audience: "direct", date: new Date().toISOString(), to: audience === "parents" ? [] : roster.map((r) => r.id), parentsOf: audience === "students" ? [] : roster.map((r) => r.id),
     }, ...x.sent] }));
     toast.success(`Email sent to ${who.toLowerCase()} of ${label}`);

@@ -25,7 +25,7 @@ function Compose() {
           <form className="space-y-2.5" onSubmit={(e) => {
             e.preventDefault();
             const r = schema.safeParse(f); if (!r.success) { toast.error(r.error.issues[0]?.message ?? "Check the message"); return; }
-            update((s) => ({ ...s, sent: [{ id: `x-${crypto.randomUUID().slice(0, 8)}`, from: f.from.trim() || SCHOOL.name, list: "Group Distribution List", subject: r.data.subject, body: r.data.body, audience: f.audience, date: new Date().toISOString() }, ...s.sent] }));
+            update((s) => ({ ...s, sent: [{ id: `x-${crypto.randomUUID().slice(0, 8)}`, from: f.from.trim() || SCHOOL.name, list: "School Announcements", subject: r.data.subject, body: r.data.body, audience: f.audience, date: new Date().toISOString() }, ...s.sent] }));
             setF({ ...f, subject: "", body: "" }); toast.success("Message sent — it now appears in portal inboxes");
           }}>
             <div className="grid grid-cols-2 gap-3">

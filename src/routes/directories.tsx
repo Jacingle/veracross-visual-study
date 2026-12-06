@@ -36,13 +36,13 @@ function Sel({ label, value, onChange, children }: { label: string; value: strin
     </div>
   );
 }
-const Heading = ({ children, left = false }: { children: React.ReactNode; left?: boolean }) => <h2 className={`mb-[14px] mt-9 text-[26px] font-normal leading-8 text-[#666] ${left ? "" : "text-center"}`}>{children}</h2>;
+const Heading = ({ children, left = false }: { children: React.ReactNode; left?: boolean }) => <h2 className={`mb-[14px] mt-9 text-[24px] font-normal leading-8 text-[#666] ${left ? "" : "text-center"}`}>{children}</h2>;
 /** A directory in a list: small caps label, blue name, and its type. */
 function DirRow({ label, name, type, onOpen }: { label: string; name: string; type: string; onOpen: () => void }) {
   return (
-    <div className="grid grid-cols-[472px_minmax(0,1fr)] border-b border-[#eee] border-l-4 border-l-[#4a7dd0] bg-[#fcfcfc] py-[14px] pl-6 shadow-[0_1px_2px_rgba(0,0,0,.05)]">
-      <div><div className="text-[12px] font-semibold uppercase tracking-[0.06em] text-[#aaa]">{label}</div><button type="button" onClick={onOpen} className={`text-[21px] leading-[30px] ${BLUE} hover:underline`}>{name}</button></div>
-      <div><div className="text-[12px] font-semibold uppercase tracking-[0.06em] text-[#aaa]">Type</div><div className="text-[21px] leading-[30px] text-[#666]">{type}</div></div>
+    <div className="grid grid-cols-[472px_minmax(0,1fr)] border-b border-[#eee] border-l-4 border-l-[#4a7dd0] bg-[#fcfcfc] py-[12px] pl-6 shadow-[0_1px_2px_rgba(0,0,0,.05)]">
+      <div><div className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[#aaa]">{label}</div><button type="button" onClick={onOpen} className={`text-[19px] leading-[28px] ${BLUE} hover:underline`}>{name}</button></div>
+      <div><div className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[#aaa]">Type</div><div className="text-[19px] leading-[28px] text-[#666]">{type}</div></div>
     </div>
   );
 }
@@ -141,7 +141,7 @@ function Dir() {
           </div>
           {type !== "faculty" && <>
             <Heading>Browse Categories</Heading>
-            <button type="button" onClick={() => go({ type, cat: "grade" })} className="mx-auto block w-[305px] bg-[#f3f3f3] px-4 py-[18px] text-center hover:bg-[#eee]"><span className="block text-[21px] leading-7 text-[#333]">{TYPE_NAME[type]} by Grade Level</span><span className="mt-1 block text-[15px] tracking-[0.05em] text-[#888]">{GRADES.length} Directories</span></button></>}
+            <button type="button" onClick={() => go({ type, cat: "grade" })} className="mx-auto block w-[305px] bg-[#f3f3f3] px-4 py-[18px] text-center hover:bg-[#eee]"><span className="block text-[19px] leading-7 text-[#333]">{TYPE_NAME[type]} by Grade Level</span><span className="mt-1 block text-[14px] tracking-[0.05em] text-[#888]">{GRADES.length} Directories</span></button></>}
         </div>
       )}
 
