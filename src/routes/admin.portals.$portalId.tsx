@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { z } from "zod";
 import { AxField, AxGroup, AxScreenTitle, AxSideMenu, AxToggle, axInput, axSelect, axTd, axTh, type AxMenuGroup } from "@/components/admin/ax";
 import { AxiomShell } from "@/components/admin/AxiomShell";
+import { hasRole } from "@/lib/auth-rules";
 import { ITEM_TYPES, NAV_TYPES, screenCounts, sortedItems, sortedNav, type NavCategory, type NavItem, type PortalRec } from "@/lib/axiom";
 import { pageHead } from "@/lib/head";
 import { useSchool } from "@/lib/school-store";
@@ -62,7 +63,7 @@ function Detail({ p }: { p: PortalRec }) {
   const category = d.nav.find((c) => c.id === cat);
   const side = <AxSideMenu groups={MENU} active={tab === "category" ? "navigation" : tab} onSelect={(id) => go(id as Tab)} />;
   const setNav = (nv: NavCategory[]) => setD({ ...d, nav: nv });
-  const memberRows = users.filter((u) => u.role === p.role);
+  const memberRows = users.filter((u) => hasRole(u, p.role));
   return (
     <AxiomShell title={`Portal: ${d.description}`} crumbs={[]} side={side} onUpdate={save}>
       <AxScreenTitle title={tab === "category" ? "General" : MENU.flatMap((g) => g.items).find((i) => i.id === tab)?.label ?? "General"} modified={modified} />
@@ -139,7 +140,7 @@ function Detail({ p }: { p: PortalRec }) {
       {(tab === "manual" || tab === "mismatch") && <p className="p-5 text-[14px] text-muted-foreground">{tab === "manual" ? "No one has been added to this portal by hand. Members come from their security role." : "No members differ from the membership strategy."}</p>}
       {tab === "admins" && (
         <table className="w-full border-collapse text-[14px]"><thead><tr><th className={axTh}>Name</th><th className={axTh}>Email</th><th className={axTh}>Role</th></tr></thead>
-          <tbody>{users.filter((u) => u.role === "admin").map((u) => <tr key={u.id}><td className={axTd}>{u.last}, {u.first}</td><td className={axTd}>{u.email}</td><td className={axTd}>Portal Admin</td></tr>)}</tbody></table>)}
+          <tbody>{users.filter((u) => hasRole(u, "admin")).map((u) => <tr key={u.id}><td className={axTd}>{u.last}, {u.first}</td><td className={axTd}>{u.email}</td><td className={axTd}>Portal Admin</td></tr>)}</tbody></table>)}
     </AxiomShell>
   );
 }

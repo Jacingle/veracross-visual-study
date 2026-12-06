@@ -14,8 +14,10 @@ import { Route as AssignmentsRouteImport } from './routes/assignments'
 import { Route as AttendanceRouteImport } from './routes/attendance'
 import { Route as CalendarRouteImport } from './routes/calendar'
 import { Route as ClassesRouteImport } from './routes/classes'
+import { Route as DailyAttendanceRouteImport } from './routes/daily-attendance'
 import { Route as DirectoriesRouteImport } from './routes/directories'
 import { Route as MessagesRouteImport } from './routes/messages'
+import { Route as ParentRouteImport } from './routes/parent'
 import { Route as ReportCardRouteImport } from './routes/report-card'
 import { Route as ResourcesRouteImport } from './routes/resources'
 import { Route as ScheduleRouteImport } from './routes/schedule'
@@ -23,13 +25,11 @@ import { Route as ScheduleReportRouteImport } from './routes/schedule-report'
 import { Route as StudentRouteImport } from './routes/student'
 import { Route as SubmitRouteImport } from './routes/submit'
 import { Route as UpdatesRouteImport } from './routes/updates'
-import { Route as ParentRouteImport } from './routes/parent'
-import { Route as DailyAttendanceRouteImport } from './routes/daily-attendance'
 import { Route as AdminIndexRouteImport } from './routes/admin.index'
 import { Route as AdminAssignmentTypesRouteImport } from './routes/admin.assignment-types'
 import { Route as AdminClassesRouteImport } from './routes/admin.classes'
-import { Route as AdminImportExportRouteImport } from './routes/admin.import-export'
 import { Route as AdminDepartmentsRouteImport } from './routes/admin.departments'
+import { Route as AdminImportExportRouteImport } from './routes/admin.import-export'
 import { Route as AdminMessagesRouteImport } from './routes/admin.messages'
 import { Route as AdminPurchasesRouteImport } from './routes/admin.purchases'
 import { Route as AdminQueriesRouteImport } from './routes/admin.queries'
@@ -83,6 +83,11 @@ const ClassesRoute = ClassesRouteImport.update({
   path: '/classes',
   getParentRoute: () => rootRouteImport,
 } as any)
+const DailyAttendanceRoute = DailyAttendanceRouteImport.update({
+  id: '/daily-attendance',
+  path: '/daily-attendance',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const DirectoriesRoute = DirectoriesRouteImport.update({
   id: '/directories',
   path: '/directories',
@@ -91,6 +96,11 @@ const DirectoriesRoute = DirectoriesRouteImport.update({
 const MessagesRoute = MessagesRouteImport.update({
   id: '/messages',
   path: '/messages',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ParentRoute = ParentRouteImport.update({
+  id: '/parent',
+  path: '/parent',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ReportCardRoute = ReportCardRouteImport.update({
@@ -128,16 +138,6 @@ const UpdatesRoute = UpdatesRouteImport.update({
   path: '/updates',
   getParentRoute: () => rootRouteImport,
 } as any)
-const ParentRoute = ParentRouteImport.update({
-  id: '/parent',
-  path: '/parent',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const DailyAttendanceRoute = DailyAttendanceRouteImport.update({
-  id: '/daily-attendance',
-  path: '/daily-attendance',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const AdminIndexRoute = AdminIndexRouteImport.update({
   id: '/admin/',
   path: '/admin/',
@@ -153,14 +153,14 @@ const AdminClassesRoute = AdminClassesRouteImport.update({
   path: '/admin/classes',
   getParentRoute: () => rootRouteImport,
 } as any)
-const AdminImportExportRoute = AdminImportExportRouteImport.update({
-  id: '/admin/import-export',
-  path: '/admin/import-export',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const AdminDepartmentsRoute = AdminDepartmentsRouteImport.update({
   id: '/admin/departments',
   path: '/admin/departments',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AdminImportExportRoute = AdminImportExportRouteImport.update({
+  id: '/admin/import-export',
+  path: '/admin/import-export',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AdminMessagesRoute = AdminMessagesRouteImport.update({
@@ -306,8 +306,10 @@ export interface FileRoutesByFullPath {
   '/attendance': typeof AttendanceRoute
   '/calendar': typeof CalendarRoute
   '/classes': typeof ClassesRoute
+  '/daily-attendance': typeof DailyAttendanceRoute
   '/directories': typeof DirectoriesRoute
   '/messages': typeof MessagesRoute
+  '/parent': typeof ParentRoute
   '/report-card': typeof ReportCardRoute
   '/resources': typeof ResourcesRoute
   '/schedule': typeof ScheduleRoute
@@ -315,12 +317,10 @@ export interface FileRoutesByFullPath {
   '/student': typeof StudentRoute
   '/submit': typeof SubmitRoute
   '/updates': typeof UpdatesRoute
-  '/parent': typeof ParentRoute
-  '/daily-attendance': typeof DailyAttendanceRoute
   '/admin/assignment-types': typeof AdminAssignmentTypesRoute
   '/admin/classes': typeof AdminClassesRoute
-  '/admin/import-export': typeof AdminImportExportRoute
   '/admin/departments': typeof AdminDepartmentsRoute
+  '/admin/import-export': typeof AdminImportExportRoute
   '/admin/messages': typeof AdminMessagesRoute
   '/admin/purchases': typeof AdminPurchasesRoute
   '/admin/queries': typeof AdminQueriesRoute
@@ -356,8 +356,10 @@ export interface FileRoutesByTo {
   '/attendance': typeof AttendanceRoute
   '/calendar': typeof CalendarRoute
   '/classes': typeof ClassesRoute
+  '/daily-attendance': typeof DailyAttendanceRoute
   '/directories': typeof DirectoriesRoute
   '/messages': typeof MessagesRoute
+  '/parent': typeof ParentRoute
   '/report-card': typeof ReportCardRoute
   '/resources': typeof ResourcesRoute
   '/schedule': typeof ScheduleRoute
@@ -365,12 +367,10 @@ export interface FileRoutesByTo {
   '/student': typeof StudentRoute
   '/submit': typeof SubmitRoute
   '/updates': typeof UpdatesRoute
-  '/parent': typeof ParentRoute
-  '/daily-attendance': typeof DailyAttendanceRoute
   '/admin/assignment-types': typeof AdminAssignmentTypesRoute
   '/admin/classes': typeof AdminClassesRoute
-  '/admin/import-export': typeof AdminImportExportRoute
   '/admin/departments': typeof AdminDepartmentsRoute
+  '/admin/import-export': typeof AdminImportExportRoute
   '/admin/messages': typeof AdminMessagesRoute
   '/admin/purchases': typeof AdminPurchasesRoute
   '/admin/queries': typeof AdminQueriesRoute
@@ -407,8 +407,10 @@ export interface FileRoutesById {
   '/attendance': typeof AttendanceRoute
   '/calendar': typeof CalendarRoute
   '/classes': typeof ClassesRoute
+  '/daily-attendance': typeof DailyAttendanceRoute
   '/directories': typeof DirectoriesRoute
   '/messages': typeof MessagesRoute
+  '/parent': typeof ParentRoute
   '/report-card': typeof ReportCardRoute
   '/resources': typeof ResourcesRoute
   '/schedule': typeof ScheduleRoute
@@ -416,12 +418,10 @@ export interface FileRoutesById {
   '/student': typeof StudentRoute
   '/submit': typeof SubmitRoute
   '/updates': typeof UpdatesRoute
-  '/parent': typeof ParentRoute
-  '/daily-attendance': typeof DailyAttendanceRoute
   '/admin/assignment-types': typeof AdminAssignmentTypesRoute
   '/admin/classes': typeof AdminClassesRoute
-  '/admin/import-export': typeof AdminImportExportRoute
   '/admin/departments': typeof AdminDepartmentsRoute
+  '/admin/import-export': typeof AdminImportExportRoute
   '/admin/messages': typeof AdminMessagesRoute
   '/admin/purchases': typeof AdminPurchasesRoute
   '/admin/queries': typeof AdminQueriesRoute
@@ -459,8 +459,10 @@ export interface FileRouteTypes {
     | '/attendance'
     | '/calendar'
     | '/classes'
+    | '/daily-attendance'
     | '/directories'
     | '/messages'
+    | '/parent'
     | '/report-card'
     | '/resources'
     | '/schedule'
@@ -468,12 +470,10 @@ export interface FileRouteTypes {
     | '/student'
     | '/submit'
     | '/updates'
-    | '/parent'
-    | '/daily-attendance'
     | '/admin/assignment-types'
     | '/admin/classes'
-    | '/admin/import-export'
     | '/admin/departments'
+    | '/admin/import-export'
     | '/admin/messages'
     | '/admin/purchases'
     | '/admin/queries'
@@ -509,8 +509,10 @@ export interface FileRouteTypes {
     | '/attendance'
     | '/calendar'
     | '/classes'
+    | '/daily-attendance'
     | '/directories'
     | '/messages'
+    | '/parent'
     | '/report-card'
     | '/resources'
     | '/schedule'
@@ -518,12 +520,10 @@ export interface FileRouteTypes {
     | '/student'
     | '/submit'
     | '/updates'
-    | '/parent'
-    | '/daily-attendance'
     | '/admin/assignment-types'
     | '/admin/classes'
-    | '/admin/import-export'
     | '/admin/departments'
+    | '/admin/import-export'
     | '/admin/messages'
     | '/admin/purchases'
     | '/admin/queries'
@@ -559,8 +559,10 @@ export interface FileRouteTypes {
     | '/attendance'
     | '/calendar'
     | '/classes'
+    | '/daily-attendance'
     | '/directories'
     | '/messages'
+    | '/parent'
     | '/report-card'
     | '/resources'
     | '/schedule'
@@ -568,12 +570,10 @@ export interface FileRouteTypes {
     | '/student'
     | '/submit'
     | '/updates'
-    | '/parent'
-    | '/daily-attendance'
     | '/admin/assignment-types'
     | '/admin/classes'
-    | '/admin/import-export'
     | '/admin/departments'
+    | '/admin/import-export'
     | '/admin/messages'
     | '/admin/purchases'
     | '/admin/queries'
@@ -610,8 +610,10 @@ export interface RootRouteChildren {
   AttendanceRoute: typeof AttendanceRoute
   CalendarRoute: typeof CalendarRoute
   ClassesRoute: typeof ClassesRoute
+  DailyAttendanceRoute: typeof DailyAttendanceRoute
   DirectoriesRoute: typeof DirectoriesRoute
   MessagesRoute: typeof MessagesRoute
+  ParentRoute: typeof ParentRoute
   ReportCardRoute: typeof ReportCardRoute
   ResourcesRoute: typeof ResourcesRoute
   ScheduleRoute: typeof ScheduleRoute
@@ -619,12 +621,10 @@ export interface RootRouteChildren {
   StudentRoute: typeof StudentRoute
   SubmitRoute: typeof SubmitRoute
   UpdatesRoute: typeof UpdatesRoute
-  ParentRoute: typeof ParentRoute
-  DailyAttendanceRoute: typeof DailyAttendanceRoute
   AdminAssignmentTypesRoute: typeof AdminAssignmentTypesRoute
   AdminClassesRoute: typeof AdminClassesRoute
-  AdminImportExportRoute: typeof AdminImportExportRoute
   AdminDepartmentsRoute: typeof AdminDepartmentsRoute
+  AdminImportExportRoute: typeof AdminImportExportRoute
   AdminMessagesRoute: typeof AdminMessagesRoute
   AdminPurchasesRoute: typeof AdminPurchasesRoute
   AdminQueriesRoute: typeof AdminQueriesRoute
@@ -692,6 +692,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ClassesRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/daily-attendance': {
+      id: '/daily-attendance'
+      path: '/daily-attendance'
+      fullPath: '/daily-attendance'
+      preLoaderRoute: typeof DailyAttendanceRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/directories': {
       id: '/directories'
       path: '/directories'
@@ -704,6 +711,13 @@ declare module '@tanstack/react-router' {
       path: '/messages'
       fullPath: '/messages'
       preLoaderRoute: typeof MessagesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/parent': {
+      id: '/parent'
+      path: '/parent'
+      fullPath: '/parent'
+      preLoaderRoute: typeof ParentRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/report-card': {
@@ -755,20 +769,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof UpdatesRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/parent': {
-      id: '/parent'
-      path: '/parent'
-      fullPath: '/parent'
-      preLoaderRoute: typeof ParentRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/daily-attendance': {
-      id: '/daily-attendance'
-      path: '/daily-attendance'
-      fullPath: '/daily-attendance'
-      preLoaderRoute: typeof DailyAttendanceRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/admin/': {
       id: '/admin/'
       path: '/admin'
@@ -790,18 +790,18 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminClassesRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/admin/import-export': {
-      id: '/admin/import-export'
-      path: '/admin/import-export'
-      fullPath: '/admin/import-export'
-      preLoaderRoute: typeof AdminImportExportRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/admin/departments': {
       id: '/admin/departments'
       path: '/admin/departments'
       fullPath: '/admin/departments'
       preLoaderRoute: typeof AdminDepartmentsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/admin/import-export': {
+      id: '/admin/import-export'
+      path: '/admin/import-export'
+      fullPath: '/admin/import-export'
+      preLoaderRoute: typeof AdminImportExportRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/admin/messages': {
@@ -1002,8 +1002,10 @@ const rootRouteChildren: RootRouteChildren = {
   AttendanceRoute: AttendanceRoute,
   CalendarRoute: CalendarRoute,
   ClassesRoute: ClassesRoute,
+  DailyAttendanceRoute: DailyAttendanceRoute,
   DirectoriesRoute: DirectoriesRoute,
   MessagesRoute: MessagesRoute,
+  ParentRoute: ParentRoute,
   ReportCardRoute: ReportCardRoute,
   ResourcesRoute: ResourcesRoute,
   ScheduleRoute: ScheduleRoute,
@@ -1011,12 +1013,10 @@ const rootRouteChildren: RootRouteChildren = {
   StudentRoute: StudentRoute,
   SubmitRoute: SubmitRoute,
   UpdatesRoute: UpdatesRoute,
-  ParentRoute: ParentRoute,
-  DailyAttendanceRoute: DailyAttendanceRoute,
   AdminAssignmentTypesRoute: AdminAssignmentTypesRoute,
   AdminClassesRoute: AdminClassesRoute,
-  AdminImportExportRoute: AdminImportExportRoute,
   AdminDepartmentsRoute: AdminDepartmentsRoute,
+  AdminImportExportRoute: AdminImportExportRoute,
   AdminMessagesRoute: AdminMessagesRoute,
   AdminPurchasesRoute: AdminPurchasesRoute,
   AdminQueriesRoute: AdminQueriesRoute,

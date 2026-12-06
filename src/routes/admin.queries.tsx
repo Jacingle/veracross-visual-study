@@ -9,6 +9,7 @@ import { useSchool } from '@/lib/school-store';
 import { downloadCsv, publishingError } from '@/lib/admin-tools';
 import { useAdminWorkspace } from '@/lib/admin-workspace';
 import { teacherNames } from '@/lib/student-presentation';
+import { hasRole, rolesOf, type Role } from '@/lib/auth-rules';
 import { pageHead } from '@/lib/head';
 
 export const Route = createFileRoute('/admin/queries')({
@@ -23,11 +24,11 @@ function Queries() {
   const workspace = useAdminWorkspace(user?.id);
   const [selected, setSelected] = useState<string[]>([]);
   const [ascending, setAscending] = useState(true);
-  const people = users.filter((u) => (!role || u.role === role) && (!status || u.active === (status === 'active')) && `${u.first} ${u.last} ${u.email}`.toLowerCase().includes(q.toLowerCase())).sort((a,b) => (a.last.localeCompare(b.last) || a.first.localeCompare(b.first)) * (ascending ? 1 : -1));
+  const people = users.filter((u) => (!role || hasRole(u, role as Role)) && (!status || u.active === (status === 'active')) && `${u.first} ${u.last} ${u.email}`.toLowerCase().includes(q.toLowerCase())).sort((a,b) => (a.last.localeCompare(b.last) || a.first.localeCompare(b.first)) * (ascending ? 1 : -1));
   const classes = sections.filter((c) => (!status || c.published === (status === 'published')) && `${c.code} ${c.name} ${c.room} ${c.block}`.toLowerCase().includes(q.toLowerCase())).sort((a,b) => a.name.localeCompare(b.name) * (ascending ? 1 : -1));
   const ids = (source === 'people' ? people : classes).map((r) => r.id);
   const chosen = selected.filter((id) => ids.includes(id));
-  const rows = source === 'people' ? [['Last Name', 'First Name', 'Email', 'Role', 'Grade', 'Status'], ...people.map((u) => [u.last, u.first, u.email, u.role, u.grade ?? '', u.active ? 'Active' : 'Inactive'])] : [['Class ID', 'Class', 'Teachers', 'Room', 'Block', 'Terms', 'Enrolled', 'Published'], ...classes.map((c) => [c.code, c.name, teacherNames(c.teacherIds, users.map((u) => ({ ...u, id: u.personId }))), c.room, c.block, c.terms.join(', '), c.studentIds.length, c.published])];
+  const rows = source === 'people' ? [['Last Name', 'First Name', 'Email', 'Role', 'Grade', 'Status'], ...people.map((u) => [u.last, u.first, u.email, rolesOf(u).join(", "), u.grade ?? '', u.active ? 'Active' : 'Inactive'])] : [['Class ID', 'Class', 'Teachers', 'Room', 'Block', 'Terms', 'Enrolled', 'Published'], ...classes.map((c) => [c.code, c.name, teacherNames(c.teacherIds, users.map((u) => ({ ...u, id: u.personId }))), c.room, c.block, c.terms.join(', '), c.studentIds.length, c.published])];
   const batch = (published: boolean) => {
     const targets = classes.filter((c) => chosen.includes(c.id));
     if (published) { const invalid = targets.find((c) => publishingError(c, users)); if (invalid) { toast.error(`${invalid.code}: ${publishingError(invalid, users)}`); return; } }

@@ -1,6 +1,6 @@
 // Server-only: the one Cloud school record, signed portal sessions and role-scoped saves.
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
-import { findLogin, loginBlocked, userExists, type User } from "./auth-rules";
+import { findLogin, loginBlocked, rolesOf, userExists, type Role, type User } from "./auth-rules";
 import { SEED_USERS } from "./sis-data";
 import { allowedChange, applyChanges, mergeLocal, scopeSchool, type Actor, type Change } from "./cloud-rules";
 import { keepPasswords } from "./cloud-sync";
@@ -40,12 +40,14 @@ async function writeRow(revision: number, state: State) {
   if (error) throw new Error("Changes could not be saved.");
   return data?.length ? revision + 1 : null;
 }
-function actorFor(state: State, userId: string | null): Actor & { user: User } {
+function actorFor(state: State, userId: string | null, activeRole?: Role | null): Actor & { user: User } {
   const user = state.users.find((u) => u.id === userId);
   if (!user || !user.active || user.loginDisabled) throw new Error("Please sign in again.");
-  return { user, userId: user.id, schoolUserId: user.id, personId: user.personId, role: user.role };
+  // The portal asked for must be one this account actually holds; otherwise the account's own portal applies.
+  const role = activeRole && rolesOf(user).includes(activeRole) ? activeRole : user.role;
+  return { user: { ...user, role }, userId: user.id, schoolUserId: user.id, personId: user.personId, role };
 }
-const view = (row: Row, actor: Actor) => ({ revision: row.revision, state: scopeSchool(row.state, actor), userId: actor.schoolUserId });
+const view = (row: Row, actor: Actor) => ({ revision: row.revision, state: scopeSchool(row.state, actor), userId: actor.schoolUserId, role: actor.role });
 
 export async function signIn(username: string, password: string) {
   const row = await loadRow();
@@ -53,7 +55,7 @@ export async function signIn(username: string, password: string) {
   if (!u) return { token: null, exists: userExists(row.state.users, username), blocked: loginBlocked(row.state.users, username) };
   return { token: await makeToken(u.id), exists: true, blocked: false };
 }
-export async function load(token: string) { const row = await loadRow(); return view(row, actorFor(row.state, await readToken(token))); }
+export async function load(token: string, role?: Role | null) { const row = await loadRow(); return view(row, actorFor(row.state, await readToken(token), role)); }
 export async function publicSettings() {
   const { state } = await loadRow();
   return { login: state.settings?.login ?? null, school: state.school ?? null };
@@ -67,9 +69,9 @@ async function loadPhotos() {
   return { photos, fullPhotos };
 }
 /** The photos this person may see (the same people the rest of their records show). */
-export async function photos(token: string) {
+export async function photos(token: string, role?: Role | null) {
   const [row, ph, uid] = await Promise.all([loadRow(), loadPhotos(), readToken(token)]);
-  const scoped = scopeSchool({ ...row.state, ...ph }, actorFor(row.state, uid));
+  const scoped = scopeSchool({ ...row.state, ...ph }, actorFor(row.state, uid, role));
   return { photos: scoped.photos, fullPhotos: scoped.fullPhotos };
 }
 async function writePhotos(list: Change[]) {
@@ -82,14 +84,14 @@ async function writePhotos(list: Change[]) {
     if (error) throw new Error("Photo could not be saved.");
   }
 }
-export async function save(token: string, changes: Change[]) {
+export async function save(token: string, changes: Change[], role?: Role | null) {
   const uid = await readToken(token);
   const photoChanges = changes.filter((c) => PHOTO_FIELDS.has(c.field) && c.kind === "map");
   changes = changes.filter((c) => !PHOTO_FIELDS.has(c.field));
   let photoRejected = 0;
   if (photoChanges.length) {
     const row = await loadRow();
-    const actor = actorFor(row.state, uid);
+    const actor = actorFor(row.state, uid, role);
     const scrubbed = scopeSchool(row.state, { ...actor, role: "admin" });
     const okPhotos = photoChanges.filter((c) => allowedChange(scrubbed, actor, c));
     await writePhotos(okPhotos);
@@ -101,7 +103,7 @@ export async function save(token: string, changes: Change[]) {
     if (attempt) await new Promise((r) => setTimeout(r, 80 * attempt + Math.random() * 120));
     try {
       const row = await loadRow();
-      const actor = actorFor(row.state, uid);
+      const actor = actorFor(row.state, uid, role);
       const scrubbed = scopeSchool(row.state, { ...actor, role: "admin" });
       const ok = changes.filter((c) => allowedChange(scrubbed, actor, c));
       const next = keepPasswords(row.state.users, applyChanges(scrubbed, ok, actor));
@@ -115,11 +117,11 @@ export async function save(token: string, changes: Change[]) {
   }
   throw last instanceof Error ? last : new Error("Too many people are saving at once. Please try again.");
 }
-export async function importLocal(token: string, local: Partial<State>) {
+export async function importLocal(token: string, local: Partial<State>, role?: Role | null) {
   const uid = await readToken(token);
   for (let attempt = 0; attempt < 4; attempt++) {
     const row = await loadRow();
-    const actor = actorFor(row.state, uid);
+    const actor = actorFor(row.state, uid, role);
     if (actor.role !== "admin") throw new Error("Only an administrator can import records.");
     const next = mergeLocal(row.state, local);
     const have = await loadPhotos();

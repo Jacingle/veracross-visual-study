@@ -157,7 +157,7 @@ function Dir() {
           {groups.map((g, i) => (
             <div key={g.letter} className={`grid grid-cols-[156px_minmax(0,1fr)] ${i ? "mt-6 border-t border-[#eee] pt-[26px]" : ""}`}>
               <div className="text-[46px] font-semibold leading-[52px] text-[#666]">{g.letter}</div>
-              <div className="space-y-[21px]">{g.rows.map((x) => type === "faculty" ? <FacultyEntry key={(x as (typeof faculty)[number]).id} t={x as (typeof faculty)[number]} jobTitle={users.find((u) => u.personId === (x as (typeof faculty)[number]).id)?.jobTitle} />
+              <div className="space-y-[21px]">{g.rows.map((x) => type === "faculty" ? <FacultyEntry key={(x as (typeof faculty)[number]).id} t={x as (typeof faculty)[number]} jobTitle={users.find((u) => u.personId === (x as (typeof faculty)[number]).id)?.jobTitle ?? ""} />
                 : type === "households" ? <HouseholdEntry key={(x as (typeof households)[number]).s.id} s={(x as (typeof households)[number]).s} kids={(x as (typeof households)[number]).kids} />
                 : <StudentEntry key={(x as Student).id} s={x as Student} />)}</div>
             </div>))}

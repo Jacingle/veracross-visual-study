@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } fro
 import { SchoolContext, useSchool } from "./school-context";
 export { useSchool } from "./school-context";
 import { format, parseISO } from "date-fns";
-import { canImpersonate, findLogin, loginBlocked, userExists, type User } from "./auth-rules";
+import { canImpersonate, findLogin, hasRole, isRoleName, loginBlocked, portalsFor, rolesOf, userExists, type Role, type User } from "./auth-rules";
 import { ALL_ASSIGNMENTS, ALL_SECTIONS, applySchool, EXTRA, MESSAGES, SEED_USERS, studentById, teacherRoster, today, type Assignment, type Category, type Course, type SchoolInfo, type Student } from "./sis-data";
 import { classStatus, makeYear, yearStartFor, type ClassStatus } from "./terms";
 import { scoreOf } from "./gradebook";
@@ -108,6 +108,8 @@ export type State = {
   courses: CourseDef[]; sections: Section[]; photos: Record<string, string>; fullPhotos: Record<string, string>;
   sampleCleared?: boolean;
   impersonatorId?: string | null;
+  /** The portal the signed-in person is using right now, when their account holds more than one role. */
+  activeRole?: Role | null;
   schedulingSets: SchedulingSet[];
   portals: PortalRec[]; docLayout: DocLayout;
   assignmentTypes: AssignmentType[];
@@ -123,12 +125,14 @@ export type State = {
   workspaces?: Workspace[];
 };
 const INITIAL: State = {
-  users: SEED_USERS.map((u) => ({ ...u })), sessionId: null, settings: DEFAULT_SETTINGS, custom: [],
+  users: SEED_USERS.map((u) => ({ ...u })), sessionId: null, activeRole: null, settings: DEFAULT_SETTINGS, custom: [],
   scores: {}, aStatus: {}, pub: {}, attendance: {}, attNotes: {}, attDone: [], comments: {}, termGrades: {}, submissions: {},
   weights: {}, sent: [], purchases: [], courseFlags: {}, courses: SEED_COURSES, sections: SEED_SECTIONS, photos: {}, fullPhotos: {}, schedulingSets: [], portals: defaultPortals(), docLayout: DEFAULT_DOC_LAYOUT, assignmentTypes: SEED_TYPES,
 };
 const TOKEN = "cra-cloud-session";
-const stripSession = (x: State) => { const { sessionId: _a, impersonatorId: _b, ...rest } = x; return rest; };
+/** The portal a multi-role account is using, kept with the sign-in so a reload opens the same one. */
+const ROLE_KEY = "cra-cloud-role";
+const stripSession = (x: State) => { const { sessionId: _a, impersonatorId: _b, activeRole: _c, ...rest } = x; return rest; };
 /** Fill in defaults and upgrade records saved by older versions. */
 function normalize(v: Partial<State>): State {
   if (v.courses) v.courses = v.courses.map((c) => ({ ...c, type: normalizeCourseType(c.type) }));
@@ -140,8 +144,8 @@ function normalize(v: Partial<State>): State {
     v.themeV = THEME_V;
   }
   const st = { ...DEFAULT_SETTINGS, ...v.settings };
-  const { sessionId: _a, impersonatorId: _b, ...rest } = v;
-  return { ...INITIAL, ...rest, sessionId: null, users: v.users ?? [], settings: { student: { ...DEFAULT_SETTINGS.student, ...st.student }, teacher: { ...DEFAULT_SETTINGS.teacher, ...st.teacher }, parent: { ...DEFAULT_SETTINGS.parent, ...st.parent }, login: { ...DEFAULT_SETTINGS.login, ...st.login } } } as State;
+  const { sessionId: _a, impersonatorId: _b, activeRole: _c, ...rest } = v;
+  return { ...INITIAL, ...rest, sessionId: null, activeRole: null, users: v.users ?? [], settings: { student: { ...DEFAULT_SETTINGS.student, ...st.student }, teacher: { ...DEFAULT_SETTINGS.teacher, ...st.teacher }, parent: { ...DEFAULT_SETTINGS.parent, ...st.parent }, login: { ...DEFAULT_SETTINGS.login, ...st.login } } } as State;
 }
 
 export type SchoolContextValue = State & {
@@ -156,6 +160,12 @@ export type SchoolContextValue = State & {
   logout: () => void;
   impersonate: (id: string) => boolean;
   stopImpersonating: () => void;
+  /** Every portal this account can open. An account may hold several roles (faculty and parent, ...). */
+  roles: Role[];
+  /** The portal being used right now. */
+  activeRole: Role | null;
+  /** Switch to another portal this account holds. False when the account does not hold it. */
+  setActiveRole: (r: Role) => boolean;
 };
 
 export function SchoolStoreProvider({ children }: { children: ReactNode }) {
@@ -166,6 +176,13 @@ export function SchoolStoreProvider({ children }: { children: ReactNode }) {
   const readyRef = useRef(false);
   const tokenRef = useRef<string | null>(null);
   const baseRef = useRef<State | null>(null);
+  // The portal in use, also kept in a ref so every load, save and photo fetch asks for the same one.
+  const roleRef = useRef<Role | null>(null);
+  const withRole = useCallback((r: string | null | undefined) => {
+    roleRef.current = isRoleName(r) ? r : null;
+    if (roleRef.current) localStorage.setItem(ROLE_KEY, roleRef.current);
+    else localStorage.removeItem(ROLE_KEY);
+  }, []);
   const busy = useRef(false);
   const saveSeq = useRef(0);
   const cloudLoadFn = useServerFn(cloudLoad), cloudSaveFn = useServerFn(cloudSave), signInFn = useServerFn(cloudSignIn), publicFn = useServerFn(cloudPublic), importFn = useServerFn(cloudImport);
@@ -186,22 +203,24 @@ export function SchoolStoreProvider({ children }: { children: ReactNode }) {
   const loadPhotos = useCallback(async () => {
     const token = tokenRef.current;
     if (!token) return;
-    try { const p = await photosFn({ data: { token } }); setPhotos(p); writePhotoCache(JSON.stringify(p)); } catch { /* keep the photos already shown */ }
+    try { const p = await photosFn({ data: { token, role: roleRef.current } }); setPhotos(p); writePhotoCache(JSON.stringify(p)); } catch { /* keep the photos already shown */ }
   }, [photosFn, setPhotos]);
   const adopt = useCallback((raw: string, keepSession: boolean, fromCache = false) => {
-    const r = JSON.parse(raw) as { state: Partial<State>; userId: string };
+    const r = JSON.parse(raw) as { state: Partial<State>; userId: string; role?: Role | null };
     const v = normalize({ ...r.state, ...photosRef.current });
     baseRef.current = v as State;
-    setS((prev) => ({ ...v as State, sessionId: keepSession && prev.sessionId ? prev.sessionId : r.userId, impersonatorId: keepSession ? prev.impersonatorId ?? null : null }));
+    // Cloud answers with the portal it actually opened, so this browser and the server always agree.
+    if (r.role !== undefined) withRole(r.role);
+    setS((prev) => ({ ...v as State, sessionId: keepSession && prev.sessionId ? prev.sessionId : r.userId, impersonatorId: keepSession ? prev.impersonatorId ?? null : null, activeRole: r.role ?? prev.activeRole ?? null }));
     lastRaw.current = JSON.stringify(v);
     if (!fromCache) { freshRef.current = true; writeCloudCache(raw); }
-  }, []);
+  }, [withRole]);
   const refresh = useCallback(async (keepSession: boolean, attempt = 0): Promise<void> => {
     const token = tokenRef.current;
     if (!token) return;
     const seq = saveSeq.current;
     try {
-      const raw = await cloudLoadFn({ data: { token } });
+      const raw = await cloudLoadFn({ data: { token, role: roleRef.current } });
       // Never put an older copy over what is on screen: skip it if a save went through while this loaded, one is still
       // in flight, or there are edits (a photo just added, say) that are not saved yet. They save next, and the newest copy follows.
       const pending = baseRef.current ? changesBetween(baseRef.current, sRef.current) : [];
@@ -221,6 +240,7 @@ export function SchoolStoreProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     void (async () => {
       tokenRef.current = localStorage.getItem(TOKEN);
+      withRole(localStorage.getItem(ROLE_KEY));
       if (tokenRef.current) {
         // Show the last records instantly, then swap in fresh ones from Cloud without a blank page.
         const [cached, cachedPhotos] = await Promise.all([readCloudCache(), readPhotoCache()]);
@@ -253,7 +273,7 @@ export function SchoolStoreProvider({ children }: { children: ReactNode }) {
       busy.current = true;
       let retry = false;
       try {
-        const raw = await cloudSaveFn({ data: { token: tokenRef.current, changes: JSON.stringify(batch) } });
+        const raw = await cloudSaveFn({ data: { token: tokenRef.current, changes: JSON.stringify(batch), role: roleRef.current } });
         const r = JSON.parse(raw) as { state: Partial<State>; rejected: number };
         // Nothing turned down: the saved copy is the old one plus exactly what was sent, so other people's edits are never mistaken for this person's.
         baseRef.current = !r.rejected && baseRef.current ? advanceBase(baseRef.current, batch) : normalize({ ...r.state, photos: baseRef.current?.photos ?? {}, fullPhotos: baseRef.current?.fullPhotos ?? {} }) as State;
@@ -286,7 +306,7 @@ export function SchoolStoreProvider({ children }: { children: ReactNode }) {
       const have = [ids(s.users), ids(s.courses), ids(s.sections)];
       const extra = [local.users, local.courses, local.sections].reduce((n, l, i) => n + (l ?? []).filter((x) => !have[i]!.has(x.id)).length, 0);
       if (!extra) return;
-      toast(`${extra} records were saved only in this browser.`, { duration: 60000, action: { label: "Copy to Cloud", onClick: () => void importFn({ data: { token: tokenRef.current ?? "", local: raw } }).then((r) => { adopt(r, true); toast.success("Browser records copied to Cloud."); }).catch(() => toast.error("Records could not be copied.")) } });
+      toast(`${extra} records were saved only in this browser.`, { duration: 60000, action: { label: "Copy to Cloud", onClick: () => void importFn({ data: { token: tokenRef.current ?? "", local: raw, role: roleRef.current } }).then((r) => { adopt(r, true); toast.success("Browser records copied to Cloud."); }).catch(() => toast.error("Records could not be copied.")) } });
     }).catch(() => undefined);
   }, [ready, s.sessionId]);
   // Leaving with a change that has not reached Cloud (a reload, closing the tab) asks first, so nothing is lost silently.
@@ -303,32 +323,49 @@ export function SchoolStoreProvider({ children }: { children: ReactNode }) {
   // Admin-created people become lookup-able by every page (directories, rosters, teacher cards).
   useMemo(() => {
     const aideSet = new Set(s.sections.flatMap((c) => c.aideIds ?? []));
-    EXTRA.teachers = s.users.filter((u) => (u.role === "teacher" || aideSet.has(u.personId)) && u.personId).map((u) => ({ id: u.personId, prefix: u.prefix ?? "", first: u.preferred || u.first, last: u.last, email: u.email, dept: "", title: "Faculty" }));
-    EXTRA.students = s.users.filter((u) => u.role === "student" && u.personId).map((u) => ({ id: u.personId, first: u.preferred || u.first, last: u.last, email: u.email, grade: u.grade ?? 9, address: [u.address, u.city, u.state, u.postal].filter(Boolean).join(", "), homePhone: u.phone ?? "", parents: [] }));
+    EXTRA.teachers = s.users.filter((u) => (hasRole(u, "teacher") || aideSet.has(u.personId)) && u.personId).map((u) => ({ id: u.personId, prefix: u.prefix ?? "", first: u.preferred || u.first, last: u.last, email: u.email, dept: "", title: "Faculty" }));
+    EXTRA.students = s.users.filter((u) => hasRole(u, "student") && u.personId).map((u) => ({ id: u.personId, first: u.preferred || u.first, last: u.last, email: u.email, grade: u.grade ?? 9, address: [u.address, u.city, u.state, u.postal].filter(Boolean).join(", "), homePhone: u.phone ?? "", parents: [] }));
   }, [s.users, s.sections]);
+  // The signed-in person, shown with the portal they are using. An account can hold several roles, so the portal
+  // in use decides which records they see; switching it asks Cloud for that portal's records.
+  const signedIn = s.users.find((u) => u.id === s.sessionId && u.active) ?? null;
+  const activeRole: Role | null = signedIn && s.activeRole && rolesOf(signedIn).includes(s.activeRole) ? s.activeRole : signedIn?.role ?? null;
+  const user = signedIn ? { ...signedIn, role: activeRole ?? signedIn.role } : null;
   const value = useMemo<SchoolContextValue>(() => ({
     ...s, ready, connecting, update,
     retryConnection: () => { void refresh(false).then(() => setConnecting(!baseRef.current && !!tokenRef.current)); },
-    user: s.users.find((u) => u.id === s.sessionId && u.active) ?? null,
+    user,
+    roles: portalsFor(signedIn),
+    activeRole,
+    setActiveRole: (r) => {
+      if (!signedIn || !rolesOf(signedIn).includes(r)) return false;
+      withRole(r);
+      // Let the new portal's records in even if something here has not been saved yet: those edits are replayed on top.
+      freshRef.current = false;
+      setS((x) => ({ ...x, activeRole: r }));
+      void refresh(true);
+      return true;
+    },
     login: async (username, password) => {
       const r = await signInFn({ data: { username, password } });
       if (!r.token) return { user: null, exists: r.exists, blocked: r.blocked };
-      tokenRef.current = r.token; localStorage.setItem(TOKEN, r.token);
-      const raw = await cloudLoadFn({ data: { token: r.token } });
+      tokenRef.current = r.token; localStorage.setItem(TOKEN, r.token); withRole(null);
+      const raw = await cloudLoadFn({ data: { token: r.token, role: null } });
       adopt(raw, false);
       void loadPhotos();
       const v = JSON.parse(raw) as { state: State; userId: string };
       return { user: v.state.users.find((u) => u.id === v.userId) ?? null, exists: true, blocked: false };
     },
-    logout: () => { writeCloudCache(null); writePhotoCache(null); photosRef.current = { photos: {}, fullPhotos: {} }; freshRef.current = false; tokenRef.current = null; baseRef.current = null; localStorage.removeItem(TOKEN); setS((x) => ({ ...INITIAL, settings: { ...INITIAL.settings, login: x.settings.login }, ...(x.school ? { school: x.school } : {}), sessionId: null, impersonatorId: null })); },
+    logout: () => { writeCloudCache(null); writePhotoCache(null); photosRef.current = { photos: {}, fullPhotos: {} }; freshRef.current = false; tokenRef.current = null; baseRef.current = null; withRole(null); localStorage.removeItem(TOKEN); setS((x) => ({ ...INITIAL, settings: { ...INITIAL.settings, login: x.settings.login }, ...(x.school ? { school: x.school } : {}), sessionId: null, impersonatorId: null, activeRole: null })); },
     impersonate: (id) => {
       const actor = s.users.find((u) => u.id === s.sessionId) ?? null;
       const target = s.users.find((u) => u.id === id);
       if (!target || !canImpersonate(actor, target)) return false;
-      setS((x) => ({ ...x, impersonatorId: actor?.id ?? null, sessionId: id })); return true;
+      withRole(null);
+      setS((x) => ({ ...x, impersonatorId: actor?.id ?? null, sessionId: id, activeRole: null })); return true;
     },
-    stopImpersonating: () => setS((x) => ({ ...x, sessionId: x.impersonatorId ?? x.sessionId, impersonatorId: null })),
-  }), [s, ready, connecting, update, adopt, signInFn, cloudLoadFn, refresh, loadPhotos]);
+    stopImpersonating: () => { withRole(null); setS((x) => ({ ...x, sessionId: x.impersonatorId ?? x.sessionId, impersonatorId: null, activeRole: null })); },
+  }), [s, ready, connecting, update, adopt, signInFn, cloudLoadFn, refresh, loadPhotos, user, signedIn, activeRole, withRole]);
   return <SchoolContext.Provider value={value}>{children}</SchoolContext.Provider>;
 }
 

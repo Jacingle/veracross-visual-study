@@ -13,9 +13,9 @@ export function removeFromCatalog(s: State, courseIds: string[], sectionIds: str
   const gone = new Set<string>([...sections, ...courseIds.map((id) => `course:${id}`)]);
   for (const a of s.custom ?? []) if (gone.has(a.courseId)) gone.add(a.id);
   const out = { ...s, courses: s.courses.filter((c) => !courses.has(c.id)), sections: s.sections.filter((c) => !sections.has(c.id)), custom: (s.custom ?? []).filter((a) => !gone.has(a.courseId)) } as State & Record<string, unknown>;
-  for (const f of KEYED) out[f] = Object.fromEntries(Object.entries((s as unknown as Record<string, Record<string, unknown>>)[f] ?? {}).filter(([k]) => !k.split("|").some((p) => gone.has(p))));
+  for (const f of KEYED) (out as Record<string, unknown>)[f] = Object.fromEntries(Object.entries((s as unknown as Record<string, Record<string, unknown>>)[f] ?? {}).filter(([k]) => !k.split("|").some((p) => gone.has(p))));
   return out;
 }
 
 /** Remove all courses and classes. People and rooms stay. */
-export const clearCatalog = (s: State): State => removeFromCatalog(s, s.courses.map((c) => c.id));
+export const clearCatalog = (s: State): State => removeFromCatalog(s, s.courses.map((c) => c.id), s.sections.map((c) => c.id));

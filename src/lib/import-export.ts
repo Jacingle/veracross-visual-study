@@ -1,7 +1,7 @@
 // CSV import / export for users, courses and classes.
 // Flow (like the data-import tools in school systems): upload -> match columns -> REVIEW -> import.
 // Everything here is pure: the review plan is built first and nothing changes until the plan is applied.
-import { validateUser, type Role, type User } from "./auth-rules";
+import { hasRole, rolesOf, validateUser, type Role, type User } from "./auth-rules";
 import { csvText, publishingError } from "./admin-tools";
 import { yearStartFor } from "./terms";
 import type { CourseDef, Section } from "./school-store";
@@ -123,8 +123,13 @@ function finish<P>(rows: PlanRow<P>[]): Plan<P> {
 }
 const bad = <P,>(line: number, label: string, errors: string[], warnings: string[] = []): PlanRow<P> => ({ line, label, action: "error", changes: [], warnings, errors });
 
-const ROLE: Record<string, Role> = { student: "student", students: "student", faculty: "teacher", teacher: "teacher", teachers: "teacher", admin: "admin", administrator: "admin", administrators: "admin" };
-const ROLE_LABEL: Record<Role, string> = { student: "Student", teacher: "Faculty", admin: "Administrator" };
+const ROLE: Record<string, Role> = { student: "student", students: "student", faculty: "teacher", teacher: "teacher", teachers: "teacher", admin: "admin", administrator: "admin", administrators: "admin", parent: "parent", parents: "parent", guardian: "parent", guardians: "parent" };
+const ROLE_LABEL: Record<Role, string> = { student: "Student", teacher: "Faculty", admin: "Administrator", parent: "Parent" };
+/** The Role column can name several portals at once, as "Faculty, Parent". */
+function rolesIn(text: string): Role[] | null {
+  const out = text.split(/[,/;]+/).map((s) => ROLE[n(s)]).filter((r): r is Role => !!r);
+  return out.length && text.split(/[,/;]+/).filter((s) => n(s)).length === out.length ? [...new Set(out)] : null;
+}
 
 // Users ---------------------------------------------------------------------
 export type UserPayload = { user: User };
@@ -142,26 +147,26 @@ export function planUsers(table: string[][], mapping: Mapping, existing: User[],
     const errors: string[] = []; const warnings: string[] = []; const changes: string[] = [];
     const next: User = old ? { ...old } : { id: `u-${newId()}`, email, password: email, role: "student", first: "", last: "", personId: `p-${newId()}`, active: true };
     if (given(v, "role")) {
-      const role = ROLE[n(v["role"]!)];
-      if (!role) errors.push(`Role "${v["role"]}" isn't Student, Faculty or Administrator.`);
-      else if (old && old.role !== role) errors.push("Role can't be changed by import. Edit the person in Users & Security.");
-      else next.role = role;
+      const roles = rolesIn(v["role"]!);
+      if (!roles) errors.push(`Role "${v["role"]}" isn't Student, Faculty, Administrator or Parent.`);
+      else if (old && (rolesOf(old).join(",") !== roles.join(","))) errors.push("Role can't be changed by import. Edit the person in Users & Security.");
+      else { next.role = roles[0]!; next.roles = roles; }
     } else if (!old) errors.push("Role is required for new users.");
-    for (const k of USER_TEXT) if (given(v, k) && !(k === "jobTitle" && next.role === "student")) next[k] = v[k]!;
-    if (given(v, "jobTitle") && next.role === "student") warnings.push("Job Title is only used for faculty and administrators; ignored.");
+    for (const k of USER_TEXT) if (given(v, k) && !(k === "jobTitle" && !hasRole(next, "teacher") && !hasRole(next, "admin"))) next[k] = v[k]!;
+    if (given(v, "jobTitle") && !hasRole(next, "teacher") && !hasRole(next, "admin")) warnings.push("Job Title is only used for faculty and administrators; ignored.");
     if (given(v, "password")) next.password = v["password"]!;
     if (given(v, "active")) { const b = bool(v["active"]!); if (b === undefined) errors.push(`Active "${v["active"]}" should be Yes or No.`); else next.active = b; }
     if (given(v, "grade")) {
       const g = /^k$/i.test(v["grade"]!) ? 0 : Number(v["grade"]);
       if (!Number.isInteger(g) || g < 0 || g > 12) errors.push(`Grade "${v["grade"]}" should be a whole number from 0 to 12.`);
-      else if (next.role !== "student") warnings.push("Grade is only used for students; ignored.");
+      else if (!hasRole(next, "student")) warnings.push("Grade is only used for students; ignored.");
       else next.grade = g;
     }
     if (!errors.length) {
       const err = validateUser(working, { ...next }, old?.id);
       if (err) errors.push(err);
       const others = working.filter((u) => u.id !== old?.id);
-      if (old && old.role === "admin" && old.active && !others.some((u) => u.role === "admin" && u.active) && !next.active) errors.push("That would leave no active administrator.");
+      if (old && hasRole(old, "admin") && old.active && !others.some((u) => hasRole(u, "admin") && u.active) && !next.active) errors.push("That would leave no active administrator.");
     }
     if (errors.length) return bad(line, email, errors, warnings);
     if (old) {
@@ -169,7 +174,7 @@ export function planUsers(table: string[][], mapping: Mapping, existing: User[],
       const label = (k: keyof User, name: string) => { if (String(old[k] ?? "") !== String(next[k] ?? "")) changes.push(k === "password" ? "Password changed" : `${name}: ${fmt(k, old[k])} → ${fmt(k, next[k])}`); };
       for (const f of FIELDS.users) if (f.key !== "email" && f.key !== "role") label(f.key as keyof User, f.label);
       if (!changes.length) return { line, label: email, action: "unchanged", changes, warnings, errors };
-    } else changes.push(`${ROLE_LABEL[next.role]}: ${next.first} ${next.last}`);
+    } else changes.push(`${rolesOf(next).map((r) => ROLE_LABEL[r]).join(", ")}: ${next.first} ${next.last}`);
     working = old ? working.map((u) => (u.id === old.id ? next : u)) : [...working, next];
     return { line, label: email, action: old ? "update" : "add", changes, warnings, errors, payload: { user: next } };
   });
@@ -245,9 +250,9 @@ export function parseTerms(text: string, year: number): { terms: string[] } | { 
 export function planClasses(table: string[][], mapping: Mapping, ctx: { sections: Section[]; courses: CourseDef[]; users: User[]; today?: Date }): Plan<ClassPayload> {
   const year = yearStartFor(ctx.today ?? new Date());
   let working = [...ctx.sections];
-  const byEmail = (role: Role) => new Map(ctx.users.filter((u) => u.role === role && u.active).map((u) => [norm(u.email), u]));
+  const byEmail = (role: Role) => new Map(ctx.users.filter((u) => hasRole(u, role) && u.active).map((u) => [norm(u.email), u]));
   const faculty = byEmail("teacher"); const students = byEmail("student");
-  const emailOf = (personId: string, role: Role) => ctx.users.find((u) => u.role === role && u.personId === personId)?.email ?? personId;
+  const emailOf = (personId: string, role: Role) => ctx.users.find((u) => hasRole(u, role) && u.personId === personId)?.email ?? personId;
   const seen = new Map<string, number>();
   const rows = records(table, mapping).map(({ line, v }): PlanRow<ClassPayload> => {
     const idIn = (v["id"] ?? "").trim(); const noIn = (v["courseNo"] ?? "").trim(); const secIn = (v["section"] ?? "").trim();
@@ -315,13 +320,13 @@ export function applyClasses(sections: Section[], courseFlags: Record<string, Re
 // ---------- export ----------
 const head = (kind: Kind, skip: string[] = []) => FIELDS[kind].filter((f) => !skip.includes(f.key)).map((f) => f.label);
 export function usersRows(users: User[]): string[][] {
-  return [head("users", ["password"]), ...users.map((u) => [u.email, ROLE_LABEL[u.role], u.first, u.last, u.middle ?? "", u.preferred ?? "", u.prefix ?? "", u.suffix ?? "", u.grade === undefined ? "" : String(u.grade), yn(u.active), u.phone ?? "", u.address ?? "", u.city ?? "", u.state ?? "", u.postal ?? "", u.jobTitle ?? ""])];
+  return [head("users", ["password"]), ...users.map((u) => [u.email, rolesOf(u).map((r) => ROLE_LABEL[r]).join(", "), u.first, u.last, u.middle ?? "", u.preferred ?? "", u.prefix ?? "", u.suffix ?? "", u.grade === undefined ? "" : String(u.grade), yn(u.active), u.phone ?? "", u.address ?? "", u.city ?? "", u.state ?? "", u.postal ?? "", u.jobTitle ?? ""])];
 }
 export function coursesRows(courses: CourseDef[]): string[][] {
   return [head("courses"), ...courses.map((c) => [c.id, c.name, c.type.charAt(0) + c.type.slice(1).toLowerCase(), c.dept, String(c.credits), c.description])];
 }
 export function classesRows(sections: Section[], users: User[]): string[][] {
-  const email = (p: string, role: Role) => users.find((u) => u.role === role && u.personId === p)?.email ?? "";
+  const email = (p: string, role: Role) => users.find((u) => hasRole(u, role) && u.personId === p)?.email ?? "";
   return [head("classes"), ...sections.map((s) => [s.id, s.courseNo, s.section, s.name, s.terms.join("; "), s.teacherIds.map((p) => email(p, "teacher")).filter(Boolean).join("; "), s.studentIds.map((p) => email(p, "student")).filter(Boolean).join("; "), s.block, s.room, s.time, yn(s.published)])];
 }
 const SAMPLE: Record<Kind, string[]> = {

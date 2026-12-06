@@ -5,7 +5,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
-import type { Role } from "@/lib/auth-rules";
+import { hasRole, type Role } from "@/lib/auth-rules";
 import { buildAccounts, parseBatch } from "@/lib/batch-accounts";
 import { useSchool } from "@/lib/school-store";
 import { SCHOOL } from "@/lib/sis-data";
@@ -80,11 +80,11 @@ export function ActionsMenu() {
   const [open, setOpen] = useState(false);
   const [batch, setBatch] = useState<Role | null>(null);
   const [text, setText] = useState("");
-  const students = users.filter((u) => u.role === "student");
-  const faculty = users.filter((u) => u.role === "teacher");
-  const unsent = (r: Role) => users.filter((u) => u.role === r && u.active && !u.welcomeSent);
+  const students = users.filter((u) => hasRole(u, "student"));
+  const faculty = users.filter((u) => hasRole(u, "teacher"));
+  const unsent = (r: Role) => users.filter((u) => hasRole(u, r) && u.active && !u.welcomeSent);
   const disabled = students.some((u) => u.loginDisabled);
-  const old = users.filter((u) => !u.active && u.role !== "admin");
+  const old = users.filter((u) => !u.active && !hasRole(u, "admin"));
   const domain = (me?.email.split("@")[1] ?? SCHOOL.domain).toLowerCase();
 
   const welcome = (r: Role) => {
@@ -95,13 +95,13 @@ export function ActionsMenu() {
     toast.success(`Welcome email sent to ${to.length} ${r === "student" ? "student" : "faculty"} ${to.length === 1 ? "account" : "accounts"}`);
   };
   const toggleStudents = () => {
-    update((s) => ({ ...s, users: s.users.map((u) => (u.role === "student" ? { ...u, loginDisabled: !disabled } : u)) }));
+    update((s) => ({ ...s, users: s.users.map((u) => (hasRole(u, "student") ? { ...u, loginDisabled: !disabled } : u)) }));
     toast.success(disabled ? "Student portal logins re-enabled" : "Student portal logins disabled");
   };
   const removeOld = () => {
     if (!old.length) { toast("No old accounts to remove."); return; }
     if (!confirm(`Remove ${old.length} inactive ${old.length === 1 ? "account" : "accounts"}? This can't be undone.`)) return;
-    update((s) => ({ ...s, users: s.users.filter((u) => u.active || u.role === "admin") }));
+    update((s) => ({ ...s, users: s.users.filter((u) => u.active || hasRole(u, "admin")) }));
     toast.success(`${old.length} old ${old.length === 1 ? "account" : "accounts"} removed`);
   };
   const rows = batch ? parseBatch(text, batch) : [];

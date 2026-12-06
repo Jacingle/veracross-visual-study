@@ -1,9 +1,9 @@
-import type { User } from './auth-rules';
+import { hasRole, type User } from './auth-rules';
 import type { Section } from './school-store';
 
 /** Select school person records directly, without relying on directory render order. */
 export function enrollmentPeople(users: User[], role: 'teacher' | 'student') {
-  return users.filter((u) => u.active && u.role === role && u.personId)
+  return users.filter((u) => u.active && hasRole(u, role) && u.personId)
     .filter((u, i, all) => all.findIndex((x) => x.personId === u.personId) === i)
     .sort((a, b) => a.last.localeCompare(b.last) || a.first.localeCompare(b.first));
 }

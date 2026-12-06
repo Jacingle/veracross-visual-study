@@ -9,7 +9,7 @@ import { AxiomShell } from "@/components/admin/AxiomShell";
 import { DeleteUserDialog } from "@/components/admin/DeleteUserDialog";
 import { PersonRecord } from "@/components/admin/PersonRecord";
 import { Switch } from "@/components/ui/switch";
-import { canImpersonate, homeFor, loginName, ROLE_LABEL, validateUser, type Role, type User } from "@/lib/auth-rules";
+import { canImpersonate, hasRole, homeFor, loginName, ROLE_LABEL, rolesOf, validateUser, type Role, type User } from "@/lib/auth-rules";
 import { Button } from "@/components/ui/button";
 import { useSchool } from "@/lib/school-store";
 import { pageHead } from "@/lib/head";
@@ -21,7 +21,7 @@ export const Route = createFileRoute("/admin/users")({
 });
 
 type Draft = Omit<User, "id">;
-const blank: Draft = { email: "", username: "", password: "", role: "student", first: "", last: "", personId: "new", active: true };
+const blank: Draft = { email: "", username: "", password: "", role: "student", roles: ["student"], first: "", last: "", personId: "new", active: true };
 
 function UsersPage() {
   const { q = "", role, add } = Route.useSearch();
@@ -33,7 +33,7 @@ function UsersPage() {
   const [deleting, setDeleting] = useState<User | null>(null);
   const [cropNew, setCropNew] = useState(false);
   useEffect(() => { if (add === "user") { setEdit({ d: { ...blank } }); nav({ search: (p) => ({ ...p, add: undefined }), replace: true }); } }, [add, nav]);
-  const shown = users.filter((u) => (!role || u.role === role) && `${u.first} ${u.last} ${u.email} ${u.username ?? ""}`.toLowerCase().includes(q.toLowerCase())).sort((a, b) => a.last.localeCompare(b.last) || a.first.localeCompare(b.first));
+  const shown = users.filter((u) => (!role || hasRole(u, role)) && `${u.first} ${u.last} ${u.email} ${u.username ?? ""}`.toLowerCase().includes(q.toLowerCase())).sort((a, b) => a.last.localeCompare(b.last) || a.first.localeCompare(b.first));
   const save = (e?: React.FormEvent) => {
     e?.preventDefault();
     if (!edit) return;
@@ -41,14 +41,14 @@ function UsersPage() {
     if (!d.username) { toast.error("Enter a username on Portal Access. It is separate from the email address."); return; }
     const err = validateUser(users, d, edit.id);
     if (err) { toast.error(err); return; }
-    if (edit.id === me?.id && d.role !== "admin") { toast.error("You can't remove your own administrator role."); return; }
+    if (edit.id === me?.id && !hasRole(d, "admin")) { toast.error("You can't remove your own administrator role."); return; }
     update((s) => ({ ...s, users: edit.id ? s.users.map((u) => (u.id === edit.id ? { ...u, ...d } : u)) : [...s.users, { id: `u-${crypto.randomUUID().slice(0, 8)}`, ...d }], ...(pending && d.personId ? { photos: { ...s.photos, [d.personId]: pending.url }, fullPhotos: { ...s.fullPhotos, [d.personId]: pending.full } } : {}) }));
     toast.success(edit.id ? "User updated" : `Account created for ${d.username}`); setEdit(null); setPending(null);
   };
   if (edit) {
     const nm = `${edit.d.last.trim() || "New"}${edit.d.first.trim() ? `, ${edit.d.first.trim()}` : ""}`;
-    const kind = ROLE_LABEL[edit.d.role];
-    const title = edit.id ? `${kind} ${edit.d.personId.replace(/\D/g, "").slice(0, 5) || ""}: ${nm} - ${kind}${edit.d.role === "student" ? ` (${edit.d.grade ?? 9})` : ""}`.replace(" :", ":") : `New ${kind}: ${nm}`;
+    const kind = rolesOf(edit.d).map((r) => ROLE_LABEL[r]).join(", ") || "Person";
+    const title = edit.id ? `${kind} ${edit.d.personId.replace(/\D/g, "").slice(0, 5) || ""}: ${nm} - ${kind}${hasRole(edit.d, "student") ? ` (${edit.d.grade ?? 9})` : ""}`.replace(" :", ":") : `New ${kind}: ${nm}`;
     return (
       <AxiomShell title={title} crumbs={[{ label: "Users & Security", to: "/admin/users" }]} onUpdate={() => save()} actions={<button type="button" onClick={() => { setEdit(null); setPending(null); }} className="h-[30px] border border-white/60 px-4 text-[13px] font-bold text-white">CANCEL</button>}>
         <PersonRecord d={edit.d} set={(p) => setEdit({ ...edit, d: { ...edit.d, ...p } })} photoUrl={pending?.url} onReplacePhoto={() => (edit.id && edit.d.personId && edit.d.personId !== "new" ? setPhotoFor(edit.d.personId) : setCropNew(true))} />
@@ -72,8 +72,8 @@ function UsersPage() {
             <tr key={u.id} className="border-b border-vc-line hover:bg-vc-panel">
               <td className="px-3 py-1.5"><Button variant="link" className="h-auto p-0 text-[13px] text-vc-link-strong" onClick={() => setEdit({ id: u.id, d: { ...u, username: loginName(u) } })}>{u.last}, {u.first}</Button>{u.id === me?.id && <span className="ml-1.5 text-[10px] text-muted-foreground">(you)</span>}</td>
               <td className="font-mono text-[12px]">{loginName(u)}</td><td className="text-[12px]">{u.email}</td>
-              <td><span className={`px-1.5 py-px text-[10px] font-semibold text-primary-foreground ${u.role === "admin" ? "bg-ax-top" : u.role === "teacher" ? "bg-vc-success" : "bg-vc-badge"}`}>{ROLE_LABEL[u.role].toUpperCase()}</span></td>
-              <td className="text-muted-foreground"><span className="flex items-center gap-2"><PersonPhoto personId={u.personId} className="size-7" />{u.personId ? `${u.prefix ? `${u.prefix} ` : ""}${u.first} ${u.last}${u.role === "student" ? ` (Grade ${u.grade ?? 9})` : ""}` : "—"}</span></td>
+              <td><div className="flex flex-wrap gap-1">{rolesOf(u).map((r) => <span key={r} className={`px-1.5 py-px text-[10px] font-semibold text-primary-foreground ${r === "admin" ? "bg-ax-top" : r === "teacher" ? "bg-vc-success" : r === "student" ? "bg-vc-badge" : "bg-cat-parents"}`}>{ROLE_LABEL[r].toUpperCase()}</span>)}</div></td>
+              <td className="text-muted-foreground"><span className="flex items-center gap-2"><PersonPhoto personId={u.personId} className="size-7" />{u.personId ? `${u.prefix ? `${u.prefix} ` : ""}${u.first} ${u.last}${hasRole(u, "student") ? ` (Grade ${u.grade ?? 9})` : ""}` : "—"}</span></td>
               <td><Switch aria-label={`Active: ${loginName(u)}`} checked={u.active} disabled={u.id === me?.id} onCheckedChange={(on) => { update((s) => ({ ...s, users: s.users.map((x) => (x.id === u.id ? { ...x, active: on } : x)) })); toast(on ? "Account activated" : "Account deactivated — they can no longer log in"); }} /></td>
               <td className="pr-3 text-right">
                 {canImpersonate(me, u) && <Button variant="ghost" size="icon" className="size-7" title="Log in as this user" aria-label={`Impersonate ${loginName(u)}`} onClick={() => { if (impersonate(u.id)) nav({ to: homeFor(u.role) }); }}><UserRound className="size-4" /></Button>}

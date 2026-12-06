@@ -116,10 +116,12 @@ export const homepageById = (id: string) => ALL_HOMEPAGES.find((h) => h.id === i
 export const homepagesByGroup = () => HOMEPAGE_GROUPS.map((group) => ({ group, pages: ALL_HOMEPAGES.filter((h) => h.group === group) })).filter((g) => g.pages.length);
 export const homepageDest = (h: Homepage) => (h.id === "system" ? ({ to: "/admin" } as const) : ({ to: "/admin/home/$pageId", params: { pageId: h.id } } as const));
 
-type Store = { users: { role: string; active: boolean }[]; sections: { published: boolean; scheduleBlockId?: string | undefined }[]; courses: unknown[]; purchases: { status: string }[] };
+type Store = { users: { role: string; roles?: string[] | undefined; active: boolean }[]; sections: { published: boolean; scheduleBlockId?: string | undefined }[]; courses: unknown[]; purchases: { status: string }[] };
+/** An account can hold several portals, so it counts in every one of them. */
+const holds = (u: { role: string; roles?: string[] | undefined }, r: string) => u.role === r || (u.roles ?? []).includes(r);
 /** The numbers shown on Counter Tiles. */
 export const metrics = (s: Store): Record<MetricKey, number> => ({
-  accounts: s.users.length, students: s.users.filter((u) => u.role === "student").length, faculty: s.users.filter((u) => u.role === "teacher").length,
+  accounts: s.users.length, students: s.users.filter((u) => holds(u, "student")).length, faculty: s.users.filter((u) => holds(u, "teacher")).length,
   classes: s.sections.length, courses: s.courses.length, unpublished: s.sections.filter((c) => !c.published).length, unscheduled: s.sections.filter((c) => !c.scheduleBlockId).length,
   inactive: s.users.filter((u) => !u.active).length, pendingPurchases: s.purchases.filter((p) => p.status === "Pending").length,
 });

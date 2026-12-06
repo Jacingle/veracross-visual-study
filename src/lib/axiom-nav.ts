@@ -6,8 +6,10 @@ export type Dest = { to: string; params?: Record<string, string>; search?: Recor
 export type HitKind = "Homepage" | "Find" | "Add" | "Report" | "Configuration" | "Person" | "Class" | "Course";
 export type NavHit = { kind: HitKind; label: string; hint: string; dest: Dest };
 
-type Person = { first: string; last: string; email: string; role: string; grade?: number | undefined; preferred?: string | undefined; active: boolean };
+type Person = { first: string; last: string; email: string; role: string; roles?: string[] | undefined; grade?: number | undefined; preferred?: string | undefined; active: boolean };
 const gradeLabel = (g: number) => (g <= 0 ? "Kindergarten" : `Grade ${g}`);
+/** An account can hold several portals; it is a student as soon as it holds the student one. */
+const holds = (u: Person, r: string) => u.role === r || (u.roles ?? []).includes(r);
 const LINK_KIND = { find: "Find", add: "Add", report: "Report", config: "Configuration" } as const;
 const LINK_HINT = { Find: "Find query", Add: "Add record", Report: "Report", Configuration: "Configuration" } as const;
 
@@ -22,7 +24,7 @@ export function searchAxiom(term: string, data: { users: Person[]; sections: { i
     return { kind, label: p.label, hint: LINK_HINT[kind], dest: "action" in h ? { action: h.action } : "to" in h ? { to: h.to, ...(h.search ? { search: h.search } : {}) } : { to: "/admin" } };
   });
   const people: NavHit[] = data.users.filter((u) => `${u.first} ${u.last} ${u.preferred ?? ""} ${u.email}`.toLowerCase().includes(t)).slice(0, 5)
-    .map((u) => ({ kind: "Person", label: `${u.preferred || u.first} ${u.last}`, hint: `${u.role === "student" ? gradeLabel(u.grade ?? 9) : "Staff"}${u.active ? "" : " · Inactive"}`, dest: { to: "/admin/users", search: { q: u.email } } }));
+    .map((u) => ({ kind: "Person", label: `${u.preferred || u.first} ${u.last}`, hint: `${holds(u, "student") ? gradeLabel(u.grade ?? 9) : "Staff"}${u.active ? "" : " · Inactive"}`, dest: { to: "/admin/users", search: { q: u.email } } }));
   const classes: NavHit[] = data.sections.filter((c) => `${c.code} ${c.name} ${c.id}`.toLowerCase().includes(t)).slice(0, 5).map((c) => ({ kind: "Class", label: `${c.code}: ${c.name}`, hint: "Class", dest: { to: "/admin/courses/$courseId", params: { courseId: c.id } } }));
   const courses: NavHit[] = data.courses.filter((c) => `${c.id} ${c.name}`.toLowerCase().includes(t)).slice(0, 4).map((c) => ({ kind: "Course", label: `${c.name} (${c.id})`, hint: c.dept ? `Course · ${c.dept}` : "Course", dest: { to: "/admin/course/$courseNo", params: { courseNo: c.id } } }));
   return [...pages, ...people, ...classes, ...courses];

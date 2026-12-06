@@ -23,7 +23,7 @@ export type Portal = "student" | "teacher" | "parent";
 type NavIcon = ComponentType<{ className?: string }>;
 /** kind: "custom" icons paint themselves, "solid" lucide icons are filled, "line" icons stay outlined. */
 type NavItem = { to: string; label: string; icon: NavIcon; kind: "custom" | "solid" | "line" };
-const NAV = {
+const NAV: Record<Portal, NavItem[]> = {
   student: [
     { to: "/classes", label: "Classes & Reports", icon: NavClasses, kind: "custom" },
     { to: "/schedule", label: "Daily Schedule", icon: NavClock, kind: "custom" },
@@ -44,7 +44,7 @@ const NAV = {
     { to: "/resources", label: "Resources", icon: NavResources, kind: "custom" },
     { to: "/directories", label: "Directories", icon: NavDirectory, kind: "custom" },
   ],
-} as const satisfies Record<Portal, readonly NavItem[]>;
+};
 
 /** Top-bar links: the hover block fills the bar height with a 20% white wash. */
 const TOP_LINK = "flex h-full items-center gap-2 px-2.5 [--cut:var(--vc-topbar)] hover:bg-primary-foreground/20 hover:[--cut:color-mix(in_oklab,var(--vc-topbar)_80%,white)]";

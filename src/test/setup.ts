@@ -48,6 +48,11 @@ vi.mock("@/lib/school-cloud.functions", async () => {
       return view(data.token);
     },
     cloudImport: async () => view(""),
+    // Photos live in their own Cloud table; the record kept in localStorage holds the same maps.
+    cloudPhotos: async () => {
+      const c = read() as { photos?: Record<string, string>; fullPhotos?: Record<string, string> };
+      return { photos: c.photos ?? {}, fullPhotos: c.fullPhotos ?? {} };
+    },
   };
 });
 vi.mock("@tanstack/react-start", async (orig) => ({ ...(await orig<object>()), useServerFn: (f: unknown) => f }));
