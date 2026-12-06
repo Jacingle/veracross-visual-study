@@ -1,77 +1,167 @@
-import { PersonPhoto } from "@/components/common/PersonPhoto";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { z } from "zod";
+import { FacultyEntry, HouseholdEntry, StudentEntry } from "@/components/portal/DirectoryCards";
+import { FacultyIcon, HouseholdsIcon, StudentsIcon } from "@/components/portal/DirIcons";
 import { PortalShell } from "@/components/portal/PortalShell";
-import { StudentCard } from "@/components/portal/StudentCard";
-import { EXTRA, STUDENTS, TEACHERS } from "@/lib/sis-data";
-import { useSchool } from "@/lib/school-store";
-import { BookUser, Home, Users } from "lucide-react";
-import { Button } from "@/components/ui/button";
 import { pageHead } from "@/lib/head";
+import { useSchool } from "@/lib/school-store";
+import { EXTRA, STUDENTS, TEACHERS, type Student } from "@/lib/sis-data";
 
 const PAGE = 10;
-const S = z.object({ type: z.enum(["students", "households", "faculty"]).optional(), first: z.string().optional(), last: z.string().optional(), grade: z.coerce.number().optional(), city: z.string().optional(), page: z.coerce.number().optional() });
+const BLUE = "text-[#4a7dd0]";
+const S = z.object({
+  type: z.enum(["students", "households", "faculty"]).optional(), cat: z.string().optional(), dir: z.string().optional(),
+  first: z.string().optional(), last: z.string().optional(), city: z.string().optional(), postal: z.string().optional(),
+  loc: z.string().optional(), grade: z.coerce.number().optional(), homeroom: z.string().optional(),
+});
 export const Route = createFileRoute("/directories")({
   validateSearch: S,
   head: () => pageHead("Directories", "Search the student, household and faculty/staff directories."),
   component: Dir,
 });
 
-const inp = "h-8 w-full border border-vc-line px-2 text-[13px] outline-none focus:border-vc-link";
+/** Grade levels the directories are split by, as Veracross lists them. */
+const GRADES: { n: number; label: string }[] = [{ n: -1, label: "Pre-School" }, { n: 0, label: "Kindergarten" }, ...Array.from({ length: 12 }, (_, i) => ({ n: i + 1, label: `Grade ${i + 1}` }))];
+const LOCATIONS = [["lower", "Lower School", (g: number) => g <= 5], ["middle", "Middle School", (g: number) => g >= 6 && g <= 8], ["upper", "Upper School", (g: number) => g >= 9]] as const;
+const TYPE_NAME = { students: "Students", households: "Households", faculty: "Faculty & Staff" } as const;
+const HOME_TITLE = { students: "Student Directories", households: "Household Directories", faculty: "Faculty & Staff Directories" } as const;
+
+const field = "h-[34px] w-full rounded-none border border-[#ccc] bg-background px-[11px] text-[15px] text-[#333] outline-none placeholder:text-[#757575] focus:border-[#5daef8]";
+function Sel({ label, value, onChange, children }: { label: string; value: string; onChange: (v: string) => void; children: React.ReactNode }) {
+  return (
+    <div className="relative">
+      <select aria-label={label} value={value} onChange={(e) => onChange(e.target.value)} className={`${field} appearance-none pr-8 ${value ? "" : "text-[#757575]"}`}>{children}</select>
+      <svg aria-hidden className="pointer-events-none absolute right-[11px] top-1/2 -translate-y-1/2" width="9" height="14" viewBox="0 0 9 14"><path d="M4.5 0 9 5.5H0zM4.5 14 0 8.5h9z" fill="#333" /></svg>
+    </div>
+  );
+}
+const Heading = ({ children, left = false }: { children: React.ReactNode; left?: boolean }) => <h2 className={`mb-[14px] mt-9 text-[26px] font-normal leading-8 text-[#666] ${left ? "" : "text-center"}`}>{children}</h2>;
+/** A directory in a list: small caps label, blue name, and its type. */
+function DirRow({ label, name, type, onOpen }: { label: string; name: string; type: string; onOpen: () => void }) {
+  return (
+    <div className="grid grid-cols-[472px_minmax(0,1fr)] border-b border-[#eee] border-l-4 border-l-[#4a7dd0] bg-[#fcfcfc] py-[14px] pl-6 shadow-[0_1px_2px_rgba(0,0,0,.05)]">
+      <div><div className="text-[12px] font-semibold uppercase tracking-[0.06em] text-[#aaa]">{label}</div><button type="button" onClick={onOpen} className={`text-[21px] leading-[30px] ${BLUE} hover:underline`}>{name}</button></div>
+      <div><div className="text-[12px] font-semibold uppercase tracking-[0.06em] text-[#aaa]">Type</div><div className="text-[21px] leading-[30px] text-[#666]">{type}</div></div>
+    </div>
+  );
+}
 
 function Dir() {
-  const { users, photos } = useSchool();
+  const { users, sections } = useSchool();
   const sp = Route.useSearch();
-  const { type = "students", first = "", last = "", grade, city = "", page = 1 } = sp;
+  const { type = "students", cat, dir, first = "", last = "", city = "", postal = "", loc = "", grade, homeroom = "" } = sp;
   const nav = useNavigate({ from: "/directories" });
-  const [f, setF] = useState({ first, last, grade: grade ? String(grade) : "", city });
+  const [f, setF] = useState({ first, last, city, postal, loc, grade: grade === undefined ? "" : String(grade), homeroom });
+  const [shown, setShown] = useState(PAGE);
+  // The form follows the address bar: a new tab, directory or Back button starts from what the URL says.
+  useEffect(() => { setF({ first, last, city, postal, loc, grade: grade === undefined ? "" : String(grade), homeroom }); setShown(PAGE); }, [type, cat, dir, first, last, city, postal, loc, grade, homeroom]);
   const has = (v: string, q: string) => v.toLowerCase().includes(q.toLowerCase());
-  const students = [...STUDENTS, ...EXTRA.students].filter((s) => users.some((u) => u.personId === s.id && u.active) && has(s.first, first) && has(s.last, last) && (!grade || s.grade === grade) && has(s.address, city));
-  const households = students.filter((s, i, arr) => arr.findIndex((x) => x.last === s.last && x.address === s.address) === i);
-  const faculty = [...TEACHERS, ...EXTRA.teachers].filter((t) => users.some((u) => u.personId === t.id && u.active) && has(t.first, first) && has(t.last, last));
-  const browsing = !first && !last && !grade && !city && !sp.page;
-  const total = type === "faculty" ? faculty.length : type === "households" ? households.length : students.length;
-  const pages = Math.max(1, Math.ceil(total / PAGE));
-  const slice = <T,>(a: T[]) => a.slice((page - 1) * PAGE, page * PAGE);
-  const search = (e: React.FormEvent) => { e.preventDefault(); nav({ search: { type, ...(f.first && { first: f.first }), ...(f.last && { last: f.last }), ...(f.grade && { grade: Number(f.grade) }), ...(f.city && { city: f.city }) } }); };
-  return (
-    <PortalShell>
-      <div className="flex items-center justify-between border-b border-vc-line bg-vc-panel pl-7">
-        <span className="py-3.5 text-[18px]"><span className="block text-[11px] uppercase text-muted-foreground">Directory Homepage</span>{type === "students" ? "Student Directories" : type === "households" ? "Household Directories" : "Faculty & Staff"}</span>
-        <div className="flex self-stretch">{(["students", "households", "faculty"] as const).map((t) => (
-          <Button variant="ghost" key={t} onClick={() => nav({ search: { type: t } })} className={`h-auto flex-col gap-1 rounded-none border-l border-vc-line px-5 py-3 text-[12px] ${type === t ? "bg-background text-vc-link" : "text-muted-foreground"}`}>{t === "students" ? <BookUser /> : t === "households" ? <Home /> : <Users />}{t === "students" ? "Students" : t === "households" ? "Households" : "Faculty & Staff"}</Button>
-        ))}</div>
-      </div>
-      <form onSubmit={search} className="grid grid-cols-2 items-end gap-2 border-b border-vc-line bg-background px-7 py-5 text-[12px] text-muted-foreground sm:grid-cols-4">
-        <label>FIRST NAME<input className={inp} value={f.first} onChange={(e) => setF({ ...f, first: e.target.value })} maxLength={40} /></label>
-        <label>LAST NAME<input className={inp} value={f.last} onChange={(e) => setF({ ...f, last: e.target.value })} maxLength={40} /></label>
-        <label>GRADE<select className={inp} value={f.grade} disabled={type === "faculty"} onChange={(e) => setF({ ...f, grade: e.target.value })}><option value="">All</option>{[9, 10, 11, 12].map((g) => <option key={g}>{g}</option>)}</select></label>
-        <label>CITY<input className={inp} value={f.city} disabled={type === "faculty"} onChange={(e) => setF({ ...f, city: e.target.value })} maxLength={40} /></label>
-        <div className="col-span-full flex gap-2"><Button className="h-8 flex-1 bg-vc-link-strong text-[13px]">Search</Button>
-          <Button variant="outline" type="button" onClick={() => { setF({ first: "", last: "", grade: "", city: "" }); nav({ search: { type } }); }} className="h-8 text-[13px]">Clear</Button></div>
-      </form>
-      {browsing ? <div className="px-7 pb-12 pt-4"><h2 className="mb-3 text-center text-[22px] text-muted-foreground">General Directories</h2><Button variant="outline" onClick={() => nav({ search: { type, page: 1 } })} className="h-16 w-full justify-between border-l-4 border-l-vc-link px-6"><span className="text-vc-link-strong">All {type === "faculty" ? "Faculty & Staff" : type === "households" ? "Households" : "Students"}</span><span className="text-muted-foreground">{total} records</span></Button>{type === "students" && <><h2 className="mb-4 mt-8 text-center text-[22px] text-muted-foreground">Browse Categories</h2><div className="flex justify-center gap-2">{[9, 10, 11, 12].map((g) => <Button key={g} variant="secondary" onClick={() => nav({ search: { type, grade: g } })}>Grade {g}</Button>)}</div></>}</div> : <>
-      <div className="px-4 pt-3 text-[12px] text-muted-foreground">{total} results</div>
-      <div className="space-y-4 px-4 py-3">
-        {type === "students" && slice(students).map((s) => <StudentCard key={s.id} s={s} />)}
-        {type === "households" && slice(households).map((s) => (
-          <div key={s.id} className="border border-vc-line px-5 py-3 shadow-sm">
-            <div className="text-[17px] font-semibold text-foreground/85">The {s.last} Family</div>
-            <div className="text-[13px] text-muted-foreground">{s.address} · {s.homePhone}</div>
-            <div className="mt-2 grid grid-cols-3 gap-3 text-[13px]">{s.parents.map((p) => <div key={p.name}>{p.name}<div className="text-vc-link-strong">{p.email}</div></div>)}<div>Student: {s.first} {s.last} <span className="ml-1 bg-vc-badge px-1 text-[10px] text-primary-foreground">GRADE {s.grade}</span></div></div>
-          </div>))}
-        {type === "faculty" && slice(faculty).map((t) => (
-          <div key={t.id} className="flex items-center gap-5 border border-vc-line px-5 py-4 shadow-sm">
-            <PersonPhoto personId={t.id} className="size-16" />
-            <div className="flex-1"><div className="text-[19px]">{t.prefix} {t.first} {t.last}</div><div className="text-[13px] text-muted-foreground">{t.title} · {t.dept}</div></div>
-            <div className="text-[14px]"><span className="mr-3 text-[11px] font-semibold tracking-wider text-muted-foreground">EMAIL</span><a href={`mailto:${t.email}`} className="text-vc-link-strong">{t.email}</a></div>
-          </div>))}
-        {total === 0 && <p className="py-8 text-center text-[13px] text-muted-foreground">No matches.</p>}
-      </div>
-      {pages > 1 && <div className="flex justify-center gap-1 pb-6">{Array.from({ length: pages }, (_, i) => (
-        <button key={i} onClick={() => nav({ search: (p) => ({ ...p, page: i + 1 }) })} className={`size-7 border border-vc-line text-[12px] ${page === i + 1 ? "bg-vc-link-strong text-primary-foreground" : ""}`}>{i + 1}</button>))}</div>}
+  const filtering = Boolean(first || last || city || postal || loc || grade !== undefined || homeroom);
+
+  const advisories = sections.filter((s) => s.type === "ADVISORY");
+  const gradeDir = /^grade-(-?\d+)$/.exec(dir ?? "")?.[1];
+  const wanted = gradeDir !== undefined ? Number(gradeDir) : grade;
+  const students = useMemo(() => {
+    const room = advisories.find((a) => a.id === homeroom);
+    const where = LOCATIONS.find((l) => l[0] === loc);
+    return [...STUDENTS, ...EXTRA.students]
+      .filter((s) => users.some((u) => u.personId === s.id && u.active) && has(s.first, first) && has(s.last, last) && has(s.address, city) && has(s.address, postal) && (wanted === undefined || s.grade === wanted) && (!where || where[2](s.grade)) && (!room || room.studentIds.includes(s.id)))
+      .sort((a, b) => a.last.localeCompare(b.last) || a.first.localeCompare(b.first));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [users, sections, first, last, city, postal, loc, wanted, homeroom]);
+  const households = useMemo(() => {
+    const m = new Map<string, Student[]>();
+    for (const s of students) { const k = `${s.last}|${s.address}`; m.set(k, [...(m.get(k) ?? []), s]); }
+    return [...m.values()].map((kids) => ({ s: kids[0]!, kids }));
+  }, [students]);
+  const faculty = [...TEACHERS, ...EXTRA.teachers].filter((t) => users.some((u) => u.personId === t.id && u.active) && has(t.first, first) && has(t.last, last)).sort((a, b) => a.last.localeCompare(b.last) || a.first.localeCompare(b.first));
+
+  const go = (next: Record<string, unknown>) => { setShown(PAGE); void nav({ search: next as never }); };
+  const search = (e: React.FormEvent) => {
+    e.preventDefault();
+    go({ type, ...(dir && { dir }), ...(f.first && { first: f.first }), ...(f.last && { last: f.last }), ...(f.city && { city: f.city }), ...(f.postal && { postal: f.postal }), ...(f.loc && { loc: f.loc }), ...(f.grade && { grade: Number(f.grade) }), ...(f.homeroom && { homeroom: f.homeroom }) });
+  };
+  const set = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement>) => setF({ ...f, [k]: e.target.value });
+  const btn = "h-[35px] w-full rounded-[3px] border border-[#2c68ac] bg-gradient-to-b from-[#5baaf5] to-[#306fb7] text-[15px] font-semibold text-white [text-shadow:0_1px_1px_rgba(0,0,0,.3)] hover:brightness-105";
+
+  const Form = (
+    <form onSubmit={search} className="mx-[34px] grid grid-cols-12 gap-x-2 gap-y-[9px] pt-[22px]">
+      <input aria-label="First name" placeholder="Search by First Name" value={f.first} onChange={set("first")} maxLength={40} className={`${field} col-span-4`} />
+      <input aria-label="Last name" placeholder="Search by Last Name" value={f.last} onChange={set("last")} maxLength={40} className={`${field} col-span-4`} />
+      {type === "faculty" ? <button className={`${btn} col-span-4`}>Search</button> : <input aria-label="City" placeholder="Search by City" value={f.city} onChange={set("city")} maxLength={40} className={`${field} col-span-3`} />}
+      {type !== "faculty" && <>
+        <div className="col-span-3 col-start-1"><Sel label="Location" value={f.loc} onChange={(v) => setF({ ...f, loc: v })}><option value="">Filter by Location</option>{LOCATIONS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</Sel></div>
+        <input aria-label="Postal code" placeholder="Search by Postal Code" value={f.postal} onChange={set("postal")} maxLength={12} className={`${field} col-span-3`} />
+        {type === "students" ? <>
+          <div className="col-span-3"><Sel label="Grade level" value={f.grade} onChange={(v) => setF({ ...f, grade: v })}><option value="">Filter by Grade Level</option>{GRADES.map((g) => <option key={g.n} value={g.n}>{g.label}</option>)}</Sel></div>
+          <div className="col-span-3"><Sel label="Homeroom" value={f.homeroom} onChange={(v) => setF({ ...f, homeroom: v })}><option value="">Filter by Homeroom</option>{advisories.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}</Sel></div>
+          <button className={`${btn} col-span-12`}>Search</button></>
+          : <button className={`${btn} col-span-6`}>Search</button>}
       </>}
+    </form>
+  );
+  const Divider = <div className="mx-[16px] mt-[20px] border-t border-[#eee]" />;
+
+  // What this screen is: the homepage, a category of directories, or the people in one directory.
+  const view = cat ? "category" : dir || filtering ? "list" : "home";
+  const gradeLabel = GRADES.find((g) => String(g.n) === gradeDir)?.label;
+  const listName = dir === "nearby" ? "Nearby Student Households (< 10mi)" : gradeLabel ? `${TYPE_NAME[type === "faculty" ? "students" : type]} (${gradeLabel})` : dir === "all" ? (type === "students" ? "All Students" : type === "households" ? "All Student Households" : "All Faculty & Staff") : "Search Results";
+  const eyebrow = view === "home" ? "Directory Homepage" : view === "category" ? "Directory Category" : "Directory";
+  const title = view === "home" ? HOME_TITLE[type] : view === "category" ? `${TYPE_NAME[type === "faculty" ? "students" : type]} by Grade Level` : listName;
+
+  const items = type === "faculty" ? faculty : type === "households" ? households : students;
+  const lastOf = (x: unknown) => (type === "faculty" ? (x as (typeof faculty)[number]).last : type === "households" ? (x as (typeof households)[number]).s.last : (x as Student).last);
+  const visible = items.slice(0, shown);
+  const groups: { letter: string; rows: unknown[] }[] = [];
+  for (const x of visible) { const L = (lastOf(x)[0] ?? "#").toUpperCase(); const g = groups[groups.length - 1]; if (g && g.letter === L) g.rows.push(x); else groups.push({ letter: L, rows: [x] }); }
+
+  return (
+    <PortalShell maxWidth={1000}>
+      <div className="flex items-stretch justify-between border-b border-[#ddd] bg-[#f5f5f5]">
+        <div className="py-[15px] pl-8"><div className="text-[12px] font-semibold uppercase leading-4 tracking-[0.06em] text-[#777]">{eyebrow}</div><div className="text-[23px] leading-8 text-[#222]">{title}</div></div>
+        <div role="tablist" className="flex">{(["students", "households", "faculty"] as const).map((t) => {
+          const Icon = t === "students" ? StudentsIcon : t === "households" ? HouseholdsIcon : FacultyIcon; const on = type === t;
+          return <button key={t} role="tab" aria-selected={on} type="button" onClick={() => go({ type: t })} className={`flex w-[125px] flex-col items-center justify-center gap-[7px] border-l border-[#ddd] pt-[2px] text-[14px] ${on ? "-mb-px bg-background text-[#5daef8]" : "text-[#555] hover:bg-[#eee]"}`}><Icon />{TYPE_NAME[t]}</button>;
+        })}</div>
+      </div>
+
+      {view !== "category" && Form}
+      {view !== "category" && Divider}
+
+      {view === "home" && (
+        <div className="px-[34px] pb-[50px]">
+          <Heading>General Directories</Heading>
+          <div className="space-y-px">
+            <DirRow label="General" name={type === "students" ? "All Students" : type === "households" ? "All Student Households" : "All Faculty & Staff"} type={TYPE_NAME[type]} onOpen={() => go({ type, dir: "all" })} />
+            {type === "households" && <DirRow label="General" name="Nearby Student Households (< 10mi)" type="Households" onOpen={() => go({ type, dir: "nearby" })} />}
+          </div>
+          {type !== "faculty" && <>
+            <Heading>Browse Categories</Heading>
+            <button type="button" onClick={() => go({ type, cat: "grade" })} className="mx-auto block w-[305px] bg-[#f3f3f3] px-4 py-[18px] text-center hover:bg-[#eee]"><span className="block text-[21px] leading-7 text-[#333]">{TYPE_NAME[type]} by Grade Level</span><span className="mt-1 block text-[15px] tracking-[0.05em] text-[#888]">{GRADES.length} Directories</span></button></>}
+        </div>
+      )}
+
+      {view === "category" && (
+        <div className="px-[34px] pb-[50px] pt-1">
+          <Heading left>Directories</Heading>
+          <div className="space-y-px">{GRADES.map((g) => <DirRow key={g.n} label={`${TYPE_NAME[type === "faculty" ? "students" : type]} by Grade Level`} name={`${TYPE_NAME[type === "faculty" ? "students" : type]} (${g.label})`} type={TYPE_NAME[type]} onOpen={() => go({ type, dir: `grade-${g.n}` })} />)}</div>
+        </div>
+      )}
+
+      {view === "list" && (
+        <div className="px-[34px] pb-[60px] pt-[30px]">
+          {groups.map((g, i) => (
+            <div key={g.letter} className={`grid grid-cols-[156px_minmax(0,1fr)] ${i ? "mt-6 border-t border-[#eee] pt-[26px]" : ""}`}>
+              <div className="text-[46px] font-semibold leading-[52px] text-[#666]">{g.letter}</div>
+              <div className="space-y-[21px]">{g.rows.map((x) => type === "faculty" ? <FacultyEntry key={(x as (typeof faculty)[number]).id} t={x as (typeof faculty)[number]} />
+                : type === "households" ? <HouseholdEntry key={(x as (typeof households)[number]).s.id} s={(x as (typeof households)[number]).s} kids={(x as (typeof households)[number]).kids} />
+                : <StudentEntry key={(x as Student).id} s={x as Student} />)}</div>
+            </div>))}
+          {!items.length && <p className="py-10 text-center text-[16px] text-[#888]">No matches.</p>}
+          {shown < items.length && <div className="mt-8 border-t border-[#eee] pt-[18px] text-center"><button type="button" onClick={() => setShown(shown + PAGE)} className="h-[35px] w-[200px] rounded-[3px] border border-[#ccc] bg-gradient-to-b from-white to-[#ebebeb] text-[16px] font-semibold text-[#333] shadow-sm hover:to-[#e2e2e2]">Load More</button></div>}
+        </div>
+      )}
     </PortalShell>
   );
 }
