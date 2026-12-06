@@ -44,6 +44,7 @@ import { Route as AdminUsersRouteImport } from './routes/admin.users'
 import { Route as AdminWorkspacesRouteImport } from './routes/admin.workspaces'
 import { Route as ClassClassIdRouteImport } from './routes/class.$classId'
 import { Route as GradesClassIdRouteImport } from './routes/grades.$classId'
+import { Route as AssignmentAssignmentIdRouteImport } from './routes/assignment.$assignmentId'
 import { Route as TeacherIndexRouteImport } from './routes/teacher.index'
 import { Route as TeacherNewsRouteImport } from './routes/teacher.news'
 import { Route as TeacherPurchasesRouteImport } from './routes/teacher.purchases'
@@ -233,6 +234,11 @@ const GradesClassIdRoute = GradesClassIdRouteImport.update({
   path: '/grades/$classId',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AssignmentAssignmentIdRoute = AssignmentAssignmentIdRouteImport.update({
+  id: '/assignment/$assignmentId',
+  path: '/assignment/$assignmentId',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const TeacherIndexRoute = TeacherIndexRouteImport.update({
   id: '/teacher/',
   path: '/teacher/',
@@ -335,6 +341,7 @@ export interface FileRoutesByFullPath {
   '/admin/workspaces': typeof AdminWorkspacesRoute
   '/class/$classId': typeof ClassClassIdRoute
   '/grades/$classId': typeof GradesClassIdRoute
+  '/assignment/$assignmentId': typeof AssignmentAssignmentIdRoute
   '/teacher/news': typeof TeacherNewsRoute
   '/teacher/purchases': typeof TeacherPurchasesRoute
   '/admin/': typeof AdminIndexRoute
@@ -385,6 +392,7 @@ export interface FileRoutesByTo {
   '/admin/workspaces': typeof AdminWorkspacesRoute
   '/class/$classId': typeof ClassClassIdRoute
   '/grades/$classId': typeof GradesClassIdRoute
+  '/assignment/$assignmentId': typeof AssignmentAssignmentIdRoute
   '/teacher/news': typeof TeacherNewsRoute
   '/teacher/purchases': typeof TeacherPurchasesRoute
   '/admin': typeof AdminIndexRoute
@@ -436,6 +444,7 @@ export interface FileRoutesById {
   '/admin/workspaces': typeof AdminWorkspacesRoute
   '/class/$classId': typeof ClassClassIdRoute
   '/grades/$classId': typeof GradesClassIdRoute
+  '/assignment/$assignmentId': typeof AssignmentAssignmentIdRoute
   '/teacher/news': typeof TeacherNewsRoute
   '/teacher/purchases': typeof TeacherPurchasesRoute
   '/admin/': typeof AdminIndexRoute
@@ -488,6 +497,7 @@ export interface FileRouteTypes {
     | '/admin/workspaces'
     | '/class/$classId'
     | '/grades/$classId'
+    | '/assignment/$assignmentId'
     | '/teacher/news'
     | '/teacher/purchases'
     | '/admin/'
@@ -538,6 +548,7 @@ export interface FileRouteTypes {
     | '/admin/workspaces'
     | '/class/$classId'
     | '/grades/$classId'
+    | '/assignment/$assignmentId'
     | '/teacher/news'
     | '/teacher/purchases'
     | '/admin'
@@ -588,6 +599,7 @@ export interface FileRouteTypes {
     | '/admin/workspaces'
     | '/class/$classId'
     | '/grades/$classId'
+    | '/assignment/$assignmentId'
     | '/teacher/news'
     | '/teacher/purchases'
     | '/admin/'
@@ -639,6 +651,7 @@ export interface RootRouteChildren {
   AdminWorkspacesRoute: typeof AdminWorkspacesRoute
   ClassClassIdRoute: typeof ClassClassIdRoute
   GradesClassIdRoute: typeof GradesClassIdRoute
+  AssignmentAssignmentIdRoute: typeof AssignmentAssignmentIdRoute
   TeacherNewsRoute: typeof TeacherNewsRoute
   TeacherPurchasesRoute: typeof TeacherPurchasesRoute
   AdminIndexRoute: typeof AdminIndexRoute
@@ -902,6 +915,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof GradesClassIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/assignment/$assignmentId': {
+      id: '/assignment/$assignmentId'
+      path: '/assignment/$assignmentId'
+      fullPath: '/assignment/$assignmentId'
+      preLoaderRoute: typeof AssignmentAssignmentIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/teacher/': {
       id: '/teacher/'
       path: '/teacher'
@@ -1031,6 +1051,7 @@ const rootRouteChildren: RootRouteChildren = {
   AdminWorkspacesRoute: AdminWorkspacesRoute,
   ClassClassIdRoute: ClassClassIdRoute,
   GradesClassIdRoute: GradesClassIdRoute,
+  AssignmentAssignmentIdRoute: AssignmentAssignmentIdRoute,
   TeacherNewsRoute: TeacherNewsRoute,
   TeacherPurchasesRoute: TeacherPurchasesRoute,
   AdminIndexRoute: AdminIndexRoute,

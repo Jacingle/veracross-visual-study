@@ -1,6 +1,6 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { differenceInCalendarDays, format } from "date-fns";
-import { ArrowLeft, Clock, Inbox, Tag, Undo2, Users } from "lucide-react";
+import { ArrowLeft, Clock, Inbox, Plus, Tag, Undo2, Users } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { toast } from "sonner";
 import { z } from "zod";
@@ -8,7 +8,7 @@ import { MailEditor } from "@/components/common/MailEditor";
 import { PersonPhoto } from "@/components/common/PersonPhoto";
 import { PortalShell } from "@/components/portal/PortalShell";
 import { usePortal } from "@/lib/portal-store";
-import { useInbox, useSchool, useSection } from "@/lib/school-store";
+import { useInbox, useMySections, useSchool, useSection } from "@/lib/school-store";
 import { sanitizeHtml } from "@/lib/sanitize-html";
 import { pageHead } from "@/lib/head";
 import { today } from "@/lib/sis-data";
@@ -100,7 +100,9 @@ function Messages() {
   const open = (x: Item) => { markRead(x.id); nav({ search: { ...s, id: x.id } }); };
   const goView = (v: "recent" | "people" | "categories") => nav({ search: { view: v } });
 
-  if (s.compose && user?.role === "teacher") return <Compose cls={s.cls} aud={s.aud ?? "all"} />;
+  // Faculty write mail here; an administrator looking at the Faculty portal can too.
+  const canWrite = user?.role === "teacher" || user?.role === "admin";
+  if (s.compose && canWrite) return <Compose cls={s.cls} aud={s.aud ?? "all"} />;
 
   if (m) {
     return (
@@ -127,7 +129,7 @@ function Messages() {
   const title = view === "people" ? (person ? "Messages" : "Messages - People") : view === "categories" ? (cat ? "Messages" : "Messages - Categories") : "Messages";
   let body: ReactNode;
   if (view === "recent") {
-    body = <div className="pb-6 pt-[17px]"><div className="px-[50px]"><button type="button" onClick={() => inbox.forEach((x) => markRead(x.id))} className={outlineBtn}><Inbox className="size-3.5" />Mark All Read</button></div>
+    body = <div className="pb-6 pt-[17px]"><div className="flex gap-2 px-[50px]"><button type="button" onClick={() => inbox.forEach((x) => markRead(x.id))} className={outlineBtn}><Inbox className="size-3.5" />Mark All Read</button>{canWrite && <button type="button" onClick={() => nav({ search: { compose: "1", aud: "all" } })} className={outlineBtn}><Plus className="size-3.5" />New Message</button>}</div>
       {inbox.length ? <Rows items={inbox} open={open} /> : <p className="py-12 text-center text-[13px] text-[#777]">No messages.</p>}</div>;
   } else if (view === "people") {
     if (person) {
@@ -166,7 +168,11 @@ function Messages() {
 function Compose({ cls, aud }: { cls?: string | undefined; aud: "parents" | "students" | "all" }) {
   const nav = useNavigate({ from: "/messages" });
   const { user, update } = useSchool();
-  const section = useSection(cls ?? "");
+  // The class can be chosen right on the page, so a message can be started from anywhere.
+  const mine = useMySections();
+  const [clsId, setClsId] = useState(cls ?? "");
+  const chosen = clsId || mine[0]?.id || "";
+  const section = useSection(chosen);
   // Recipients are everyone enrolled, including students added by import, not only the built-in sample students.
   const roster = (section?.studentIds ?? []).map((id) => ({ id }));
   const [audience, setAudience] = useState(aud);
@@ -199,7 +205,10 @@ function Compose({ cls, aud }: { cls?: string | undefined; aud: "parents" | "stu
         <div className="text-[10px] font-semibold uppercase leading-[14px] text-vc-link">New message</div>
         <div className="mt-[8px] text-[12px] text-[#777]">To:</div>
         <div className="mt-[2px] flex flex-wrap items-center gap-3"><div className="flex">{seg("parents", "Parents")}{seg("students", "Students")}{seg("all", "Parents & Students")}</div>
-          <span className="text-[12.5px] text-black">of {label}{section ? ` (${roster.length} student${roster.length === 1 ? "" : "s"})` : ""}</span></div>
+          <span className="text-[12.5px] text-black">of</span>
+          <select aria-label="Class" value={chosen} onChange={(e) => setClsId(e.target.value)} className="h-[26px] max-w-[260px] border border-[#d4d4d4] bg-white px-1.5 text-[12.5px] text-black outline-none focus:border-vc-link">
+            {!mine.length && <option value="">No classes</option>}{mine.map((c) => <option key={c.id} value={c.id}>{c.id}: {c.name}</option>)}</select>
+          <span className="text-[12.5px] text-black">{section ? `(${roster.length} student${roster.length === 1 ? "" : "s"})` : ""}</span></div>
         <label className="mt-[12px] block text-[12px] text-[#777]" htmlFor="mail-subject">Subject:</label>
         <input id="mail-subject" value={subject} onChange={(e) => setSubject(e.target.value)} maxLength={150} className="mt-[2px] h-[32px] w-full border border-[#d6d6d6] px-2.5 text-[14px] text-black outline-none focus:border-vc-link" />
         <div className="mt-[12px]"><MailEditor onChange={(h, t) => { setHtml(h); setText(t); }} /></div>
