@@ -8,7 +8,7 @@ import { pageHead } from "@/lib/head";
 import { useSchool } from "@/lib/school-store";
 import { EXTRA, STUDENTS, TEACHERS, type Student } from "@/lib/sis-data";
 
-const PAGE = 10;
+const PAGE = 20;
 const BLUE = "text-[#4a7dd0]";
 const S = z.object({
   type: z.enum(["students", "households", "faculty"]).optional(), cat: z.string().optional(), dir: z.string().optional(),
@@ -83,21 +83,24 @@ function Dir() {
     go({ type, ...(dir && { dir }), ...(f.first && { first: f.first }), ...(f.last && { last: f.last }), ...(f.city && { city: f.city }), ...(f.postal && { postal: f.postal }), ...(f.loc && { loc: f.loc }), ...(f.grade && { grade: Number(f.grade) }), ...(f.homeroom && { homeroom: f.homeroom }) });
   };
   const set = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement>) => setF({ ...f, [k]: e.target.value });
-  const btn = "h-[35px] w-full rounded-[3px] border border-[#2c68ac] bg-gradient-to-b from-[#5baaf5] to-[#306fb7] text-[15px] font-semibold text-white [text-shadow:0_1px_1px_rgba(0,0,0,.3)] hover:brightness-105";
+  const btn = "h-[35px] w-full rounded-[3px] border border-[#0071bd] bg-gradient-to-b from-[#38afff] to-[#0071bd] text-[15px] font-semibold text-white [text-shadow:0_-1px_#004370] hover:brightness-105";
+  const clearBtn = "h-[35px] w-full rounded-[3px] border border-[#c63736] bg-gradient-to-b from-[#d87474] to-[#c63736] text-[15px] font-semibold text-white [text-shadow:0_-1px_maroon] hover:brightness-105";
+  const clear = () => { setF({ first: "", last: "", city: "", postal: "", loc: "", grade: "", homeroom: "" }); go({ type, ...(dir && { dir }), ...(cat && { cat }) }); };
+  const Clear = (span: string) => filtering ? <button type="button" onClick={clear} className={`${clearBtn} ${span}`}>Clear</button> : null;
 
   const Form = (
     <form onSubmit={search} className="mx-[34px] grid grid-cols-12 gap-x-2 gap-y-[9px] pt-[22px]">
       <input aria-label="First name" placeholder="Search by First Name" value={f.first} onChange={set("first")} maxLength={40} className={`${field} col-span-4`} />
       <input aria-label="Last name" placeholder="Search by Last Name" value={f.last} onChange={set("last")} maxLength={40} className={`${field} col-span-4`} />
-      {type === "faculty" ? <button className={`${btn} col-span-4`}>Search</button> : <input aria-label="City" placeholder="Search by City" value={f.city} onChange={set("city")} maxLength={40} className={`${field} col-span-3`} />}
+      {type === "faculty" ? <><button className={`${btn} ${filtering ? "col-span-2" : "col-span-4"}`}>Search</button>{Clear("col-span-2")}</> : <input aria-label="City" placeholder="Search by City" value={f.city} onChange={set("city")} maxLength={40} className={`${field} col-span-3`} />}
       {type !== "faculty" && <>
         <div className="col-span-3 col-start-1"><Sel label="Location" value={f.loc} onChange={(v) => setF({ ...f, loc: v })}><option value="">Filter by Location</option>{LOCATIONS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</Sel></div>
         <input aria-label="Postal code" placeholder="Search by Postal Code" value={f.postal} onChange={set("postal")} maxLength={12} className={`${field} col-span-3`} />
         {type === "students" ? <>
           <div className="col-span-3"><Sel label="Grade level" value={f.grade} onChange={(v) => setF({ ...f, grade: v })}><option value="">Filter by Grade Level</option>{GRADES.map((g) => <option key={g.n} value={g.n}>{g.label}</option>)}</Sel></div>
           <div className="col-span-3"><Sel label="Homeroom" value={f.homeroom} onChange={(v) => setF({ ...f, homeroom: v })}><option value="">Filter by Homeroom</option>{advisories.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}</Sel></div>
-          <button className={`${btn} col-span-12`}>Search</button></>
-          : <button className={`${btn} col-span-6`}>Search</button>}
+          <button className={`${btn} ${filtering ? "col-span-6" : "col-span-12"}`}>Search</button>{Clear("col-span-6")}</>
+          : <><button className={`${btn} ${filtering ? "col-span-3" : "col-span-6"}`}>Search</button>{Clear("col-span-3")}</>}
       </>}
     </form>
   );
@@ -154,7 +157,7 @@ function Dir() {
           {groups.map((g, i) => (
             <div key={g.letter} className={`grid grid-cols-[156px_minmax(0,1fr)] ${i ? "mt-6 border-t border-[#eee] pt-[26px]" : ""}`}>
               <div className="text-[46px] font-semibold leading-[52px] text-[#666]">{g.letter}</div>
-              <div className="space-y-[21px]">{g.rows.map((x) => type === "faculty" ? <FacultyEntry key={(x as (typeof faculty)[number]).id} t={x as (typeof faculty)[number]} />
+              <div className="space-y-[21px]">{g.rows.map((x) => type === "faculty" ? <FacultyEntry key={(x as (typeof faculty)[number]).id} t={x as (typeof faculty)[number]} jobTitle={users.find((u) => u.personId === (x as (typeof faculty)[number]).id)?.jobTitle} />
                 : type === "households" ? <HouseholdEntry key={(x as (typeof households)[number]).s.id} s={(x as (typeof households)[number]).s} kids={(x as (typeof households)[number]).kids} />
                 : <StudentEntry key={(x as Student).id} s={x as Student} />)}</div>
             </div>))}

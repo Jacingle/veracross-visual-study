@@ -6,7 +6,7 @@ import { PortalShell, StudentTabs } from "@/components/portal/PortalShell";
 import { AssignmentMini } from "@/components/portal/AssignmentDialog";
 import { Popover, PopoverClose, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { categoryColor } from "@/lib/category-colors";
-import { courseTitle, today } from "@/lib/sis-data";
+import { courseTitle, today, type Assignment } from "@/lib/sis-data";
 import { usePortal } from "@/lib/portal-store";
 import { useMySections, useSchool, useStudentAssignments } from "@/lib/school-store";
 import { teacherFullNames } from "@/lib/student-presentation";
@@ -21,11 +21,12 @@ const COL = 185;   // one weekday column
 const LEFT = 209;  // the class column
 
 function Planner() {
-  const classes = useMySections().filter((c) => c.status === "current");
+  const mine = useMySections();
+  const classes = useMemo(() => mine.filter((c) => c.status === "current").sort((a, b) => courseTitle(a).localeCompare(courseTitle(b), undefined, { numeric: true })), [mine]);
   const all = useStudentAssignments();
   const { weights, users } = useSchool();
   const { done } = usePortal();
-  const [details, setDetails] = useState(true);
+  const [details, setDetails] = useState(false);
   const scroller = useRef<HTMLDivElement | null>(null);
 
   // Weekdays only, from three weeks back to ten weeks ahead; the scroller starts at yesterday.
@@ -67,7 +68,7 @@ function Planner() {
                 <div className="flex items-start gap-2">
                   <span className="mt-[7px] size-2.5 shrink-0 border border-vc-line bg-vc-panel" />
                   <div className="min-w-0">
-                    <Link to="/class/$classId" params={{ classId: c.id }} target="_blank" rel="noopener noreferrer" className="block max-w-[165px] overflow-hidden whitespace-nowrap text-[16px] font-normal leading-6 text-vc-site-blue">{courseTitle(c)}</Link>
+                    <Link to="/class/$classId" params={{ classId: c.id }} className="block max-w-[165px] overflow-hidden whitespace-nowrap text-[16px] font-normal leading-6 text-vc-site-blue hover:underline">{courseTitle(c)}</Link>
                     {details && <div className="text-[12.5px] leading-[18px]">
                       <div className="italic text-vc-gray">{teacherFullNames(c.teacherIds.slice(0, 1), users.map((u) => ({ ...u, id: u.personId, first: u.preferred || u.first })))}</div>
                       <Link to="/class/$classId" params={{ classId: c.id }} target="_blank" rel="noopener noreferrer" className="block text-vc-gray-dark hover:underline">view website</Link>
@@ -80,16 +81,24 @@ function Planner() {
                 <div key={+d} className={`min-h-[92px] space-y-[7.5px] border-b border-vc-line pb-2 pl-2.5 pr-1.5 pt-2 ${isSameDay(d, today()) ? "bg-vc-now" : ""} ${d.getDay() === 5 ? "border-r" : ""}`}>
                   {all.filter((a) => a.courseId === c.id && isSameDay(a.due, d)).map((a) => (
                     <Popover key={a.id}>
-                      <PopoverTrigger className="flex h-[19px] w-full items-stretch border border-vc-gray-light/70 bg-background text-left text-[10px] uppercase shadow-[0_1px_2px_rgba(0,0,0,.15)]">
-                        <span className="w-[3px] shrink-0" style={{ background: categoryColor(weights[a.courseId], a.category) }} />
-                        <span className="min-w-0 flex-1 truncate px-1.5 leading-[17px]">{a.category}</span>
-                        <span className="min-w-[31px] bg-vc-sky px-1.5 text-center text-[10.5px] font-bold leading-[17px] text-vc-site-blue">{done.includes(a.id) ? "Done" : "Due"}</span>
-                      </PopoverTrigger>
+                      {details ? (
+                        <PopoverTrigger className="block w-full border border-vc-gray-light/70 bg-background text-left shadow-[0_1px_2px_rgba(0,0,0,.15)]">
+                          <span className="flex h-[22px] items-stretch text-[10.5px] uppercase"><span className="w-[4px] shrink-0" style={{ background: categoryColor(weights[a.courseId], a.category) }} /><span className="min-w-0 flex-1 truncate px-1.5 leading-[21px]">{a.category}</span><span className="min-w-[34px] bg-vc-sky px-1.5 text-center text-[10.5px] font-bold leading-[21px] text-vc-site-blue">{done.includes(a.id) ? "Done" : "Due"}</span></span>
+                          <span className="flex items-stretch"><span className="w-[4px] shrink-0 bg-foreground" /><span className="min-w-0 flex-1 px-1.5 py-[3px] text-[13px] leading-[17px]">{a.title}</span></span>
+                        </PopoverTrigger>
+                      ) : (
+                        <PopoverTrigger className="flex h-[19px] w-full items-stretch border border-vc-gray-light/70 bg-background text-left text-[10px] uppercase shadow-[0_1px_2px_rgba(0,0,0,.15)]">
+                          <span className="w-[3px] shrink-0" style={{ background: categoryColor(weights[a.courseId], a.category) }} />
+                          <span className="min-w-0 flex-1 truncate px-1.5 leading-[17px]">{a.category}</span>
+                          <span className="min-w-[31px] bg-vc-sky px-1.5 text-center text-[10.5px] font-bold leading-[17px] text-vc-site-blue">{done.includes(a.id) ? "Done" : "Due"}</span>
+                        </PopoverTrigger>
+                      )}
                       <PopoverContent side="right" align="start" sideOffset={-8} alignOffset={2} className="w-[325px] max-w-[calc(100vw-2rem)] rounded-none border-2 border-foreground bg-background p-0 shadow-[0_2px_10px_rgba(0,0,0,.35)]">
                         <AssignmentMini assignment={a} close={<PopoverClose aria-label="Close" className="grid size-5 place-items-center outline-none"><X className="size-4" strokeWidth={4} /></PopoverClose>} />
                       </PopoverContent>
                     </Popover>
                   ))}
+                  {details && <Upcoming items={all.filter((x) => x.courseId === c.id && +startOfDay(x.due) > +d).sort((x, y) => +x.due - +y.due).slice(0, 2)} />}
                 </div>
               ))}
             </ClassCells>
@@ -101,3 +110,15 @@ function Planner() {
 }
 
 const ClassCells = ({ children }: { children: React.ReactNode }) => <>{children}</>;
+
+function Upcoming({ items }: { items: Assignment[] }) {
+  if (!items.length) return null;
+  return (
+    <div className="pt-1 text-[12.5px] leading-[17px] text-vc-gray">
+      <div className="mb-1 italic">Upcoming</div>
+      {items.map((a) => (
+        <div key={a.id} className="mb-1.5 flex gap-2"><span className="mt-[2px] grid h-[17px] w-[17px] shrink-0 place-items-center border border-vc-gray-light/70 text-[10px] leading-none text-foreground/80">{a.category[0]}</span><span>{format(a.due, "MMM d")} - {a.title}</span></div>
+      ))}
+    </div>
+  );
+}
