@@ -45,17 +45,17 @@ describe("class website tabs", () => {
     expect(screen.queryByText(/Nothing has been posted/)).toBeNull();
   });
 
-  it("gives the teacher the same Photos tab, and no Discussions tab for anyone", async () => {
+  it("gives the teacher the same Photos tab, and a Discussions tab to students and faculty alike", async () => {
     localStorage.setItem(KEY, JSON.stringify(base("u-t1")));
     mount("/class/ENG-1?tab=photos");
     expect(await screen.findByRole("heading", { name: "Photos" })).toBeInTheDocument();
     const tabs = within(screen.getByRole("tablist")).getAllByRole("tab").map((t) => t.textContent);
-    expect(tabs).toEqual(["Home", "Posts", "Timeline", "Calendar", "Resources", "Photos", "Directory"]);
+    expect(tabs).toEqual(["Home", "Posts", "Timeline", "Calendar", "Resources", "Photos", "Discussions", "Directory"]);
     cleanup();
     localStorage.setItem(KEY, JSON.stringify(base("u-s-ann")));
     mount("/class/ENG-1");
     await screen.findByRole("tablist");
-    expect(screen.queryByRole("tab", { name: /Discussions/ })).toBeNull();
+    expect(within(screen.getByRole("tablist")).getByRole("tab", { name: /Discussions/ })).toBeInTheDocument();
   });
 });
 
