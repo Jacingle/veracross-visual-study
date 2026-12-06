@@ -16,6 +16,8 @@ export type Course = {
 };
 export type Student = {
   email?: string;
+  /** The household this student lives in (see households.ts), when they have one. */
+  household?: string;
   id: string; first: string; last: string; grade: number; address: string; homePhone: string;
   parents: { name: string; mobile: string; email: string }[];
 };

@@ -30,6 +30,7 @@ import type { ReviewSettings } from './schedule-review';
 import type { Workspace } from './workspaces';
 import type { Room } from './rooms';
 import type { Department } from './departments';
+import { fullAddress, householdOf, type Household } from './households';
 import { DEFAULT_DOC_LAYOUT, defaultPortals, type DocLayout, type PortalRec } from './axiom';
 
 export const BACKGROUNDS: { key: string; label: string; src: string }[] = [
@@ -121,6 +122,8 @@ export type State = {
   rooms?: Room[];
   /** Departments (subjects) courses belong to. Until an administrator changes them, the default list (see departments.ts) applies. */
   departments?: Department[];
+  /** Family homes: address, home phone and which students and parents live there (see households.ts). */
+  households?: Household[];
   /** Axiom workspaces: personal and shared folders of bookmarks and reports. */
   workspaces?: Workspace[];
 };
@@ -324,8 +327,13 @@ export function SchoolStoreProvider({ children }: { children: ReactNode }) {
   useMemo(() => {
     const aideSet = new Set(s.sections.flatMap((c) => c.aideIds ?? []));
     EXTRA.teachers = s.users.filter((u) => (hasRole(u, "teacher") || aideSet.has(u.personId)) && u.personId).map((u) => ({ id: u.personId, prefix: u.prefix ?? "", first: u.preferred || u.first, last: u.last, email: u.email, dept: "", title: "Faculty" }));
-    EXTRA.students = s.users.filter((u) => hasRole(u, "student") && u.personId).map((u) => ({ id: u.personId, first: u.preferred || u.first, last: u.last, email: u.email, grade: u.grade ?? 9, address: [u.address, u.city, u.state, u.postal].filter(Boolean).join(", "), homePhone: u.phone ?? "", parents: [] }));
-  }, [s.users, s.sections]);
+    EXTRA.students = s.users.filter((u) => hasRole(u, "student") && u.personId).map((u) => {
+      // A student's address, home phone and parents come from their household; people without one keep what is on their own record.
+      const home = householdOf(s.households ?? [], u);
+      const parents = s.users.filter((p) => hasRole(p, "parent") && p.active && ((u.parents ?? []).includes(p.personId) || (!!home && p.household === home.id)));
+      return { id: u.personId, first: u.preferred || u.first, last: u.last, email: u.email, grade: u.grade ?? 9, ...(home ? { household: home.id } : {}), address: home ? fullAddress(home) : [u.address, u.city, u.state, u.postal].filter(Boolean).join(", "), homePhone: home ? home.phone : u.phone ?? "", parents: parents.map((p) => ({ name: `${p.first} ${p.last}`, mobile: p.mobile ?? "", email: p.email })) };
+    });
+  }, [s.users, s.sections, s.households]);
   // The signed-in person, shown with the portal they are using. An account can hold several roles, so the portal
   // in use decides which records they see; switching it asks Cloud for that portal's records.
   const signedIn = s.users.find((u) => u.id === s.sessionId && u.active) ?? null;

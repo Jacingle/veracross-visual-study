@@ -9,10 +9,11 @@ import { Button } from "@/components/ui/button";
 import { catalogCounts, clearCatalog } from "@/lib/clear-catalog";
 import { downloadCsv } from "@/lib/admin-tools";
 import {
-  applyClasses, applyCourses, applyUsers, autoMap, classesRows, coursesRows, FIELDS, KIND_LABEL, mappingProblem, parseCsv, planClasses, planCourses, planUsers, templateRows, usersRows,
+  applyClasses, applyCourses, applyHouseholds, applyUsers, autoMap, classesRows, coursesRows, FIELDS, householdsRows, KIND_LABEL, mappingProblem, parseCsv, planClasses, planCourses, planHouseholds, planUsers, templateRows, usersRows,
   type Kind, type Mapping, type Plan,
 } from "@/lib/import-export";
 import { pageHead } from "@/lib/head";
+import { linkHouseholds } from "@/lib/households";
 import { BLANK_SITE, useSchool } from "@/lib/school-store";
 
 export const Route = createFileRoute("/admin/import-export")({
@@ -21,9 +22,10 @@ export const Route = createFileRoute("/admin/import-export")({
 });
 
 const MAX_ROWS = 5000;
-const KINDS: Kind[] = ["users", "courses", "classes"];
+const KINDS: Kind[] = ["users", "households", "courses", "classes"];
 const BLURB: Record<Kind, string> = {
-  users: "People and their accounts (students, faculty, administrators). Existing people are matched by username.",
+  users: "People and their accounts (students, parents, faculty, administrators). Existing people are matched by username. A Household column puts them in a household.",
+  households: "Family homes: name, address, home phone, and which students and parents live there. Import users first, then list their usernames.",
   courses: "The course catalog. Existing courses are matched by course number.",
   classes: "Scheduled classes with faculty, students, terms, block and room. Import users and courses first.",
 };
@@ -33,7 +35,7 @@ const badge = { add: "bg-vc-success/15 text-vc-success", update: "bg-vc-select t
 const badgeText = { add: "New", update: "Update", unchanged: "No change", error: "Error" } as const;
 
 function ImportExport() {
-  const { users, courses, sections, courseFlags, update } = useSchool();
+  const { users, courses, sections, courseFlags, households = [], update } = useSchool();
   const [kind, setKind] = useState<Kind>("users");
   const [step, setStep] = useState<"upload" | "match" | "review" | "done">("upload");
   const [file, setFile] = useState<{ name: string; table: string[][] } | null>(null);
@@ -43,9 +45,9 @@ function ImportExport() {
   const input = useRef<HTMLInputElement>(null);
   const [clearing, setClearing] = useState(false);
   const [typed, setTyped] = useState("");
-  const counts: Record<Kind, number> = { users: users.length, courses: courses.length, classes: sections.length };
+  const counts: Record<Kind, number> = { users: users.length, households: households.length, courses: courses.length, classes: sections.length };
 
-  const exportKind = (k: Kind) => downloadCsv(`${k}-${stamp()}.csv`, k === "users" ? usersRows(users) : k === "courses" ? coursesRows(courses) : classesRows(sections, users));
+  const exportKind = (k: Kind) => downloadCsv(`${k}-${stamp()}.csv`, k === "users" ? usersRows(users, households) : k === "households" ? householdsRows(households, users) : k === "courses" ? coursesRows(courses) : classesRows(sections, users));
   const reset = () => { setStep("upload"); setFile(null); setMapping([]); setDone(null); setProblemsOnly(false); if (input.current) input.current.value = ""; };
 
   const onFile = async (f: File | undefined) => {
@@ -60,10 +62,11 @@ function ImportExport() {
   const plan = useMemo<AnyPlan | null>(() => {
     if (step !== "review" || !file) return null;
     const newId = () => crypto.randomUUID().slice(0, 8);
-    if (kind === "users") return planUsers(file.table, mapping, users, newId) as AnyPlan;
+    if (kind === "users") return planUsers(file.table, mapping, users, newId, households) as AnyPlan;
+    if (kind === "households") return planHouseholds(file.table, mapping, { households, users }) as AnyPlan;
     if (kind === "courses") return planCourses(file.table, mapping, courses) as AnyPlan;
     return planClasses(file.table, mapping, { sections, courses, users }) as AnyPlan;
-  }, [step, file, kind, mapping, users, courses, sections]);
+  }, [step, file, kind, mapping, users, households, courses, sections]);
 
   const problem = file ? mappingProblem(kind, mapping) : null;
   const setMap = (col: number, key: string) => setMapping((m) => m.map((x, i) => (i === col ? (key || null) : x === key && key ? null : x)));
@@ -71,7 +74,8 @@ function ImportExport() {
 
   const runImport = () => {
     if (!plan || !ready) return;
-    if (kind === "users") update((s) => ({ ...s, users: applyUsers(s.users, plan as never) }));
+    if (kind === "users") update((s) => ({ ...s, users: linkHouseholds(applyUsers(s.users, plan as never)) }));
+    else if (kind === "households") update((s) => ({ ...s, ...applyHouseholds({ households: s.households ?? [], users: s.users }, plan as never) }));
     else if (kind === "courses") update((s) => ({ ...s, courses: applyCourses(s.courses, plan as never) }));
     else update((s) => ({ ...s, ...applyClasses(s.sections, s.courseFlags, plan as never, BLANK_SITE) }));
     setDone({ add: plan.counts.add, update: plan.counts.update, skipped: plan.counts.error });

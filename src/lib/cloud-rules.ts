@@ -3,7 +3,7 @@ import { hasRole, type Role, type User } from './auth-rules';
 
 export type Actor = { userId: string; schoolUserId: string; personId: string; role: Role };
 export type Change = { field: string; key?: string; kind: 'map' | 'list' | 'value'; before: unknown; after: unknown };
-const lists = new Set(['users', 'custom', 'courses', 'sections', 'sent', 'purchases', 'schedulingSets', 'portals', 'assignmentTypes', 'workspaces', 'rooms', 'departments']);
+const lists = new Set(['users', 'custom', 'courses', 'sections', 'sent', 'purchases', 'schedulingSets', 'portals', 'assignmentTypes', 'workspaces', 'rooms', 'departments', 'households']);
 const maps = new Set(['scores', 'aStatus', 'pub', 'attendance', 'attNotes', 'comments', 'termGrades', 'submissions', 'weights', 'courseFlags', 'photos', 'fullPhotos']);
 export const fields = [...lists, ...maps, 'attDone', 'settings', 'docLayout', 'scheduleReview', 'school'];
 const equal = (a: unknown, b: unknown) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
@@ -134,6 +134,7 @@ export function scopeSchool(state: State, actor: Actor): State {
   const kidFields = (u: User) => actor.role==='parent'&&mine.has(u.personId) ? {...(u.birthday?{birthday:u.birthday}:{}),...(u.middle?{middle:u.middle}:{}),...(u.parents?{parents:u.parents}:{})} : {};
   const people = new Set([actor.personId,...mine,...out.sections.flatMap(s=>[...s.studentIds,...s.teacherIds,...(s.aideIds??[])])]);
   out.users = out.users.filter(u=>people.has(u.personId)).map(u=>({id:u.id,personId:u.personId,first:u.first,last:u.last,prefix:u.prefix??'',preferred:u.preferred??'',email:u.email,grade:u.grade??9,active:u.active,role:u.role,password:'',...(u.roles?{roles:u.roles}:{}),...kidFields(u)}));
+  out.households = (state.households??[]).filter(h=>state.users.some(u=>u.household===h.id&&people.has(u.personId)));
   out.courses = out.courses.filter(c=>out.sections.some(s=>s.courseNo===c.id));
   out.custom = out.custom.filter(a=>ids.has(a.courseId) && (actor.role==='teacher'||a.published));
   const visible = new Set(out.custom.map(a=>a.id));

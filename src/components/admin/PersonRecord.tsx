@@ -1,9 +1,11 @@
 import { differenceInYears, parseISO } from "date-fns";
-import { ExternalLink, Search } from "lucide-react";
 import { useState } from "react";
 import { AxBanner, AxDetail, AxEmpty, AxField, axInput, type AxGroup } from "@/components/admin/AxiomDetail";
+import { HouseholdPicker } from "@/components/admin/HouseholdPicker";
 import { ChildrenOf, ParentPicker } from "@/components/admin/ParentPicker";
 import { PersonPhoto } from "@/components/common/PersonPhoto";
+import { membersOf } from "@/lib/households";
+import { useSchool } from "@/lib/school-store";
 import { TEACHERS } from "@/lib/sis-data";
 import { hasRole, PORTAL_ORDER, ROLE_LABEL, rolesOf, type Role, type User } from "@/lib/auth-rules";
 
@@ -19,6 +21,10 @@ const readonly = "flex h-[30px] items-center justify-end bg-vc-panel px-2.5 text
 /** A person record like Axiom's Student screen: section menu on the left, three-column General form, photo on the right. */
 export function PersonRecord({ d, set, photoUrl, onReplacePhoto }: { d: PersonDraft; set: (p: Partial<PersonDraft>) => void; photoUrl?: string | undefined; onReplacePhoto: () => void }) {
   const [tab, setTab] = useState("General");
+  const { users, households = [] } = useSchool();
+  // A household holds the address, home phone and parents, so a person in one doesn't repeat them.
+  const home = households.find((h) => h.id === d.household);
+  const fixed = (label: string, text: string) => <AxField label={label}><div className="flex h-[30px] items-center bg-vc-panel px-2.5 text-[13px]" aria-label={label}>{text || "—"}</div></AxField>;
   const groups: AxGroup[] = [{ heading: "General", items: (hasRole(d, "student") ? SIDE : ["General"]).map((l) => ({ id: l, label: l })) }, { heading: "Account", items: [{ id: "Portal Access", label: "Portal Access" }] }];
   const age = d.birthday ? differenceInYears(new Date(), parseISO(d.birthday)) : "";
   const parents = d.parents ?? [];
@@ -54,14 +60,16 @@ export function PersonRecord({ d, set, photoUrl, onReplacePhoto }: { d: PersonDr
             {hasRole(d, "student") && <AxField label="Grade Level"><select aria-label="Grade level" className={sel} value={d.grade ?? 9} onChange={(e) => set({ grade: Number(e.target.value) })}>{Array.from({ length: 13 }, (_, g) => <option key={g} value={g}>{g === 0 ? "Kindergarten" : g}</option>)}</select></AxField>}
           </div>
           <div className={`${col} border-r border-vc-line`}>
-            <AxField label="Household"><div className="flex"><input aria-label="Household" className={axInput} value={d.household ?? ""} onChange={(e) => set({ household: e.target.value })} /><span className="grid h-[30px] w-[34px] shrink-0 place-items-center border border-l-0 border-vc-gray-light/80"><Search className="size-4" /></span><span className="grid h-[30px] w-[34px] shrink-0 place-items-center border border-l-0 border-vc-gray-light/80"><ExternalLink className="size-4" /></span></div></AxField>
+            <HouseholdPicker value={d.household ?? ""} last={d.last} onChange={(id) => set({ household: id })} />
+            {home ? <>{fixed("Address 1", home.address)}{fixed("Address 2", home.address2 ?? "")}{fixed("City, State, Postal", [home.city, [home.state, home.postal].filter(Boolean).join(" ")].filter(Boolean).join(", "))}{fixed("Home Phone", home.phone)}</> : <>
             {T("address", "Address 1", { max: 80 })}{T("address2", "Address 2", { max: 80 })}
             <AxField label="City, State, Postal"><div className="grid grid-cols-[1fr_54px_80px] gap-1"><input aria-label="City" className={axInput} value={d.city ?? ""} onChange={(e) => set({ city: e.target.value })} /><input aria-label="State" className={axInput} maxLength={20} value={d.state ?? ""} onChange={(e) => set({ state: e.target.value })} /><input aria-label="Postal" className={axInput} maxLength={12} value={d.postal ?? ""} onChange={(e) => set({ postal: e.target.value })} /></div></AxField>
-            {T("phone", "Home Phone", { max: 30 })}{T("mobile", "Mobile Phone", { max: 30 })}
+            {T("phone", "Home Phone", { max: 30 })}</>}{T("mobile", "Mobile Phone", { max: 30 })}
             {E("email", "Email 1")}
             {E("email1", "Email 2")}
             <div className="h-[38px]" />
-            {hasRole(d, "student") && [0, 1, 2].map((i) => <ParentPicker key={i} index={i} value={parents[i] ?? ""} last={d.last} taken={parents.filter((p, k) => k !== i && p)} onChange={(v) => setParent(i, v)} />)}
+            {hasRole(d, "student") && home && fixed("Parents", membersOf(users, home.id).parents.map((p) => `${p.first} ${p.last}`).join(", ") || "None in this household yet")}
+            {hasRole(d, "student") && !home && [0, 1, 2].map((i) => <ParentPicker key={i} index={i} value={parents[i] ?? ""} last={d.last} taken={parents.filter((p, k) => k !== i && p)} onChange={(v) => setParent(i, v)} />)}
             {hasRole(d, "parent") && <AxField label="Children"><ChildrenOf personId={d.personId} /></AxField>}
           </div>
           <div className={col}>

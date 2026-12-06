@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { User } from "./auth-rules";
-import { applyClasses, applyCourses, applyUsers, autoMap, classesRows, mappingProblem, parseCsv, parseTerms, planClasses, planCourses, planUsers, usersRows } from "./import-export";
+import { applyClasses, applyCourses, applyHouseholds, applyUsers, autoMap, classesRows, findHousehold, householdsRows, planHouseholds, mappingProblem, parseCsv, parseTerms, planClasses, planCourses, planUsers, usersRows } from "./import-export";
 import type { CourseDef, Section } from "./school-store";
 
 const admin: User = { id: "u-a", email: "boss@x.org", password: "secret", role: "admin", first: "Bo", last: "Ss", personId: "p-a", active: true };
@@ -99,5 +99,61 @@ describe("classes import", () => {
     const rows = classesRows([sec({ teacherIds: ["p-t"], studentIds: ["p-k"], block: "A", room: "1" })], [admin, teacher, kid]);
     const plan = planClasses(rows, autoMap("classes", rows[0]!), ctx([sec({ teacherIds: ["p-t"], studentIds: ["p-k"], block: "A", room: "1" })]));
     expect(plan.rows[0]!.action).toBe("unchanged");
+  });
+});
+
+describe("households import", () => {
+  const kid2: User = { ...kid, id: "u-k2", email: "kid2@x.org", personId: "p-k2", first: "Kay", last: "Two" };
+  const mom: User = { id: "u-m", email: "mom@x.org", username: "mom.a", password: "pw12", role: "parent", first: "Mo", last: "Abbott", personId: "p-m", active: true };
+  const dad: User = { ...mom, id: "u-d", email: "dad@x.org", username: "dad.a", first: "Da", personId: "p-d" };
+  const people = [admin, teacher, kid, kid2, mom, dad];
+  const map = (t: string[][]) => autoMap("households", t[0]!);
+  const ids = () => { let i = 0; return () => `n${++i}`; };
+
+  it("creates a household and links its students and parents by username", () => {
+    const t = [["Household Name", "Address 1", "City", "State", "Postal Code", "Home Phone", "Students", "Parents"], ["Abbott Household", "880 Crescent Lane", "Grosse Pointe Woods", "MI", "48236-2702", "313-970-6325", "kid@x.org", "mom.a; dad.a"]];
+    const plan = planHouseholds(t, map(t), { households: [], users: people, newId: ids() });
+    expect(plan.rows[0]).toMatchObject({ action: "add", label: "Abbott Household" });
+    const out = applyHouseholds({ households: [], users: people }, plan);
+    expect(out.households[0]).toMatchObject({ id: "n1", name: "Abbott", phone: "313-970-6325" });
+    const by = (id: string) => out.users.find((u) => u.personId === id)!;
+    expect([by("p-k").household, by("p-m").household, by("p-d").household]).toEqual(["n1", "n1", "n1"]);
+    expect(by("p-k").parents).toEqual(["p-m", "p-d"]);
+  });
+  it("only the columns given change an existing household; members are replaced only when listed", () => {
+    const home = { id: "h1", name: "Abbott", address: "1 Main", city: "X", state: "MI", postal: "1", phone: "111" };
+    const users = people.map((u) => (["p-k", "p-m"].includes(u.personId) ? { ...u, household: "h1" } : u));
+    const t = [["Household Name", "Home Phone"], ["Abbott", "222"]];
+    const plan = planHouseholds(t, map(t), { households: [home], users, newId: ids() });
+    expect(plan.rows[0]).toMatchObject({ action: "update", changes: ["Home Phone: 111 → 222"] });
+    const out = applyHouseholds({ households: [home], users }, plan);
+    expect(out.households[0]!.phone).toBe("222");
+    expect(out.users.filter((u) => u.household === "h1").map((u) => u.personId).sort()).toEqual(["p-k", "p-m"]);
+    const t2 = [["Household ID", "Students"], ["h1", "kid2@x.org"]];
+    const out2 = applyHouseholds({ households: [home], users }, planHouseholds(t2, map(t2), { households: [home], users }));
+    expect(out2.users.filter((u) => u.household === "h1" && u.role === "student").map((u) => u.personId)).toEqual(["p-k2"]);
+    expect(out2.users.find((u) => u.personId === "p-m")!.household).toBe("h1");
+  });
+  it("explains what is wrong and warns when someone moves", () => {
+    const other = { id: "h9", name: "Other", address: "", city: "", state: "", postal: "", phone: "" };
+    const users = people.map((u) => (u.personId === "p-k" ? { ...u, household: "h9" } : u));
+    const t = [["Household Name", "Students", "Parents"], ["New", "kid@x.org", "ghost"], ["Bad", "mom.a", ""], ["", "", ""]];
+    const plan = planHouseholds(t, map(t), { households: [other], users, newId: ids() });
+    expect(plan.rows[0]!.errors[0]).toMatch(/No active account "ghost"/);
+    expect(plan.rows[1]!.errors[0]).toMatch(/parent, not a student/);
+    expect(plan.rows[2]!.errors[0]).toMatch(/name is required/);
+    const ok = planHouseholds([t[0]!, ["New", "kid@x.org", "mom.a"]], map(t), { households: [other], users, newId: ids() });
+    expect(ok.rows[0]!.warnings).toEqual(["Moves Kid One from Other Household."]);
+  });
+  it("round-trips through export, and users can name a household", () => {
+    const home = { id: "h1", name: "Abbott", address: "1 Main", city: "X", state: "MI", postal: "1", phone: "111" };
+    const users = people.map((u) => (u.personId === "p-k" ? { ...u, household: "h1" } : u));
+    const rows = householdsRows([home], users);
+    expect(planHouseholds(rows, map(rows), { households: [home], users }).rows[0]!.action).toBe("unchanged");
+    const t = [["Username", "Household"], ["kid2@x.org", "Abbott Household"], ["mom.a", "Nope"]];
+    const plan = planUsers(t, autoMap("users", t[0]!), users, ids(), [home]);
+    expect(plan.rows[0]).toMatchObject({ action: "update", changes: ["Household: — → Abbott Household"] });
+    expect(plan.rows[1]!.errors[0]).toMatch(/no household "Nope"/);
+    expect(findHousehold([home], "abbott")).toMatchObject({ id: "h1" });
   });
 });

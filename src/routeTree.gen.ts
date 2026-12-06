@@ -29,6 +29,7 @@ import { Route as AdminIndexRouteImport } from './routes/admin.index'
 import { Route as AdminAssignmentTypesRouteImport } from './routes/admin.assignment-types'
 import { Route as AdminClassesRouteImport } from './routes/admin.classes'
 import { Route as AdminDepartmentsRouteImport } from './routes/admin.departments'
+import { Route as AdminHouseholdsRouteImport } from './routes/admin.households'
 import { Route as AdminImportExportRouteImport } from './routes/admin.import-export'
 import { Route as AdminMessagesRouteImport } from './routes/admin.messages'
 import { Route as AdminPurchasesRouteImport } from './routes/admin.purchases'
@@ -42,9 +43,9 @@ import { Route as AdminStudentSchedulesRouteImport } from './routes/admin.studen
 import { Route as AdminTermsRouteImport } from './routes/admin.terms'
 import { Route as AdminUsersRouteImport } from './routes/admin.users'
 import { Route as AdminWorkspacesRouteImport } from './routes/admin.workspaces'
+import { Route as AssignmentAssignmentIdRouteImport } from './routes/assignment.$assignmentId'
 import { Route as ClassClassIdRouteImport } from './routes/class.$classId'
 import { Route as GradesClassIdRouteImport } from './routes/grades.$classId'
-import { Route as AssignmentAssignmentIdRouteImport } from './routes/assignment.$assignmentId'
 import { Route as TeacherIndexRouteImport } from './routes/teacher.index'
 import { Route as TeacherNewsRouteImport } from './routes/teacher.news'
 import { Route as TeacherPurchasesRouteImport } from './routes/teacher.purchases'
@@ -159,6 +160,11 @@ const AdminDepartmentsRoute = AdminDepartmentsRouteImport.update({
   path: '/admin/departments',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AdminHouseholdsRoute = AdminHouseholdsRouteImport.update({
+  id: '/admin/households',
+  path: '/admin/households',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AdminImportExportRoute = AdminImportExportRouteImport.update({
   id: '/admin/import-export',
   path: '/admin/import-export',
@@ -224,6 +230,11 @@ const AdminWorkspacesRoute = AdminWorkspacesRouteImport.update({
   path: '/admin/workspaces',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AssignmentAssignmentIdRoute = AssignmentAssignmentIdRouteImport.update({
+  id: '/assignment/$assignmentId',
+  path: '/assignment/$assignmentId',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ClassClassIdRoute = ClassClassIdRouteImport.update({
   id: '/class/$classId',
   path: '/class/$classId',
@@ -232,11 +243,6 @@ const ClassClassIdRoute = ClassClassIdRouteImport.update({
 const GradesClassIdRoute = GradesClassIdRouteImport.update({
   id: '/grades/$classId',
   path: '/grades/$classId',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const AssignmentAssignmentIdRoute = AssignmentAssignmentIdRouteImport.update({
-  id: '/assignment/$assignmentId',
-  path: '/assignment/$assignmentId',
   getParentRoute: () => rootRouteImport,
 } as any)
 const TeacherIndexRoute = TeacherIndexRouteImport.update({
@@ -326,6 +332,7 @@ export interface FileRoutesByFullPath {
   '/admin/assignment-types': typeof AdminAssignmentTypesRoute
   '/admin/classes': typeof AdminClassesRoute
   '/admin/departments': typeof AdminDepartmentsRoute
+  '/admin/households': typeof AdminHouseholdsRoute
   '/admin/import-export': typeof AdminImportExportRoute
   '/admin/messages': typeof AdminMessagesRoute
   '/admin/purchases': typeof AdminPurchasesRoute
@@ -339,9 +346,9 @@ export interface FileRoutesByFullPath {
   '/admin/terms': typeof AdminTermsRoute
   '/admin/users': typeof AdminUsersRoute
   '/admin/workspaces': typeof AdminWorkspacesRoute
+  '/assignment/$assignmentId': typeof AssignmentAssignmentIdRoute
   '/class/$classId': typeof ClassClassIdRoute
   '/grades/$classId': typeof GradesClassIdRoute
-  '/assignment/$assignmentId': typeof AssignmentAssignmentIdRoute
   '/teacher/news': typeof TeacherNewsRoute
   '/teacher/purchases': typeof TeacherPurchasesRoute
   '/admin/': typeof AdminIndexRoute
@@ -377,6 +384,7 @@ export interface FileRoutesByTo {
   '/admin/assignment-types': typeof AdminAssignmentTypesRoute
   '/admin/classes': typeof AdminClassesRoute
   '/admin/departments': typeof AdminDepartmentsRoute
+  '/admin/households': typeof AdminHouseholdsRoute
   '/admin/import-export': typeof AdminImportExportRoute
   '/admin/messages': typeof AdminMessagesRoute
   '/admin/purchases': typeof AdminPurchasesRoute
@@ -390,9 +398,9 @@ export interface FileRoutesByTo {
   '/admin/terms': typeof AdminTermsRoute
   '/admin/users': typeof AdminUsersRoute
   '/admin/workspaces': typeof AdminWorkspacesRoute
+  '/assignment/$assignmentId': typeof AssignmentAssignmentIdRoute
   '/class/$classId': typeof ClassClassIdRoute
   '/grades/$classId': typeof GradesClassIdRoute
-  '/assignment/$assignmentId': typeof AssignmentAssignmentIdRoute
   '/teacher/news': typeof TeacherNewsRoute
   '/teacher/purchases': typeof TeacherPurchasesRoute
   '/admin': typeof AdminIndexRoute
@@ -429,6 +437,7 @@ export interface FileRoutesById {
   '/admin/assignment-types': typeof AdminAssignmentTypesRoute
   '/admin/classes': typeof AdminClassesRoute
   '/admin/departments': typeof AdminDepartmentsRoute
+  '/admin/households': typeof AdminHouseholdsRoute
   '/admin/import-export': typeof AdminImportExportRoute
   '/admin/messages': typeof AdminMessagesRoute
   '/admin/purchases': typeof AdminPurchasesRoute
@@ -442,9 +451,9 @@ export interface FileRoutesById {
   '/admin/terms': typeof AdminTermsRoute
   '/admin/users': typeof AdminUsersRoute
   '/admin/workspaces': typeof AdminWorkspacesRoute
+  '/assignment/$assignmentId': typeof AssignmentAssignmentIdRoute
   '/class/$classId': typeof ClassClassIdRoute
   '/grades/$classId': typeof GradesClassIdRoute
-  '/assignment/$assignmentId': typeof AssignmentAssignmentIdRoute
   '/teacher/news': typeof TeacherNewsRoute
   '/teacher/purchases': typeof TeacherPurchasesRoute
   '/admin/': typeof AdminIndexRoute
@@ -482,6 +491,7 @@ export interface FileRouteTypes {
     | '/admin/assignment-types'
     | '/admin/classes'
     | '/admin/departments'
+    | '/admin/households'
     | '/admin/import-export'
     | '/admin/messages'
     | '/admin/purchases'
@@ -495,9 +505,9 @@ export interface FileRouteTypes {
     | '/admin/terms'
     | '/admin/users'
     | '/admin/workspaces'
+    | '/assignment/$assignmentId'
     | '/class/$classId'
     | '/grades/$classId'
-    | '/assignment/$assignmentId'
     | '/teacher/news'
     | '/teacher/purchases'
     | '/admin/'
@@ -533,6 +543,7 @@ export interface FileRouteTypes {
     | '/admin/assignment-types'
     | '/admin/classes'
     | '/admin/departments'
+    | '/admin/households'
     | '/admin/import-export'
     | '/admin/messages'
     | '/admin/purchases'
@@ -546,9 +557,9 @@ export interface FileRouteTypes {
     | '/admin/terms'
     | '/admin/users'
     | '/admin/workspaces'
+    | '/assignment/$assignmentId'
     | '/class/$classId'
     | '/grades/$classId'
-    | '/assignment/$assignmentId'
     | '/teacher/news'
     | '/teacher/purchases'
     | '/admin'
@@ -584,6 +595,7 @@ export interface FileRouteTypes {
     | '/admin/assignment-types'
     | '/admin/classes'
     | '/admin/departments'
+    | '/admin/households'
     | '/admin/import-export'
     | '/admin/messages'
     | '/admin/purchases'
@@ -597,9 +609,9 @@ export interface FileRouteTypes {
     | '/admin/terms'
     | '/admin/users'
     | '/admin/workspaces'
+    | '/assignment/$assignmentId'
     | '/class/$classId'
     | '/grades/$classId'
-    | '/assignment/$assignmentId'
     | '/teacher/news'
     | '/teacher/purchases'
     | '/admin/'
@@ -636,6 +648,7 @@ export interface RootRouteChildren {
   AdminAssignmentTypesRoute: typeof AdminAssignmentTypesRoute
   AdminClassesRoute: typeof AdminClassesRoute
   AdminDepartmentsRoute: typeof AdminDepartmentsRoute
+  AdminHouseholdsRoute: typeof AdminHouseholdsRoute
   AdminImportExportRoute: typeof AdminImportExportRoute
   AdminMessagesRoute: typeof AdminMessagesRoute
   AdminPurchasesRoute: typeof AdminPurchasesRoute
@@ -649,9 +662,9 @@ export interface RootRouteChildren {
   AdminTermsRoute: typeof AdminTermsRoute
   AdminUsersRoute: typeof AdminUsersRoute
   AdminWorkspacesRoute: typeof AdminWorkspacesRoute
+  AssignmentAssignmentIdRoute: typeof AssignmentAssignmentIdRoute
   ClassClassIdRoute: typeof ClassClassIdRoute
   GradesClassIdRoute: typeof GradesClassIdRoute
-  AssignmentAssignmentIdRoute: typeof AssignmentAssignmentIdRoute
   TeacherNewsRoute: typeof TeacherNewsRoute
   TeacherPurchasesRoute: typeof TeacherPurchasesRoute
   AdminIndexRoute: typeof AdminIndexRoute
@@ -810,6 +823,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminDepartmentsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/admin/households': {
+      id: '/admin/households'
+      path: '/admin/households'
+      fullPath: '/admin/households'
+      preLoaderRoute: typeof AdminHouseholdsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/admin/import-export': {
       id: '/admin/import-export'
       path: '/admin/import-export'
@@ -901,6 +921,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminWorkspacesRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/assignment/$assignmentId': {
+      id: '/assignment/$assignmentId'
+      path: '/assignment/$assignmentId'
+      fullPath: '/assignment/$assignmentId'
+      preLoaderRoute: typeof AssignmentAssignmentIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/class/$classId': {
       id: '/class/$classId'
       path: '/class/$classId'
@@ -913,13 +940,6 @@ declare module '@tanstack/react-router' {
       path: '/grades/$classId'
       fullPath: '/grades/$classId'
       preLoaderRoute: typeof GradesClassIdRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/assignment/$assignmentId': {
-      id: '/assignment/$assignmentId'
-      path: '/assignment/$assignmentId'
-      fullPath: '/assignment/$assignmentId'
-      preLoaderRoute: typeof AssignmentAssignmentIdRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/teacher/': {
@@ -1036,6 +1056,7 @@ const rootRouteChildren: RootRouteChildren = {
   AdminAssignmentTypesRoute: AdminAssignmentTypesRoute,
   AdminClassesRoute: AdminClassesRoute,
   AdminDepartmentsRoute: AdminDepartmentsRoute,
+  AdminHouseholdsRoute: AdminHouseholdsRoute,
   AdminImportExportRoute: AdminImportExportRoute,
   AdminMessagesRoute: AdminMessagesRoute,
   AdminPurchasesRoute: AdminPurchasesRoute,
@@ -1049,9 +1070,9 @@ const rootRouteChildren: RootRouteChildren = {
   AdminTermsRoute: AdminTermsRoute,
   AdminUsersRoute: AdminUsersRoute,
   AdminWorkspacesRoute: AdminWorkspacesRoute,
+  AssignmentAssignmentIdRoute: AssignmentAssignmentIdRoute,
   ClassClassIdRoute: ClassClassIdRoute,
   GradesClassIdRoute: GradesClassIdRoute,
-  AssignmentAssignmentIdRoute: AssignmentAssignmentIdRoute,
   TeacherNewsRoute: TeacherNewsRoute,
   TeacherPurchasesRoute: TeacherPurchasesRoute,
   AdminIndexRoute: AdminIndexRoute,

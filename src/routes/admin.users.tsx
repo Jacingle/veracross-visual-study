@@ -8,6 +8,7 @@ import { z } from "zod";
 import { AxiomShell } from "@/components/admin/AxiomShell";
 import { DeleteUserDialog } from "@/components/admin/DeleteUserDialog";
 import { PersonRecord } from "@/components/admin/PersonRecord";
+import { linkHouseholds } from "@/lib/households";
 import { Switch } from "@/components/ui/switch";
 import { canImpersonate, hasRole, homeFor, loginName, ROLE_LABEL, rolesOf, validateUser, type Role, type User } from "@/lib/auth-rules";
 import { Button } from "@/components/ui/button";
@@ -42,7 +43,7 @@ function UsersPage() {
     const err = validateUser(users, d, edit.id);
     if (err) { toast.error(err); return; }
     if (edit.id === me?.id && !hasRole(d, "admin")) { toast.error("You can't remove your own administrator role."); return; }
-    update((s) => ({ ...s, users: edit.id ? s.users.map((u) => (u.id === edit.id ? { ...u, ...d } : u)) : [...s.users, { id: `u-${crypto.randomUUID().slice(0, 8)}`, ...d }], ...(pending && d.personId ? { photos: { ...s.photos, [d.personId]: pending.url }, fullPhotos: { ...s.fullPhotos, [d.personId]: pending.full } } : {}) }));
+    update((s) => ({ ...s, users: linkHouseholds(edit.id ? s.users.map((u) => (u.id === edit.id ? { ...u, ...d } : u)) : [...s.users, { id: `u-${crypto.randomUUID().slice(0, 8)}`, ...d }]), ...(pending && d.personId ? { photos: { ...s.photos, [d.personId]: pending.url }, fullPhotos: { ...s.fullPhotos, [d.personId]: pending.full } } : {}) }));
     toast.success(edit.id ? "User updated" : `Account created for ${d.username}`); setEdit(null); setPending(null);
   };
   if (edit) {

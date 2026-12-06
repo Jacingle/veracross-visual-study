@@ -1,10 +1,11 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
 import { z } from "zod";
-import { FacultyEntry, HouseholdEntry, StudentEntry } from "@/components/portal/DirectoryCards";
+import { FacultyEntry, HouseholdEntry, StudentEntry, type DirHousehold } from "@/components/portal/DirectoryCards";
 import { FacultyIcon, HouseholdsIcon, StudentsIcon } from "@/components/portal/DirIcons";
 import { PortalShell } from "@/components/portal/PortalShell";
 import { pageHead } from "@/lib/head";
+import { fullAddress, nearbyHouseholds } from "@/lib/households";
 import { useSchool } from "@/lib/school-store";
 import { EXTRA, STUDENTS, TEACHERS, type Student } from "@/lib/sis-data";
 
@@ -48,7 +49,7 @@ function DirRow({ label, name, type, onOpen }: { label: string; name: string; ty
 }
 
 function Dir() {
-  const { users, sections } = useSchool();
+  const { users, sections, households: homes = [], user: me } = useSchool();
   const sp = Route.useSearch();
   const { type = "students", cat, dir, first = "", last = "", city = "", postal = "", loc = "", grade, homeroom = "" } = sp;
   const nav = useNavigate({ from: "/directories" });
@@ -70,11 +71,21 @@ function Dir() {
       .sort((a, b) => a.last.localeCompare(b.last) || a.first.localeCompare(b.first));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [users, sections, first, last, city, postal, loc, wanted, homeroom]);
-  const households = useMemo(() => {
+  // Households come from the household records; students without one are still grouped by family name and address.
+  const households = useMemo<DirHousehold[]>(() => {
     const m = new Map<string, Student[]>();
-    for (const s of students) { const k = `${s.last}|${s.address}`; m.set(k, [...(m.get(k) ?? []), s]); }
-    return [...m.values()].map((kids) => ({ s: kids[0]!, kids }));
-  }, [students]);
+    for (const s of students) { const k = s.household ?? `${s.last}|${s.address}`; m.set(k, [...(m.get(k) ?? []), s]); }
+    return [...m.entries()].map(([k, kids]) => {
+      const home = homes.find((h) => h.id === k);
+      const parents = home ? users.filter((p) => p.role === "parent" && p.active && p.household === home.id).map((p) => ({ name: `${p.first} ${p.last}`, mobile: p.mobile ?? "", email: p.email })) : kids[0]!.parents;
+      return { id: home?.id ?? k, name: home?.name ?? kids[0]!.last, address: home ? fullAddress(home) : kids[0]!.address, phone: home?.phone ?? kids[0]!.homePhone, kids, parents };
+    }).sort((a, b) => a.name.localeCompare(b.name));
+  }, [students, homes, users]);
+  // "Nearby": households within 10 miles of the viewer's own, nearest first. Without a map position for theirs, everyone is listed.
+  const myHome = homes.find((h) => h.id === me?.household);
+  const near = useMemo(() => nearbyHouseholds(homes, myHome, 10), [homes, myHome]);
+  const nearList = useMemo(() => (near ? near.flatMap((n) => { const h = households.find((x) => x.id === n.household.id); return h ? [{ ...h, miles: n.miles }] : []; }) : null), [near, households]);
+  const nearby = dir === "nearby" && type === "households";
   const faculty = [...TEACHERS, ...EXTRA.teachers].filter((t) => users.some((u) => u.personId === t.id && u.active) && has(t.first, first) && has(t.last, last)).sort((a, b) => a.last.localeCompare(b.last) || a.first.localeCompare(b.first));
 
   const go = (next: Record<string, unknown>) => { setShown(PAGE); void nav({ search: next as never }); };
@@ -113,11 +124,11 @@ function Dir() {
   const eyebrow = view === "home" ? "Directory Homepage" : view === "category" ? "Directory Category" : "Directory";
   const title = view === "home" ? HOME_TITLE[type] : view === "category" ? `${TYPE_NAME[type === "faculty" ? "students" : type]} by Grade Level` : listName;
 
-  const items = type === "faculty" ? faculty : type === "households" ? households : students;
-  const lastOf = (x: unknown) => (type === "faculty" ? (x as (typeof faculty)[number]).last : type === "households" ? (x as (typeof households)[number]).s.last : (x as Student).last);
+  const items = type === "faculty" ? faculty : type === "households" ? (nearby && nearList ? nearList : households) : students;
+  const lastOf = (x: unknown) => (type === "faculty" ? (x as (typeof faculty)[number]).last : type === "households" ? (x as DirHousehold).name : (x as Student).last);
   const visible = items.slice(0, shown);
   const groups: { letter: string; rows: unknown[] }[] = [];
-  for (const x of visible) { const L = (lastOf(x)[0] ?? "#").toUpperCase(); const g = groups[groups.length - 1]; if (g && g.letter === L) g.rows.push(x); else groups.push({ letter: L, rows: [x] }); }
+  for (const x of visible) { const L = nearby && nearList ? "" : (lastOf(x)[0] ?? "#").toUpperCase(); const g = groups[groups.length - 1]; if (g && g.letter === L) g.rows.push(x); else groups.push({ letter: L, rows: [x] }); }
 
   return (
     <PortalShell maxWidth={1000}>
@@ -154,11 +165,12 @@ function Dir() {
 
       {view === "list" && (
         <div className="px-[34px] pb-[60px] pt-[30px]">
+          {nearby && !nearList && <p className="mb-4 text-[14px] text-[#888]">Distances need a map position for your household, so every household is listed.</p>}
           {groups.map((g, i) => (
-            <div key={g.letter} className={`grid grid-cols-[156px_minmax(0,1fr)] ${i ? "mt-6 border-t border-[#eee] pt-[26px]" : ""}`}>
-              <div className="text-[46px] font-semibold leading-[52px] text-[#666]">{g.letter}</div>
+            <div key={g.letter} className={`grid ${g.letter ? "grid-cols-[156px_minmax(0,1fr)]" : ""} ${i ? "mt-6 border-t border-[#eee] pt-[26px]" : ""}`}>
+              {g.letter && <div className="text-[46px] font-semibold leading-[52px] text-[#666]">{g.letter}</div>}
               <div className="space-y-[21px]">{g.rows.map((x) => type === "faculty" ? <FacultyEntry key={(x as (typeof faculty)[number]).id} t={x as (typeof faculty)[number]} jobTitle={users.find((u) => u.personId === (x as (typeof faculty)[number]).id)?.jobTitle ?? ""} />
-                : type === "households" ? <HouseholdEntry key={(x as (typeof households)[number]).s.id} s={(x as (typeof households)[number]).s} kids={(x as (typeof households)[number]).kids} />
+                : type === "households" ? <HouseholdEntry key={(x as DirHousehold).id} h={x as DirHousehold} />
                 : <StudentEntry key={(x as Student).id} s={x as Student} />)}</div>
             </div>))}
           {!items.length && <p className="py-10 text-center text-[16px] text-[#888]">No matches.</p>}

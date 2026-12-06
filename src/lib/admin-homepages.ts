@@ -3,7 +3,7 @@
 // Links point only at screens that exist in this app; add a link here when a new screen is built.
 export type AdminPath =
   | "/admin" | "/admin/queries" | "/admin/users" | "/admin/courses" | "/admin/classes" | "/admin/settings" | "/admin/assignment-types"
-  | "/admin/portals" | "/admin/report-layouts" | "/admin/terms" | "/admin/scheduling" | "/admin/student-schedules" | "/admin/workspaces" | "/admin/school" | "/admin/rooms" | "/admin/departments" | "/admin/messages" | "/admin/purchases" | "/admin/import-export";
+  | "/admin/portals" | "/admin/report-layouts" | "/admin/terms" | "/admin/scheduling" | "/admin/student-schedules" | "/admin/workspaces" | "/admin/school" | "/admin/rooms" | "/admin/households" | "/admin/departments" | "/admin/messages" | "/admin/purchases" | "/admin/import-export";
 
 /** Veracross groups homepage links by type: Find queries, Add records, Reports and Configuration. */
 export type LinkKind = "find" | "add" | "report" | "config";
@@ -39,7 +39,7 @@ export const SYSTEM_PAGE: Homepage = {
     { label: "Unpublished Classes", metric: "unpublished", to: "/admin/queries", search: { source: "classes", status: "draft" } },
   ],
   sections: [
-    { title: "Users & Security", groups: [{ heading: "Find", links: [link("Users", "/admin/users"), findPeople] }] },
+    { title: "Users & Security", groups: [{ heading: "Find", links: [link("Users", "/admin/users"), link("Households", "/admin/households"), findPeople] }] },
     { title: "Scheduling", groups: [{ heading: "Reports", links: [link("Student Schedules", "/admin/student-schedules", undefined, "report")] }, { heading: "Configuration", links: [link("School Years & Terms", "/admin/terms"), link("Scheduling Sets", "/admin/scheduling")] }, { heading: "Find", links: [findClasses] }] },
     { title: "Academics", groups: [{ heading: "Configuration", links: [link("Course Setup", "/admin/courses"), link("Classes", "/admin/classes"), link("Departments", "/admin/departments"), link("Rooms", "/admin/rooms"), link("Assignment Types", "/admin/assignment-types"), link("Report Card Layouts", "/admin/report-layouts")] }] },
     { title: "Portals", groups: [{ heading: "Configuration", links: [link("Portals", "/admin/portals"), link("Portal Settings", "/admin/settings"), link("Backgrounds", "/admin/settings")] }] },
@@ -90,7 +90,7 @@ export const HOMEPAGES: Homepage[] = [
     counters: [{ label: "Students", metric: "students", to: "/admin/users", search: { role: "student" } }, { label: "Faculty & Staff", metric: "faculty", to: "/admin/users", search: { role: "teacher" } }, { label: "Inactive Accounts", metric: "inactive", to: "/admin/queries", search: { source: "people", status: "inactive" } }],
     sections: [
       { title: "1. People", groups: [
-        { heading: "Accounts", links: [link("Users & Security", "/admin/users"), add("Add Person", "new-person")] },
+        { heading: "Accounts", links: [link("Users & Security", "/admin/users"), link("Households", "/admin/households"), add("Add Person", "new-person")] },
         { heading: "Import & Export", links: [link("Import & Export Data", "/admin/import-export")] },
         { heading: "Find", links: [link("Queries & Records", "/admin/queries"), link("Inactive Accounts", "/admin/queries", { source: "people", status: "inactive" })] },
       ] },

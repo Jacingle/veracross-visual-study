@@ -9,6 +9,7 @@ export const AXIOM_LINKS = [
   { to: "/admin/classes", label: "Classes", icon: ClipboardList },
   { to: "/admin/departments", label: "Departments", icon: Building2 },
   { to: "/admin/rooms", label: "Rooms", icon: DoorOpen },
+  { to: "/admin/households", label: "Households", icon: Home },
   { to: "/admin/school", label: "School Information", icon: School },
   { to: "/admin/settings", label: "Portal Settings", icon: Palette },
   { to: "/admin/assignment-types", label: "Class Assignment Types", icon: Palette },
