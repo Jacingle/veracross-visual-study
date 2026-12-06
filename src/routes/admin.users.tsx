@@ -15,7 +15,7 @@ import { useSchool } from "@/lib/school-store";
 import { pageHead } from "@/lib/head";
 
 export const Route = createFileRoute("/admin/users")({
-  validateSearch: z.object({ q: z.string().optional(), role: z.enum(["admin", "teacher", "student"]).optional(), add: z.enum(["user"]).optional() }),
+  validateSearch: z.object({ q: z.string().optional(), role: z.enum(["admin", "teacher", "student", "parent"]).optional(), add: z.enum(["user"]).optional() }),
   head: () => pageHead("Axiom · Users & Security", "Create portal accounts, set passwords and roles, and deactivate users."),
   component: UsersPage,
 });
@@ -63,7 +63,7 @@ function UsersPage() {
         <div className="flex flex-wrap items-center gap-3 border-b border-vc-line bg-ax-head px-3 py-2">
           <input aria-label="Filter users" value={q} onChange={(e) => nav({ search: (p) => ({ ...p, q: e.target.value || undefined }), replace: true })} placeholder="Filter by name or username" className="h-7 w-full max-w-72 border border-vc-line bg-background px-2" />
           <select aria-label="Role" value={role ?? ""} onChange={(e) => nav({ search: (p) => ({ ...p, role: (e.target.value || undefined) as Role | undefined }) })} className="h-7 border border-vc-line bg-background px-2">
-            <option value="">All roles</option>{(["admin", "teacher", "student"] as const).map((r) => <option key={r} value={r}>{ROLE_LABEL[r]}</option>)}</select>
+            <option value="">All roles</option>{(["admin", "teacher", "student", "parent"] as const).map((r) => <option key={r} value={r}>{ROLE_LABEL[r]}</option>)}</select>
           <span className="ml-auto text-muted-foreground">{shown.length} of {users.length} accounts</span>
         </div>
         <div className="overflow-x-auto"><table className="admin-grid w-full min-w-[720px]">

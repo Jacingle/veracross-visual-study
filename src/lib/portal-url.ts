@@ -7,7 +7,7 @@ import { ROLE_LABEL, type Role } from "./auth-rules";
 
 export type PortalIdentity = { abbr: string; role: Role };
 
-const ROLES: string[] = ["admin", "teacher", "student"];
+const ROLES: string[] = ["admin", "teacher", "student", "parent"];
 const isRole = (s: string | undefined): s is Role => !!s && ROLES.includes(s);
 
 /** Pages every signed-in person shares are named for people, not files: "/schedule" is "daily-schedule" in the address. */
@@ -16,7 +16,7 @@ const SHARED_INTERNAL: Record<string, string> = Object.fromEntries(Object.entrie
 /** Pages that only exist under /teacher. */
 const TEACHER_ONLY = new Set(["class", "news", "purchases"]);
 /** First segments the app already uses, so a school abbreviation can never be mistaken for one of them. */
-const RESERVED = new Set(["admin", "teacher", "student", "assignments", "attendance", "calendar", "class", "classes", "directories", "grades", "messages", "report-card", "resources", "schedule-report", "schedule", "submit", "updates"]);
+const RESERVED = new Set(["admin", "teacher", "student", "parent", "assignments", "attendance", "calendar", "class", "classes", "directories", "grades", "messages", "report-card", "resources", "schedule-report", "schedule", "submit", "updates"]);
 
 /** School abbreviation for addresses: the first part of the account's email domain (student@ulls.org gives "ulls"). */
 export function portalAbbr(email: string, fallback: string): string {
@@ -78,7 +78,7 @@ export function classIdFromPath(pathname: string): string | null {
   try { return decodeURIComponent(m[1]!); } catch { return m[1]!; }
 }
 
-const HOMES = new Set(["/admin", "/teacher", "/student"]);
+const HOMES = new Set(["/admin", "/teacher", "/student", "/parent"]);
 /** "Daily Schedule | Cedar Ridge Academy" and "Axiom · Class 252-3 | Cedar R..." both become the bare page name. */
 const pageName = (routeTitle: string) => routeTitle.replace(/^Axiom\s*[·-]\s*/i, "").replace(/\s*\|[^|]*$/, "").trim();
 

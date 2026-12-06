@@ -1,5 +1,5 @@
 import type { State, Section } from './school-store';
-import type { Role } from './auth-rules';
+import type { Role, User } from './auth-rules';
 
 export type Actor = { userId: string; schoolUserId: string; personId: string; role: Role };
 export type Change = { field: string; key?: string; kind: 'map' | 'list' | 'value'; before: unknown; after: unknown };
@@ -127,10 +127,13 @@ export function scopeSchool(state: State, actor: Actor): State {
   const out = structuredClone(state);
   out.users = out.users.map(u=>({...u,password:''}));
   if (actor.role === 'admin') return out;
-  out.sections = out.sections.filter(s=>actor.role==='teacher' ? teaches(s,actor) : s.published && s.studentIds.includes(actor.personId));
+  // A parent sees what each of their children sees: the students whose record lists this parent.
+  const mine = new Set(actor.role==='parent' ? state.users.filter(u=>u.role==='student'&&u.active&&(u.parents??[]).includes(actor.personId)).map(u=>u.personId) : [actor.personId]);
+  out.sections = out.sections.filter(s=>actor.role==='teacher' ? teaches(s,actor) : s.published && s.studentIds.some(id=>mine.has(id)));
   const ids = new Set(out.sections.map(s=>s.id));
-  const people = new Set([actor.personId,...out.sections.flatMap(s=>[...s.studentIds,...s.teacherIds,...(s.aideIds??[])])]);
-  out.users = out.users.filter(u=>people.has(u.personId)).map(u=>({id:u.id,personId:u.personId,first:u.first,last:u.last,prefix:u.prefix??'',preferred:u.preferred??'',email:u.email,grade:u.grade??9,active:u.active,role:u.role,password:''}));
+  const kidFields = (u: User) => actor.role==='parent'&&mine.has(u.personId) ? {...(u.birthday?{birthday:u.birthday}:{}),...(u.middle?{middle:u.middle}:{}),...(u.parents?{parents:u.parents}:{})} : {};
+  const people = new Set([actor.personId,...mine,...out.sections.flatMap(s=>[...s.studentIds,...s.teacherIds,...(s.aideIds??[])])]);
+  out.users = out.users.filter(u=>people.has(u.personId)).map(u=>({id:u.id,personId:u.personId,first:u.first,last:u.last,prefix:u.prefix??'',preferred:u.preferred??'',email:u.email,grade:u.grade??9,active:u.active,role:u.role,password:'',...kidFields(u)}));
   out.courses = out.courses.filter(c=>out.sections.some(s=>s.courseNo===c.id));
   out.custom = out.custom.filter(a=>ids.has(a.courseId) && (actor.role==='teacher'||a.published));
   const visible = new Set(out.custom.map(a=>a.id));
@@ -140,7 +143,7 @@ export function scopeSchool(state: State, actor: Actor): State {
       const {section,student,assignment,parts} = keyContext(state,field,key);
       if (!section || !ids.has(section.id)) return false;
       if (actor.role==='teacher') return true;
-      if (student!==actor.personId || (assignment && !visible.has(assignment.id))) return false;
+      if (!mine.has(student??'') || (assignment && !visible.has(assignment.id))) return false;
       if (field==='comments' && !['a','at','d'].includes(key.split('|')[0]??'') && parts.length<3) return false;
       if (field==='scores' && state.pub[key]===false) return false;
       return true;
@@ -148,10 +151,10 @@ export function scopeSchool(state: State, actor: Actor): State {
   }
   for (const field of ['photos','fullPhotos'] as const) out[field] = Object.fromEntries(Object.entries(out[field]).filter(([id])=>people.has(id)));
   out.attDone = out.attDone.filter(k=>ids.has(k.split('|')[0]??''));
-  out.sent = out.sent.filter(m=>m.fromId===actor.personId || (m.audience==='direct'?(m.to??[]).includes(actor.personId):m.audience==='everyone'||m.audience===(actor.role==='student'?'students':'faculty')));
+  out.sent = out.sent.filter(m=>m.fromId===actor.personId || (m.audience==='direct'?(m.to??[]).includes(actor.personId):m.audience==='everyone'||m.audience===(actor.role==='student'||actor.role==='parent'?'students':'faculty')));
   out.purchases = actor.role==='teacher'?out.purchases.filter(p=>p.by===state.users.find(u=>u.id===actor.schoolUserId)?.email):[];
   out.workspaces = [];
-  if (actor.role==='student') out.sections = out.sections.map(s=>({...s,regs:{},website:{...s.website,pageContent:Object.fromEntries(Object.entries(s.website.pageContent??{}).filter(([,p])=>p.published))}}));
+  if (actor.role!=='teacher') out.sections = out.sections.map(s=>({...s,regs:{},website:{...s.website,pageContent:Object.fromEntries(Object.entries(s.website.pageContent??{}).filter(([,p])=>p.published))}}));
   return out;
 }
 

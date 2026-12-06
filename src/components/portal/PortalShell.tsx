@@ -14,10 +14,11 @@ import { SCHOOL } from "@/lib/sis-data";
 import { usePortal } from "@/lib/portal-store";
 import { bgSrc, useInbox, useSchool } from "@/lib/school-store";
 import { NavAssignments, NavCalendar, NavClasses, NavClock, NavDirectory, NavResources, TabLines, TabMegaphone, TabOverview, TabStopwatch, TopHome, TopMail } from "@/components/portal/StudentIcons";
+import { ChildrenNav } from "@/components/parent/ChildMenu";
 import { PortalChooser } from './PortalChooser';
 import { Button } from '@/components/ui/button';
 
-export type Portal = "student" | "teacher";
+export type Portal = "student" | "teacher" | "parent";
 
 type NavIcon = ComponentType<{ className?: string }>;
 /** kind: "custom" icons paint themselves, "solid" lucide icons are filled, "line" icons stay outlined. */
@@ -36,6 +37,12 @@ const NAV = {
     { to: "/teacher/news", label: "School News & Events", icon: BuildingSolid, kind: "custom" },
     { to: "/directories", label: "Directories", icon: DeskPhone, kind: "custom" },
     { to: "/teacher/purchases", label: "Purchase Requests", icon: ReceiptSolid, kind: "custom" },
+  ],
+  // "My Children" comes first and is a menu, so it is added in the nav bar itself (see ChildrenNav).
+  parent: [
+    { to: "/calendar", label: "My Calendar", icon: NavCalendar, kind: "custom" },
+    { to: "/resources", label: "Resources", icon: NavResources, kind: "custom" },
+    { to: "/directories", label: "Directories", icon: NavDirectory, kind: "custom" },
   ],
 } as const satisfies Record<Portal, readonly NavItem[]>;
 
@@ -91,14 +98,16 @@ function Slot({ children, portal, wide, bare, maxWidth, fullWidth }: ShellCfg & 
 }
 
 function Frame({ contentRef, portal, wide, bare, maxWidth, fullWidth }: ShellCfg & { contentRef: (el: HTMLElement | null) => void }) {
-  const { user, settings, logout, photos, update, sections, impersonatorId, stopImpersonating } = useSchool();
+  const { user, users, settings, logout, photos, update, sections, impersonatorId, stopImpersonating } = useSchool();
   const [chooser, setChooser] = useState(false);
   const [crop, setCrop] = useState(false);
   const firstClass = sections.find((c) => c.published && (c.teacherIds.includes(user?.personId ?? "") || c.studentIds.includes(user?.personId ?? "")));
   const { read } = usePortal();
   const inbox = useInbox();
   const nav = useNavigate();
-  const p: Portal = portal ?? (user?.role === "student" ? "student" : "teacher");
+  const p: Portal = portal ?? (user?.role === "student" ? "student" : user?.role === "parent" ? "parent" : "teacher");
+  // A parent looking at one of their children's portals gets a bar to go back, not the administrator one.
+  const viewingChild = users.find((u) => u.id === impersonatorId)?.role === "parent";
   const theme = settings[p];
   const style = { ...(theme.topbar ? { "--vc-topbar": theme.topbar } : {}), ...(theme.navbar ? { "--vc-navbar": theme.navbar } : {}) } as CSSProperties;
   const src = bgSrc(theme.bg);
@@ -111,8 +120,8 @@ function Frame({ contentRef, portal, wide, bare, maxWidth, fullWidth }: ShellCfg
         <div className="relative flex h-[34px] items-center bg-vc-topbar px-3 text-[14px] text-primary-foreground">
           <span className="hidden min-w-0 items-center gap-2 lg:flex">{SCHOOL.logo && <img src={SCHOOL.logo} alt="" className="h-[24px] w-auto max-w-[90px] object-contain" />}<span className="truncate">{SCHOOL.name}</span></span>
           <div className="flex h-[34px] min-w-0 items-stretch sm:absolute sm:left-1/2 sm:top-0 sm:-translate-x-1/2">
-            <Link to={p === "student" ? "/student" : "/teacher"} className="portal-title flex items-center gap-2 whitespace-nowrap bg-vc-navbar px-7 [--cut:var(--vc-navbar)] text-[16px] font-semibold">
-              <TopHome /> {p === "student" ? "Student Portal" : "Faculty Portal"}
+            <Link to={p === "student" ? "/student" : p === "parent" ? "/parent" : "/teacher"} className="portal-title flex items-center gap-2 whitespace-nowrap bg-vc-navbar px-7 [--cut:var(--vc-navbar)] text-[16px] font-semibold">
+              <TopHome /> {p === "student" ? "Student Portal" : p === "parent" ? "Parent Portal" : "Faculty Portal"}
             </Link>
             <Button variant="ghost" aria-label="Switch portal" onClick={() => setChooser(true)} className="mb-[4px] ml-[5px] mt-[4px] h-[26px] w-[54px] shrink-0 skew-x-[16.4deg] rounded-none border border-primary-foreground/30 bg-vc-navbar p-0 text-primary-foreground hover:bg-vc-navbar hover:text-primary-foreground">
                 <span className="flex -skew-x-[16.4deg] items-center justify-center gap-[7px]"><VcLogo className="h-[18px] w-5" /><ChevronDown className="size-[13px]" /></span>
@@ -136,6 +145,7 @@ function Frame({ contentRef, portal, wide, bare, maxWidth, fullWidth }: ShellCfg
           </div>
         </div>
         <nav className="flex min-h-[45px] flex-wrap items-stretch justify-center bg-vc-navbar text-[14px] text-primary-foreground shadow-md">
+          {p === "parent" && <ChildrenNav />}
           {NAV[p].map(({ to, label, icon: Icon, kind }) => (
             <Link key={to} to={to} className="flex items-center gap-2 px-[15px] py-2 text-[13px] [--cut:var(--vc-navbar)] hover:bg-primary-foreground hover:text-vc-navbar hover:[--cut:var(--primary-foreground)]">
               <Icon className={kind === "solid" ? "size-[17px] fill-current stroke-(--cut)" : "size-[17px]"} />{label}
@@ -143,7 +153,7 @@ function Frame({ contentRef, portal, wide, bare, maxWidth, fullWidth }: ShellCfg
           ))}
         </nav>
       </header>
-      {impersonatorId && <div className="relative z-20 flex flex-wrap items-center justify-between gap-2 border-b border-vc-line bg-vc-note px-4 py-1 text-[12px]"><span>Impersonating: <strong>{user?.first} {user?.last}</strong> · {user ? ROLE_LABEL[user.role] : ""}</span><Button variant="ghost" size="sm" className="h-6 text-vc-link-strong" onClick={() => { stopImpersonating(); nav({ to: '/admin/users' }); }}>Return to Administration</Button></div>}
+      {impersonatorId && <div className="relative z-20 flex flex-wrap items-center justify-between gap-2 border-b border-vc-line bg-vc-note px-4 py-1 text-[12px]"><span>{viewingChild ? "Viewing your child's portal" : "Impersonating"}: <strong>{user?.first} {user?.last}</strong> · {user ? ROLE_LABEL[user.role] : ""}</span><Button variant="ghost" size="sm" className="h-6 text-vc-link-strong" onClick={() => { stopImpersonating(); nav({ to: viewingChild ? '/parent' : '/admin/users' }); }}>{viewingChild ? "Return to Parent Portal" : "Return to Administration"}</Button></div>}
       <main className="relative min-h-[calc(100vh-79px)] pb-12 pt-[30px]">
         {src && theme.fullscreen !== false && <img src={src} alt="" width={1920} height={1088} className={`pointer-events-none fixed inset-0 h-full w-full object-cover ${theme.blur ? "blur-[3px]" : ""}`} />}
         {bare ? <div ref={contentRef} style={maxWidth ? { maxWidth } : undefined} className="relative mx-auto w-[calc(100%-2rem)] max-w-[1400px]"><PageLoading /></div>

@@ -2,6 +2,7 @@ import { differenceInYears, parseISO } from "date-fns";
 import { ExternalLink, Search } from "lucide-react";
 import { useState } from "react";
 import { AxBanner, AxDetail, AxEmpty, AxField, axInput, type AxGroup } from "@/components/admin/AxiomDetail";
+import { ChildrenOf, ParentPicker } from "@/components/admin/ParentPicker";
 import { PersonPhoto } from "@/components/common/PersonPhoto";
 import { TEACHERS } from "@/lib/sis-data";
 import { ROLE_LABEL, type Role, type User } from "@/lib/auth-rules";
@@ -37,7 +38,7 @@ export function PersonRecord({ d, set, photoUrl, onReplacePhoto }: { d: PersonDr
             {d.role !== "student" && S("prefix", "Prefix", PREFIXES)}
             {T("first", "First Name", { required: true, max: 40 })}{T("middle", "Middle Name", { max: 40 })}{T("last", "Last Name", { required: true, max: 40 })}
             {S("suffix", "Name Suffix", SUFFIXES)}{T("preferred", "Preferred Name", { max: 40 })}
-            {d.role !== "student" ? T("jobTitle", "Job Title", { max: 80 }) : <div className="h-[38px]" />}
+            {d.role === "teacher" || d.role === "admin" ? T("jobTitle", "Job Title", { max: 80 }) : <div className="h-[38px]" />}
             {S("gender", "Gender", GENDERS)}{S("pronouns", "Pronouns", PRONOUNS)}
             <AxField label="Birthday"><input type="date" aria-label="Birthday" className={axInput} value={d.birthday ?? ""} max={new Date().toISOString().slice(0, 10)} onChange={(e) => set({ birthday: e.target.value })} /></AxField>
             <AxField label="Age"><div className={readonly}>{age}</div></AxField>
@@ -51,7 +52,8 @@ export function PersonRecord({ d, set, photoUrl, onReplacePhoto }: { d: PersonDr
             {E("email", "Email 1")}
             {E("email1", "Email 2")}
             <div className="h-[38px]" />
-            {[0, 1, 2].map((i) => <AxField key={i} label={`Parent ${i + 1}`}><input aria-label={`Parent ${i + 1}`} className={axInput} maxLength={60} value={parents[i] ?? ""} onChange={(e) => setParent(i, e.target.value)} /></AxField>)}
+            {d.role === "student" && [0, 1, 2].map((i) => <ParentPicker key={i} index={i} value={parents[i] ?? ""} last={d.last} taken={parents.filter((p, k) => k !== i && p)} onChange={(v) => setParent(i, v)} />)}
+            {d.role === "parent" && <AxField label="Children"><ChildrenOf personId={d.personId} /></AxField>}
           </div>
           <div className={col}>
             <div className="text-[13px] uppercase text-vc-gray-dark">Photo</div>
@@ -65,7 +67,7 @@ export function PersonRecord({ d, set, photoUrl, onReplacePhoto }: { d: PersonDr
           <AxField label="Username" required><input aria-label="Username" autoComplete="off" className={axInput} maxLength={60} placeholder="for example, jane.smith" value={d.username ?? ""} onChange={(e) => set({ username: e.target.value.replace(/\s/g, "") })} /></AxField>
           <p className="-mt-0.5 mb-1 text-[12px] text-vc-gray">The name used to sign in. It is separate from the email address on the General tab.</p>
           <AxField label="Password" required><div className="flex gap-2"><input aria-label="Password" className={axInput} value={d.password} maxLength={120} onChange={(e) => set({ password: e.target.value })} /><button type="button" onClick={() => set({ password: (d.username ?? "").trim().toLowerCase() })} className="h-[30px] shrink-0 border border-vc-line px-2 text-[12px]">Same as username</button></div></AxField>
-          <AxField label="Role"><select aria-label="Role" className={sel} value={d.role} onChange={(e) => { set({ role: e.target.value as Role, personId: "new" }); if (e.target.value !== "student") setTab("Portal Access"); }}>{(["student", "teacher", "admin"] as const).map((r) => <option key={r} value={r}>{ROLE_LABEL[r]}</option>)}</select></AxField>
+          <AxField label="Role"><select aria-label="Role" className={sel} value={d.role} onChange={(e) => { set({ role: e.target.value as Role, personId: "new" }); if (e.target.value !== "student") setTab("Portal Access"); }}>{(["student", "parent", "teacher", "admin"] as const).map((r) => <option key={r} value={r}>{ROLE_LABEL[r]}</option>)}</select></AxField>
           {d.role === "teacher" && <AxField label="Faculty Record"><select aria-label="Faculty record" className={sel} value={d.personId} onChange={(e) => set({ personId: e.target.value })}><option value="new">+ New faculty record</option><option value="">— none —</option>{TEACHERS.map((t) => <option key={t.id} value={t.id}>{t.first} {t.last}</option>)}</select></AxField>}
           {d.role === "student" && <AxField label="Student Record"><select aria-label="Student record" className={sel} value={d.personId} onChange={(e) => set({ personId: e.target.value })}><option value="new">+ New student record</option><option value="">— none —</option>{d.personId.startsWith("p-") && <option value={d.personId}>{d.first} {d.last} (own record)</option>}</select></AxField>}
         </div>)}

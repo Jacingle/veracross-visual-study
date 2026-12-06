@@ -13,6 +13,7 @@ import campus from "@/assets/campus-bg.jpg";
 import blossoms from "@/assets/faculty-bg.jpg";
 import graduation from "@/assets/portal-bg.jpg";
 import lobby from "@/assets/school-lobby.jpg";
+import sign from "@/assets/school-sign.jpg";
 import painting from "@/assets/class-bg.jpg";
 import { setTypeColors } from "./type-colors";
 import { isOtherClass, normalizeCourseType } from "./course-types";
@@ -37,6 +38,7 @@ export const BACKGROUNDS: { key: string; label: string; src: string }[] = [
   { key: "blossoms", label: "Spring Campus", src: blossoms },
   { key: "painting", label: "Painting", src: painting },
   { key: "school", label: "School Lobby", src: lobby },
+  { key: "sign", label: "University Lion School", src: sign },
 ];
 /** Resolve a background setting: preset key, custom https URL, or "none". */
 export const bgSrc = (v: string) => (v === "none" ? null : BACKGROUNDS.find((b) => b.key === v)?.src ?? (/^(https?:\/\/|data:image\/)/.test(v) ? v : null));
@@ -62,10 +64,11 @@ export const yearLabel = (id: string) => makeYear(Number(id)).label;
 export type PortalTheme = { bg: string; topbar: string; navbar: string; blur: boolean; fullscreen?: boolean };
 /** Bump when DEFAULT_SETTINGS change: browsers that still hold the old untouched defaults pick up the new ones once. */
 const THEME_V = 2;
-export type Settings = { student: PortalTheme; teacher: PortalTheme; login: { bg: string; message: string } };
+export type Settings = { student: PortalTheme; teacher: PortalTheme; parent: PortalTheme; login: { bg: string; message: string } };
 export const DEFAULT_SETTINGS: Settings = {
   student: { bg: "graduation", topbar: "", navbar: "", blur: false },
   teacher: { bg: "school", topbar: "", navbar: "", blur: false },
+  parent: { bg: "sign", topbar: "", navbar: "", blur: false },
   login: { bg: "none", message: "Please log in using your Cedar Ridge username and password." },
 };
 
@@ -138,7 +141,7 @@ function normalize(v: Partial<State>): State {
   }
   const st = { ...DEFAULT_SETTINGS, ...v.settings };
   const { sessionId: _a, impersonatorId: _b, ...rest } = v;
-  return { ...INITIAL, ...rest, sessionId: null, users: v.users ?? [], settings: { student: { ...DEFAULT_SETTINGS.student, ...st.student }, teacher: { ...DEFAULT_SETTINGS.teacher, ...st.teacher }, login: { ...DEFAULT_SETTINGS.login, ...st.login } } } as State;
+  return { ...INITIAL, ...rest, sessionId: null, users: v.users ?? [], settings: { student: { ...DEFAULT_SETTINGS.student, ...st.student }, teacher: { ...DEFAULT_SETTINGS.teacher, ...st.teacher }, parent: { ...DEFAULT_SETTINGS.parent, ...st.parent }, login: { ...DEFAULT_SETTINGS.login, ...st.login } } } as State;
 }
 
 export type SchoolContextValue = State & {
@@ -392,7 +395,7 @@ export const isoDay = (d: Date) => format(d, "yyyy-MM-dd");
 export function useInbox() {
   const { sent, user } = useSchool();
   return useMemo(() => {
-    const aud = user?.role === "student" ? "students" : "faculty";
+    const aud = user?.role === "student" || user?.role === "parent" ? "students" : "faculty";
     const me = user?.personId ?? "";
     const extra = sent
       .filter((m) => (m.audience === "direct" ? (m.to ?? []).includes(me) || m.fromId === me : m.audience === "everyone" || m.audience === aud))

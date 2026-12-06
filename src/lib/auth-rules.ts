@@ -1,11 +1,17 @@
 // Pure sign-in and access rules for the demo accounts (no storage, no React) so they can be tested.
-export type Role = "admin" | "teacher" | "student";
-export type Area = "admin" | "teacher" | "student" | "shared";
+export type Role = "admin" | "teacher" | "student" | "parent";
+export type Area = "admin" | "teacher" | "student" | "parent" | "shared";
 export type User = { id: string; /** Faculty and staff only, e.g. "Math Teacher". */ jobTitle?: string; /** Contact email address. */ email: string; /** Sign-in name, separate from the email. Older accounts without one sign in with their email. */ username?: string; password: string; role: Role; first: string; last: string; personId: string; active: boolean; prefix?: string; suffix?: string; middle?: string; preferred?: string; loginDisabled?: boolean; welcomeSent?: boolean; address?: string; city?: string; state?: string; postal?: string; phone?: string; grade?: number; mobile?: string; address2?: string; gender?: string; pronouns?: string; birthday?: string; household?: string; email1?: string; parents?: string[] };
 
-export const canImpersonate = (actor: User | null, target: User) => actor?.role === "admin" && target.role !== "admin" && target.active;
+/** A student record lists its parents by person id (up to three). */
+export const isChildOf = (child: Pick<User, "parents">, parent: Pick<User, "personId">) => !!parent.personId && (child.parents ?? []).includes(parent.personId);
 
-export const ROLE_LABEL: Record<Role, string> = { admin: "Administrator", teacher: "Faculty", student: "Student" };
+/** Admins can sign in as anyone but another administrator; a parent can open their own children's portals. */
+export const canImpersonate = (actor: User | null, target: User) =>
+  (actor?.role === "admin" && target.role !== "admin" && target.active) ||
+  (actor?.role === "parent" && target.role === "student" && target.active && isChildOf(target, actor));
+
+export const ROLE_LABEL: Record<Role, string> = { admin: "Administrator", teacher: "Faculty", student: "Student", parent: "Parent" };
 
 const norm = (s: string) => s.trim().toLowerCase();
 
@@ -23,11 +29,11 @@ export function findLogin(users: User[], username: string, password: string): Us
 export const loginBlocked = (users: User[], username: string) => users.some((x) => norm(loginName(x)) === norm(username) && x.active && !!x.loginDisabled);
 export const userExists = (users: User[], username: string) => users.some((x) => norm(loginName(x)) === norm(username));
 
-export function homeFor(role: Role): "/admin" | "/teacher" | "/student" {
-  return role === "admin" ? "/admin" : role === "teacher" ? "/teacher" : "/student";
+export function homeFor(role: Role): "/admin" | "/teacher" | "/student" | "/parent" {
+  return role === "admin" ? "/admin" : role === "teacher" ? "/teacher" : role === "parent" ? "/parent" : "/student";
 }
 
-/** Admins can open every portal; faculty and students only their own plus shared pages. */
+/** Admins can open every portal; faculty, students and parents only their own plus shared pages. */
 export function canEnter(role: Role, area: Area): boolean {
   if (role === "admin" || area === "shared") return true;
   return role === area;
@@ -43,4 +49,40 @@ export function validateUser(users: User[], draft: Omit<User, "id">, editingId?:
   if (!draft.first.trim() || !draft.last.trim()) return "First and last name are required.";
   if (draft.password.length < 4) return "Password must be at least 4 characters.";
   return null;
+}
+
+/** Initials for labels like "JI.101-1.CwHw": first, middle and last name. */
+export const initialsOf = (u: Pick<User, "first" | "middle" | "last">) => [u.first, u.middle, u.last].map((s) => (s ?? "").trim()[0] ?? "").join("").toUpperCase();
+
+/** A parent's children, oldest first (birthday; students without one follow by grade level, highest first). */
+export function childrenOf(users: User[], parent: Pick<User, "personId">): User[] {
+  const born = (u: User) => (u.birthday ? Date.parse(u.birthday) : Number.NaN);
+  return users
+    .filter((u) => u.role === "student" && u.active && isChildOf(u, parent))
+    .sort((a, b) => {
+      const x = born(a), y = born(b);
+      if (!Number.isNaN(x) && !Number.isNaN(y) && x !== y) return x - y;
+      return (b.grade ?? 0) - (a.grade ?? 0) || a.first.localeCompare(b.first);
+    });
+}
+
+const edits = (a: string, b: string) => {
+  const d: number[][] = Array.from({ length: a.length + 1 }, (_, i) => [i, ...Array<number>(b.length).fill(0)]);
+  for (let j = 1; j <= b.length; j++) d[0]![j] = j;
+  for (let i = 1; i <= a.length; i++) for (let j = 1; j <= b.length; j++) d[i]![j] = Math.min(d[i - 1]![j]! + 1, d[i]![j - 1]! + 1, d[i - 1]![j - 1]! + (a[i - 1] === b[j - 1] ? 0 : 1));
+  return d[a.length]![b.length]!;
+};
+const nameParts = (s: string) => s.toLowerCase().split(/[\s-]+/).filter(Boolean);
+/** Last names that look alike: the same, one part shared in a hyphenated name, one a start of the other, or a typo apart. */
+export function similarLast(a: string, b: string): boolean {
+  return nameParts(a).some((p) => nameParts(b).some((q) => p === q || (Math.min(p.length, q.length) >= 3 && (p.startsWith(q) || q.startsWith(p))) || (Math.max(p.length, q.length) >= 5 && edits(p, q) <= 1)));
+}
+
+/** Parent accounts to pick from for a student: similar last names first (suggested), then everyone else A to Z. */
+export function parentChoices(users: User[], studentLast: string, taken: string[] = []) {
+  const all = users
+    .filter((u) => u.role === "parent" && u.active && u.personId && !taken.includes(u.personId))
+    .sort((a, b) => a.last.localeCompare(b.last) || a.first.localeCompare(b.first));
+  const suggested = studentLast.trim() ? all.filter((u) => similarLast(u.last, studentLast)) : [];
+  return { suggested, others: all.filter((u) => !suggested.includes(u)) };
 }
