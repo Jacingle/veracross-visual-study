@@ -68,17 +68,17 @@ function Planner() {
                 <div className="flex items-start gap-2">
                   <span className="mt-[7px] size-2.5 shrink-0 border border-vc-line bg-vc-panel" />
                   <div className="min-w-0">
-                    <Link to="/class/$classId" params={{ classId: c.id }} className="block max-w-[165px] overflow-hidden whitespace-nowrap text-[16px] font-normal leading-6 text-vc-site-blue hover:underline">{courseTitle(c)}</Link>
-                    {details && <div className="text-[12.5px] leading-[18px]">
+                    <Link to="/grades/$classId" params={{ classId: c.id }} className="block max-w-[165px] overflow-hidden whitespace-nowrap text-[16px] font-normal leading-6 text-vc-site-blue hover:underline">{courseTitle(c)}</Link>
+                    <div className="text-[12.5px] leading-[18px]">
                       <div className="italic text-vc-gray">{teacherFullNames(c.teacherIds.slice(0, 1), users.map((u) => ({ ...u, id: u.personId, first: u.preferred || u.first })))}</div>
                       <Link to="/class/$classId" params={{ classId: c.id }} target="_blank" rel="noopener noreferrer" className="block text-vc-gray-dark hover:underline">view website</Link>
                       <Link to="/grades/$classId" params={{ classId: c.id }} className="block text-vc-gray-dark hover:underline">view all assignments</Link>
-                    </div>}
+                    </div>
                   </div>
                 </div>
               </div>
               {days.map((d) => (
-                <div key={+d} className={`min-h-[92px] space-y-[7.5px] border-b border-vc-line pb-2 pl-2.5 pr-1.5 pt-2 ${isSameDay(d, today()) ? "bg-vc-now" : ""} ${d.getDay() === 5 ? "border-r" : ""}`}>
+                <div key={+d} className={`min-h-[92px] space-y-[8px] border-b border-vc-line pb-2 pl-2.5 pr-1.5 pt-2 ${isSameDay(d, today()) ? "bg-vc-now" : ""} ${d.getDay() === 5 ? "border-r" : ""}`}>
                   {all.filter((a) => a.courseId === c.id && isSameDay(a.due, d)).map((a) => (
                     <Popover key={a.id}>
                       {details ? (
@@ -87,13 +87,13 @@ function Planner() {
                           <span className="flex items-stretch"><span className="w-[4px] shrink-0 bg-foreground" /><span className="min-w-0 flex-1 px-1.5 py-[3px] text-[13px] leading-[17px]">{a.title}</span></span>
                         </PopoverTrigger>
                       ) : (
-                        <PopoverTrigger className="flex h-[19px] w-full items-stretch border border-vc-gray-light/70 bg-background text-left text-[10px] uppercase shadow-[0_1px_2px_rgba(0,0,0,.15)]">
-                          <span className="w-[3px] shrink-0" style={{ background: categoryColor(weights[a.courseId], a.category) }} />
-                          <span className="min-w-0 flex-1 truncate px-1.5 leading-[17px]">{a.category}</span>
-                          <span className="min-w-[31px] bg-vc-sky px-1.5 text-center text-[10.5px] font-bold leading-[17px] text-vc-site-blue">{done.includes(a.id) ? "Done" : "Due"}</span>
+                        <PopoverTrigger className="flex h-[22px] w-full items-stretch border border-[#aaa] bg-background text-left text-[12px] uppercase shadow-[0_1px_2px_rgba(0,0,0,.2)]">
+                          <span className="w-[4px] shrink-0" style={{ background: categoryColor(weights[a.courseId], a.category) }} />
+                          <span className="min-w-0 flex-1 truncate px-1.5 leading-[20px]">{a.category}</span>
+                          <span className="min-w-[38px] bg-[#e6eefb] px-1.5 text-center text-[12px] font-bold leading-[20px] text-[#2a5d9f]">{done.includes(a.id) ? "Done" : "Due"}</span>
                         </PopoverTrigger>
                       )}
-                      <PopoverContent side="right" align="start" sideOffset={-8} alignOffset={2} className="w-[325px] max-w-[calc(100vw-2rem)] rounded-none border-2 border-foreground bg-background p-0 shadow-[0_2px_10px_rgba(0,0,0,.35)]">
+                      <PopoverContent side="right" align="start" sideOffset={-148} alignOffset={4} className="w-[445px] max-w-[calc(100vw-2rem)] rounded-none border-2 border-foreground bg-background p-0 shadow-[0_2px_10px_rgba(0,0,0,.35)]">
                         <AssignmentMini assignment={a} close={<PopoverClose aria-label="Close" className="grid size-5 place-items-center outline-none"><X className="size-4" strokeWidth={4} /></PopoverClose>} />
                       </PopoverContent>
                     </Popover>

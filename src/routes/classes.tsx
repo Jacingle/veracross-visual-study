@@ -21,13 +21,13 @@ type Glyph = ComponentType<{ className?: string; strokeWidth?: number }>;
 /** One report entry: a tall outlined icon box (or a bare icon), a small caps label and the report links. */
 function Report({ icon: Icon, label, boxed = true, children }: { icon: Glyph; label: string; boxed?: boolean; children: ReactNode }) {
   return (
-    <div className="flex items-start gap-3.5">
+    <div className="flex items-start gap-[14px]">
       {boxed
-        ? <div className="grid h-10 w-[33px] shrink-0 place-items-center border-2 border-vc-gray-light/70 text-vc-gray-light"><Icon className="size-6" strokeWidth={1.5} /></div>
+        ? <div className="grid h-[40px] w-[33px] shrink-0 place-items-center border-2 border-[#c4c4c4] text-[#c4c4c4]"><Icon className="size-6" strokeWidth={1.5} /></div>
         : <Icon className="-ml-1 h-10 w-[38px] shrink-0 text-vc-gray-light" />}
       <div>
-        <div className="text-[14px] font-light uppercase leading-[21px] text-vc-gray">{label}</div>
-        <div className="mt-[5px] text-[16px] leading-6 text-vc-link">{children}</div>
+        <div className="text-[14px] font-light uppercase leading-[20px] tracking-[0.01em] text-[#6f6f6f]">{label}</div>
+        <div className="mt-[7px] text-[16px] font-normal leading-6 text-[#4da6f5]">{children}</div>
       </div>
     </div>
   );
@@ -51,7 +51,7 @@ function Overview() {
       <StudentTabs />
       <div className="px-5 pt-5">
         <h2 className="text-[24px] font-light leading-9 text-foreground/90">Reports</h2>
-        <div className="grid grid-cols-1 gap-x-4 gap-y-[30px] px-[12.5px] pb-16 pt-6 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-x-4 gap-y-[20px] px-[12.5px] pb-[60px] pt-[34px] sm:grid-cols-2">
           <Report icon={BarChart3} label="Progress Report"><Link to="/report-card" target="_blank" rel="noopener noreferrer" className={reportLink}>Mid-Semester 1</Link></Report>
           <Report icon={Clock} label="Schedule"><Link to="/schedule-report" className={reportLink}>Current Class Schedule</Link></Report>
           <Report icon={SproutLine} label="NWEA MAP Growth" boxed={false}>
