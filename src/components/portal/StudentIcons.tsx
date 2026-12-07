@@ -11,6 +11,15 @@ import megaphone from "@/assets/student-icons/megaphone.png";
 import overview from "@/assets/student-icons/overview.png";
 import resources from "@/assets/student-icons/resources.png";
 import stopwatch from "@/assets/student-icons/stopwatch.png";
+import tmail from "@/assets/student-icons/tmail.png";
+import tclock from "@/assets/student-icons/tclock.png";
+import tbook from "@/assets/student-icons/tbook.png";
+import tlist from "@/assets/student-icons/tlist.png";
+import tcheck from "@/assets/student-icons/tcheck.png";
+import tcal from "@/assets/student-icons/tcal.png";
+import tball from "@/assets/student-icons/tball.png";
+import tdir from "@/assets/student-icons/tdir.png";
+import tcloud from "@/assets/student-icons/tcloud.png";
 
 type P = { className?: string; strokeWidth?: number };
 /** w and h are the screenshot's pixels (taken at 2x), shown at half that size. */
@@ -29,3 +38,14 @@ export const TabOverview = mask(overview, 34, 43);
 export const TabStopwatch = mask(stopwatch, 36, 41);
 export const TabMegaphone = mask(megaphone, 42, 39);
 export const TabLines = mask(lines, 40, 27);
+
+// The right-hand column of the student home page (sizes are the screenshot's 2x pixels).
+export const HomeMail = mask(tmail, 72, 55);
+export const HomeClock = mask(tclock, 48, 48);
+export const HomeBook = mask(tbook, 40, 48);
+export const HomeList = mask(tlist, 46, 46);
+export const HomeCheck = mask(tcheck, 48, 48);
+export const HomeCal = mask(tcal, 48, 48);
+export const HomeBall = mask(tball, 48, 48);
+export const HomeDir = mask(tdir, 46, 48);
+export const HomeCloud = mask(tcloud, 29, 20);

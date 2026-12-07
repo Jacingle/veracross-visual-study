@@ -1,17 +1,17 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { addDays, isSameDay } from "date-fns";
-import { BookUser, CalendarCheck, CalendarDays, CloudDownload, Link2 } from "lucide-react";
+import { Link2 } from "lucide-react";
 import { useState, type ComponentType } from "react";
 
 import { PortalShell } from "@/components/portal/PortalShell";
 import { ClassRow } from "@/components/portal/ClassRow";
-import { Basketball, BookRibbon, ClockSolid, ListSquares } from "@/components/portal/icons";
 import { AssignmentDialog } from "@/components/portal/AssignmentDialog";
-import { MailOutline, PlayDisc } from "@/components/portal/icons";
+import { PlayDisc } from "@/components/portal/icons";
 import { Button } from "@/components/ui/button";
 import { events, fmtDay, teacher, today, type Assignment } from "@/lib/sis-data";
 import { usePortal } from "@/lib/portal-store";
 import { useInbox, useStudentAssignments , useMySections } from "@/lib/school-store";
+import { HomeBall, HomeBook, HomeCal, HomeCheck, HomeClock, HomeCloud, HomeDir, HomeList, HomeMail } from "@/components/portal/StudentIcons";
 import { pageHead } from "@/lib/head";
 
 export const Route = createFileRoute("/student")({
@@ -68,19 +68,19 @@ function Home() {
         </section>
         <aside>
           <h2 className={`mb-[11px] ${H2}`}>My Portal</h2>
-          <Link to="/messages" className="group flex h-[62px] items-center gap-3 border border-[#e6e6e6] bg-white pl-[10px] pr-[16px] text-[17px] text-black hover:bg-[#ededed] hover:text-[#58aaf5]">
-            <span className="relative mr-[-3px] shrink-0"><MailOutline className="size-[38px] text-black group-hover:text-[#58aaf5]" /></span>
+          <Link to="/messages" className="group flex h-[62px] items-center gap-[15px] border-2 border-[#ddd] bg-white pl-[20px] pr-[16px] text-[17px] text-black hover:text-[#58aaf5]">
+            <HomeMail className="text-[#bbb] group-hover:text-[#58aaf5]" />
             <span>{unread ? "Unread messages" : "No unread messages"}</span>
-            {unread > 0 && <span className="ml-auto text-[17px] text-black group-hover:text-[#58aaf5]">{unread}</span>}
+            {unread > 0 && <span className="ml-auto text-[17px] font-semibold">{unread}</span>}
           </Link>
           <Link to="/submit" className="mt-[8.5px] flex h-[38px] items-center justify-center gap-2.5 rounded-[3px] border-b-[4px] border-b-vc-success-edge bg-vc-success text-[16px] font-semibold text-primary-foreground [--cut:var(--vc-success)] hover:opacity-90">
             <PlayDisc className="size-[22px]" /> Submit Assignments
           </Link>
           <div className="mt-[8.5px] grid grid-cols-2 gap-2">
-            <Tile to="/schedule" label="Daily Schedule" icon={ClockSolid} warm />
-            <Tile to="/assignments" label="Assignment Planner" icon={BookRibbon} />
-            <Tile to="/classes" label="Classes & Reports" icon={ListSquares} />
-            <Tile to="/schedule" label="My Schedule" icon={CalendarCheck} solid />
+            <Tile to="/schedule" label="Daily Schedule" icon={HomeClock} warm />
+            <Tile to="/assignments" label="Assignment Planner" icon={HomeBook} />
+            <Tile to="/classes" label="Classes & Reports" icon={HomeList} />
+            <Tile to="/schedule" label="My Schedule" icon={HomeCheck} />
           </div>
           <div className="mt-3 flex items-center justify-between">
             <h2 className={H2}>Student Links</h2>
@@ -95,13 +95,13 @@ function Home() {
           )}
           <h2 className={`mb-[11px] ${links.length ? "mt-3" : ""} ${H2}`}>School Links</h2>
           <div className="grid grid-cols-2 gap-2">
-            <Tile to="/calendar" label="School Calendar" icon={CalendarDays} solid />
-            <Tile to="/calendar" label="Athletic Calendar" icon={Basketball} />
-            <Tile to="/directories" label="Student Directory" icon={BookUser} solid />
-            <Tile to="/directories" label="Faculty/Staff Directory" icon={BookUser} solid />
+            <Tile to="/calendar" label="School Calendar" icon={HomeCal} />
+            <Tile to="/calendar" label="Athletic Calendar" icon={HomeBall} />
+            <Tile to="/directories" label="Student Directory" icon={HomeDir} />
+            <Tile to="/directories" label="Faculty/Staff Directory" icon={HomeDir} />
           </div>
           <Link to="/calendar" className="mt-2 flex h-9 items-center justify-center gap-2 bg-vc-tile text-[14px] font-semibold text-vc-tile-fg [--cut:var(--vc-tile)]">
-            <CloudDownload className="size-[18px] fill-current stroke-(--cut)" /> Subscribe to Calendars
+            <HomeCloud /> Subscribe to Calendars
           </Link>
         </aside>
       </div>

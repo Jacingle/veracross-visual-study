@@ -213,8 +213,10 @@ export function SchoolStoreProvider({ children }: { children: ReactNode }) {
     const v = normalize({ ...r.state, ...photosRef.current });
     baseRef.current = v as State;
     // Cloud answers with the portal it actually opened, so this browser and the server always agree.
-    if (r.role !== undefined) withRole(r.role);
-    setS((prev) => ({ ...v as State, sessionId: keepSession && prev.sessionId ? prev.sessionId : r.userId, impersonatorId: keepSession ? prev.impersonatorId ?? null : null, activeRole: r.role ?? prev.activeRole ?? null }));
+    // The portal this browser chose wins over whatever an older answer says; Cloud's answer only fills in when none was chosen.
+    if (!roleRef.current && r.role !== undefined) withRole(r.role);
+    const chosen = roleRef.current ?? r.role ?? null;
+    setS((prev) => ({ ...v as State, sessionId: keepSession && prev.sessionId ? prev.sessionId : r.userId, impersonatorId: keepSession ? prev.impersonatorId ?? null : null, activeRole: chosen ?? prev.activeRole ?? null }));
     lastRaw.current = JSON.stringify(v);
     if (!fromCache) { freshRef.current = true; writeCloudCache(raw); }
   }, [withRole]);
@@ -279,13 +281,14 @@ export function SchoolStoreProvider({ children }: { children: ReactNode }) {
       busy.current = true;
       let retry = false;
       try {
-        const raw = await cloudSaveFn({ data: { token: tokenRef.current, changes: JSON.stringify(batch), role: roleRef.current } });
+        const askedRole = roleRef.current;
+        const raw = await cloudSaveFn({ data: { token: tokenRef.current, changes: JSON.stringify(batch), role: askedRole } });
         const r = JSON.parse(raw) as { state: Partial<State>; rejected: number };
         // Nothing turned down: the saved copy is the old one plus exactly what was sent, so other people's edits are never mistaken for this person's.
         baseRef.current = !r.rejected && baseRef.current ? advanceBase(baseRef.current, batch) : normalize({ ...r.state, photos: baseRef.current?.photos ?? {}, fullPhotos: baseRef.current?.fullPhotos ?? {} }) as State;
         saveSeq.current++;
         failRef.current = 0; writeCloudCache(raw);
-        if (r.rejected && batch.length === changes.length) adopt(raw, true);
+        if (r.rejected && batch.length === changes.length && roleRef.current === askedRole) adopt(raw, true);
       } catch (e) {
         const msg = e instanceof Error ? e.message : "Changes could not be saved.";
         if (/sign in again/i.test(msg)) { toast.error(msg); await refresh(true); }
