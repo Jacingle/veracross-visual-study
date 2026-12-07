@@ -222,8 +222,11 @@ export function SchoolStoreProvider({ children }: { children: ReactNode }) {
     const token = tokenRef.current;
     if (!token) return;
     const seq = saveSeq.current;
+    const asked = roleRef.current;
     try {
-      const raw = await cloudLoadFn({ data: { token, role: roleRef.current } });
+      const raw = await cloudLoadFn({ data: { token, role: asked } });
+      // The portal was switched while this loaded: this copy is for the old portal, so drop it (the new portal's own load follows).
+      if (roleRef.current !== asked) return;
       // Never put an older copy over what is on screen: skip it if a save went through while this loaded, one is still
       // in flight, or there are edits (a photo just added, say) that are not saved yet. They save next, and the newest copy follows.
       const pending = baseRef.current ? changesBetween(baseRef.current, sRef.current) : [];

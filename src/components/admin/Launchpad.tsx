@@ -38,6 +38,7 @@ export function Launchpad({ title, crumbs, actions, recordMenu }: { title: strin
   const ws = useWorkspaces();
   const [panel, setPanel] = useState<PanelId | null>(null);
   const [searching, setSearching] = useState(false);
+  const searched = useRouterState({ select: (r) => r.location.pathname === "/admin/users" ? String((r.location.search as { q?: string }).q ?? "") : "" });
   const [q, setQ] = useState("");
   const [at, setAt] = useState(0);
   const [only, setOnly] = useState<Tag | "ALL">("ALL");
@@ -108,6 +109,7 @@ export function Launchpad({ title, crumbs, actions, recordMenu }: { title: strin
               <div className="flex min-w-0 flex-1 items-center text-[18px] leading-none">
                 {home && <AppLink href={home.path} title={`Back to ${home.title}`} className="relative z-[1] -mr-3 flex h-full shrink-0 items-center bg-white/25 pl-4 pr-7 font-semibold [clip-path:polygon(0_0,calc(100%-12px)_0,100%_50%,calc(100%-12px)_100%,0_100%)] hover:bg-white/35">{home.title}</AppLink>}
                 {home ? <span className="truncate pl-5 font-light" aria-current="page">{title}</span> : <span aria-current="page" className="flex h-full items-center bg-white/25 pl-4 pr-7 font-semibold [clip-path:polygon(0_0,calc(100%-12px)_0,100%_50%,calc(100%-12px)_100%,0_100%)]">{title}</span>}
+                {searched && <span className="truncate pl-4 font-semibold">{searched}</span>}
               </div>)}
             {!white && <><div onClick={(e) => e.stopPropagation()} className="flex shrink-0 items-center gap-2 px-2">{actions}</div><div onClick={(e) => e.stopPropagation()} className="flex shrink-0 items-stretch">{recordMenu ?? <ActionsMenu />}<OrganizeMenu title={title} /></div></>}
           </div>
