@@ -60,11 +60,12 @@ export function Gradebook({ courseId, terms, list: all, roster }: { courseId: st
   // The thin blue line marks today: it sits before the first assignment that is due after it.
   const nowAt = list.findIndex((a) => +a.due > today0);
   const wrap = useRef<HTMLDivElement>(null);
+  const tbl = useRef<HTMLTableElement>(null);
   const mark = useRef<HTMLTableCellElement>(null);
   const [line, setLine] = useState<{ x: number; h: number } | null>(null);
   useLayoutEffect(() => {
     const th = mark.current; const box = wrap.current;
-    setLine(th && box && nowAt > 0 ? { x: th.offsetLeft - 3, h: box.scrollHeight - 22 } : null);
+    setLine(th && box && nowAt > 0 ? { x: th.offsetLeft - 3, h: (tbl.current?.offsetHeight ?? box.scrollHeight) - 8 } : null);
   }, [nowAt, list.length, roster.length, scores]);
   const cell = "h-[25.5px] w-full rounded-[3.6px] bg-[#f6f6f6] text-center text-[8.9px] text-[#545454] shadow-[0_0_0_1px_rgba(0,0,0,.025)]";
   const warm = "bg-[#fdf6e3]";
@@ -80,17 +81,17 @@ export function Gradebook({ courseId, terms, list: all, roster }: { courseId: st
           <div className="relative"><VcSelect aria-label="Assignment type filter" value={type} onChange={(e) => setType(e.target.value)} className={`${sel} !w-[118px]`}><option value="all">All Assignment Types</option>{types.map((t) => <option key={t} value={t}>{t}</option>)}</VcSelect></div>
         </div>
       </div>
-      <div ref={wrap} className="relative overflow-x-auto pb-[14px] pl-[13.7px] pr-[8px] pt-[13.3px]">
-        {line && <span aria-hidden className="pointer-events-none absolute top-[13.3px] z-10 w-[1.5px] bg-[#cfe3f8]" style={{ left: line.x, height: line.h }} />}
-        <table className="border-separate border-spacing-x-[3.6px] border-spacing-y-[4px]">
+      <div ref={wrap} className="relative overflow-x-auto pb-[14px] pl-[13.7px] pr-[8px] pt-[10.5px]">
+        {line && <span aria-hidden className="pointer-events-none absolute top-[14.5px] z-10 w-[1.5px] bg-[#cfe3f8]" style={{ left: line.x, height: line.h }} />}
+        <table ref={tbl} className="border-separate border-spacing-x-[3.6px] border-spacing-y-[4px]">
           <thead><tr>
             <th className="sticky left-0 z-10 min-w-[80px] bg-background" />
-            <th className="h-[75.3px] min-w-[64px] max-w-[64px] rounded-[3.6px] bg-[#ecf4fb] px-1 pb-[8px] text-center align-bottom text-[9.2px] font-bold leading-[11.5px] text-[#182029] shadow-[0_0_0_1px_#e0ebf7]">Calculated Grade</th>
+            <th className="h-[74.4px] min-w-[64px] max-w-[64px] rounded-[3.6px] bg-[#ecf4fb] px-1 pb-[8px] text-center align-bottom text-[9.2px] font-bold leading-[11.5px] text-[#182029] shadow-[0_0_0_1px_#e0ebf7]">Calculated Grade</th>
             {list.map((a, i) => { const hidden = isHidden(a); return (
-              <th key={a.id} ref={i === nowAt ? mark : undefined} className={`group relative h-[75.3px] min-w-[95.7px] max-w-[95.7px] rounded-[3.6px] p-0 text-left align-top font-normal transition-none ${hidden ? warm : "bg-[#f6f6f6]"} shadow-[0_0_0_1px_rgba(0,0,0,.02)] hover:!bg-[#a8adb6]`}>
-                <Link {...link(a)} className="block h-full px-[5.6px] pb-2 pt-[6px]" aria-label={`Open assignment ${a.title}`}>
+              <th key={a.id} ref={i === nowAt ? mark : undefined} className={`group relative h-[74.4px] min-w-[95.7px] max-w-[95.7px] rounded-[3.6px] p-0 text-left align-top font-normal transition-none ${hidden ? warm : "bg-[#f6f6f6]"} shadow-[0_0_0_1px_rgba(0,0,0,.02)] hover:!bg-[#a8adb6]`}>
+                <Link {...link(a)} className="flex h-full flex-col items-start px-[5.6px] pb-2 pt-[6px]" aria-label={`Open assignment ${a.title}`}>
                   <span style={chip(a.category)} className="inline-block h-[10.2px] rounded-[1.5px] px-[3px] text-[5.9px] font-bold uppercase leading-[10.2px] tracking-[0.02em] text-primary-foreground">{a.category}</span>
-                  <span className="mt-[4px] line-clamp-2 break-words text-[8.9px] font-bold leading-[10.7px] text-[#252525]" title={a.title}>{a.title}</span>
+                  <span className="mt-[3.5px] line-clamp-2 break-words text-[8.9px] font-bold leading-[10.7px] text-[#252525]" title={a.title}>{a.title}</span>
                   <span className="absolute bottom-[10px] left-[5.6px] text-[8.4px] text-[#a7a7a7] group-hover:text-[#8a8f99]">{format(a.due, "MMM dd")}</span>
                   <span className="absolute bottom-[9px] right-[6px] hidden items-center gap-[3px] text-[8.2px] font-bold uppercase text-[#1b1f27] group-hover:flex"><Pencil className="size-[9px]" fill="currentColor" />Edit</span>
                 </Link>
@@ -109,16 +110,9 @@ export function Gradebook({ courseId, terms, list: all, roster }: { courseId: st
                   <td key={a.id} className="relative p-0">
                     <input aria-label={`${s.first} ${s.last} – ${a.title}`} value={v === "" ? "" : v} placeholder="-" inputMode="decimal"
                       onChange={(e) => { if (isScoreInput(e.target.value)) set(a.id, s.id, e.target.value); else toast.error("Scores must be numbers"); }}
-                      className={`${cell} ${hidden ? warm : ""} outline-none placeholder:text-[#8a8a8a] focus:bg-vc-select ${low ? "text-destructive" : ""}`} />
+                      className={`block ${cell} ${hidden ? warm : ""} outline-none placeholder:text-[#8a8a8a] focus:bg-vc-select ${low ? "text-destructive" : ""}`} />
                     {drop !== "Closed" && <span aria-hidden title={`Dropbox: ${drop}`} className="pointer-events-none absolute bottom-[2px] left-[2px] size-0 border-b-[6px] border-r-[6px] border-r-transparent" style={{ borderBottomColor: drop === "Received" ? "#4caf7a" : "#f2a33a" }} />}
                   </td>); })}
-              </tr>); })}
-            <tr><td colSpan={list.length + 2}><div className="h-1 bg-vc-line/40" /></td></tr>
-            {stats.map(([label, fn]) => { const g = fn(avgList); return (
-              <tr key={label}>
-                <td className="sticky left-0 z-10 bg-background pr-[6px] text-right text-[8.4px] text-[#8a8a8a]">{label}</td>
-                <td className="h-[25.5px] rounded-[3.6px] bg-[#ecf4fb] text-center text-[8.9px] text-[#38414a]">{g !== null ? fmtGrade(g) : "—"}</td>
-                {list.map((a) => { const r = fn(nums(a)); return <td key={a.id} className={`h-[25.5px] rounded-[3.6px] text-center text-[8.9px] text-[#545454] ${isHidden(a) ? warm : "bg-[#f6f6f6]"}`}>{r !== null ? fmtGrade(r) : ""}</td>; })}
               </tr>); })}
           </tbody>
         </table>
