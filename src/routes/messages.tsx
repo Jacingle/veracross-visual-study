@@ -8,6 +8,7 @@ import { MailEditor } from "@/components/common/MailEditor";
 import { PersonPhoto } from "@/components/common/PersonPhoto";
 import { PortalShell } from "@/components/portal/PortalShell";
 import { usePortal } from "@/lib/portal-store";
+import { linkedParents } from "@/lib/recipients";
 import { useInbox, useMySections, useSchool, useSection } from "@/lib/school-store";
 import { sanitizeHtml } from "@/lib/sanitize-html";
 import { pageHead } from "@/lib/head";
@@ -167,7 +168,7 @@ function Messages() {
 /** Teachers write school mail here: a full page (not a pop-up) in the same frame as a message. Delivered inside the portal only. */
 function Compose({ cls, aud }: { cls?: string | undefined; aud: "parents" | "students" | "all" }) {
   const nav = useNavigate({ from: "/messages" });
-  const { user, update } = useSchool();
+  const { user, users, update } = useSchool();
   // The class can be chosen right on the page, so a message can be started from anywhere.
   const mine = useMySections();
   const [clsId, setClsId] = useState(cls ?? "");
@@ -187,11 +188,15 @@ function Compose({ cls, aud }: { cls?: string | undefined; aud: "parents" | "stu
     if (!subject.trim()) { toast.error("Add a subject first."); return; }
     if (!text.trim()) { toast.error("Write a message first."); return; }
     const name = `${user.prefix ? `${user.prefix} ` : ""}${user.preferred || user.first} ${user.last}`.trim();
+    // Delivered inside the portal only: each student's inbox and the inbox of every parent account linked to those students.
+    const kids = roster.map((r) => r.id);
+    const to = [...(audience === "parents" ? [] : kids), ...(audience === "students" ? [] : linkedParents(users, kids))];
+    if (!to.length) { toast.error("No parent accounts are linked to the students in this class yet."); return; }
     update((x) => ({ ...x, sent: [{
       id: `m-${crypto.randomUUID().slice(0, 8)}`, from: name, fromId: user.personId, list: GENERAL, subject: subject.trim(), body: sanitizeHtml(html), html: true,
-      audience: "direct", date: new Date().toISOString(), to: audience === "parents" ? [] : roster.map((r) => r.id), parentsOf: audience === "students" ? [] : roster.map((r) => r.id),
+      audience: "direct", date: new Date().toISOString(), to, parentsOf: audience === "students" ? [] : kids,
     }, ...x.sent] }));
-    toast.success(`Email sent to ${who.toLowerCase()} of ${label}`);
+    toast.success(`Message sent to ${to.length} ${to.length === 1 ? "person" : "people"}: ${who.toLowerCase()} of ${label}`);
     nav({ search: { view: "recent" } });
   };
   const seg = (v: "parents" | "students" | "all", t: string) => <button key={v} type="button" aria-pressed={audience === v} onClick={() => setAudience(v)} className={`h-[26px] border border-[#d4d4d4] px-3 text-[12px] ${audience === v ? "bg-vc-link text-white" : "bg-white text-[#444]"}`}>{t}</button>;

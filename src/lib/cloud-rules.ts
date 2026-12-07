@@ -132,8 +132,12 @@ export function scopeSchool(state: State, actor: Actor): State {
   out.sections = out.sections.filter(s=>actor.role==='teacher' ? teaches(s,actor) : s.published && s.studentIds.some(id=>mine.has(id)));
   const ids = new Set(out.sections.map(s=>s.id));
   const kidFields = (u: User) => actor.role==='parent'&&mine.has(u.personId) ? {...(u.birthday?{birthday:u.birthday}:{}),...(u.middle?{middle:u.middle}:{}),...(u.parents?{parents:u.parents}:{})} : {};
-  const people = new Set([actor.personId,...mine,...out.sections.flatMap(s=>[...s.studentIds,...s.teacherIds,...(s.aideIds??[])])]);
-  out.users = out.users.filter(u=>people.has(u.personId)).map(u=>({id:u.id,personId:u.personId,first:u.first,last:u.last,prefix:u.prefix??'',preferred:u.preferred??'',email:u.email,grade:u.grade??9,active:u.active,role:u.role,password:'',...(u.roles?{roles:u.roles}:{}),...kidFields(u)}));
+  // A teacher's class directory also shows each student's address, phones and parents, so those records come along (only for students in their classes).
+  const roster = new Set(actor.role==='teacher' ? out.sections.flatMap(s=>s.studentIds) : []);
+  const kin = new Set(actor.role==='teacher' ? state.users.filter(p=>hasRole(p,'parent')&&p.active&&state.users.some(u=>roster.has(u.personId)&&((u.parents??[]).includes(p.personId)||(!!p.household&&p.household===u.household)))).map(p=>p.personId) : []);
+  const contactFields = (u: User) => !roster.has(u.personId)&&!kin.has(u.personId) ? {} : Object.fromEntries((['household','phone','mobile','address','address2','city','state','postal','parents'] as const).filter(k=>u[k]!==undefined&&u[k]!=='').map(k=>[k,u[k]])) as Partial<Pick<User,'household'|'phone'|'mobile'|'address'|'address2'|'city'|'state'|'postal'|'parents'>>;
+  const people = new Set([actor.personId,...mine,...kin,...out.sections.flatMap(s=>[...s.studentIds,...s.teacherIds,...(s.aideIds??[])])]);
+  out.users = out.users.filter(u=>people.has(u.personId)).map(u=>({id:u.id,personId:u.personId,first:u.first,last:u.last,prefix:u.prefix??'',preferred:u.preferred??'',email:u.email,grade:u.grade??9,active:u.active,role:u.role,password:'',...(u.roles?{roles:u.roles}:{}),...kidFields(u),...contactFields(u)}));
   out.households = (state.households??[]).filter(h=>state.users.some(u=>u.household===h.id&&people.has(u.personId)));
   out.courses = out.courses.filter(c=>out.sections.some(s=>s.courseNo===c.id));
   out.custom = out.custom.filter(a=>ids.has(a.courseId) && (actor.role==='teacher'||a.published));
