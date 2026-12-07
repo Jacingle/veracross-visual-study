@@ -1,15 +1,16 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { isOtherClass } from "@/lib/course-types";
 import { addDays, format, isSameDay } from "date-fns";
-import { BookOpen, BookUser, CalendarDays, ChevronDown, ClipboardCheck, ClipboardList, FileText, Globe, LayoutGrid, Library, Mail, Menu, MessageSquarePlus, Notebook, PanelTop, NotebookPen, Pencil, Plus, Repeat, Search, ShoppingCart, SquareUserRound, UserRound, Users, Link2 } from "lucide-react";
+import { BookOpen, ChevronDown, ClipboardCheck, ClipboardList, FileText, Globe, LayoutGrid, Library, Mail, Menu, MessageSquarePlus, Notebook, PanelTop, NotebookPen, Pencil, Plus, Repeat, Search, ShoppingCart, SquareUserRound, UserRound, Users, Link2 } from "lucide-react";
 import { useMemo, useState, type ComponentType, type ReactNode } from "react";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { PortalShell } from "@/components/portal/PortalShell";
-import { Basketball as BasketballIcon, BookRibbon, CartSolid, DocSolid, GridSolid, SharpEnvelope, SquareDot, UserDisc } from "@/components/portal/icons";
+import { CartSolid, DocSolid, GridSolid, SharpEnvelope, SquareDot, UserDisc } from "@/components/portal/icons";
 import { ALL_ASSIGNMENTS, today } from "@/lib/sis-data";
 import { isoDay, toAssignment, useMySections, useSchool } from "@/lib/school-store";
 import { meetingsOn } from "@/lib/scheduling";
 import { scheduleTime } from "@/lib/student-presentation";
+import { HomeBall, HomeBook, HomeCal, HomeDir } from "@/components/portal/StudentIcons";
 import { pageHead } from "@/lib/head";
 
 export const Route = createFileRoute("/teacher/")({
@@ -131,9 +132,9 @@ function TeacherHome() {
           <h2 className={`mb-[11px] ${h2}`}>Faculty Portal</h2>
           <div className="grid grid-cols-2 gap-2">
             <Tile to="/resources" label="My Library" icon={GridSolid} />
-            {first ? <Link to="/teacher/class/$classId" params={{ classId: first }} search={{ tab: "assignments" }} className="flex h-[74px] flex-col items-center justify-between pb-1 pt-2.5 text-[14px] leading-[22px] bg-vc-tile text-vc-tile-fg [--cut:var(--vc-tile)]"><BookRibbon className="size-6" />Lesson Planner</Link> : <span className="flex h-[74px] flex-col items-center justify-between pb-1 pt-2.5 text-[14px] leading-[22px] bg-vc-tile text-vc-tile-fg"><BookRibbon className="size-6 text-[#336d91]" />Lesson Planner</span>}
+            {first ? <Link to="/teacher/class/$classId" params={{ classId: first }} search={{ tab: "assignments" }} className="flex h-[74px] flex-col items-center justify-between pb-1 pt-2.5 text-[14px] leading-[22px] bg-vc-tile text-vc-tile-fg [--cut:var(--vc-tile)]"><HomeBook />Lesson Planner</Link> : <span className="flex h-[74px] flex-col items-center justify-between pb-1 pt-2.5 text-[14px] leading-[22px] bg-vc-tile text-vc-tile-fg"><BookRibbon className="size-6 text-[#336d91]" />Lesson Planner</span>}
             <Tile to="/messages" label="My Messages" icon={SharpEnvelope} />
-            <Tile to="/calendar" label="My Calendar" icon={CalendarDays} solid />
+            <Tile to="/calendar" label="My Calendar" icon={HomeCal} />
           </div>
           <div className="mt-[17px] grid grid-cols-2 gap-2">
             <Link to="/calendar" className={blueBtn}><SquareDot className="size-[15px] text-[#3d7099] [--cut:#eaf4fa]" />Class Schedule</Link>
@@ -153,10 +154,10 @@ function TeacherHome() {
           </div>
           <h2 className={`mb-[11px] mt-3 ${h2}`}>School Links</h2>
           <div className="grid grid-cols-2 gap-2">
-            <Tile to="/calendar" label="School Calendar" icon={CalendarDays} solid />
-            <Tile to="/calendar" label="Athletic Calendar" icon={BasketballIcon} />
-            <Tile to="/directories" search={{ type: "students" }} label="Student Directory" icon={BookUser} solid />
-            <Tile to="/directories" search={{ type: "faculty" }} label="Faculty/Staff Directory" icon={BookUser} solid />
+            <Tile to="/calendar" label="School Calendar" icon={HomeCal} />
+            <Tile to="/calendar" label="Athletic Calendar" icon={HomeBall} />
+            <Tile to="/directories" search={{ type: "students" }} label="Student Directory" icon={HomeDir} />
+            <Tile to="/directories" search={{ type: "faculty" }} label="Faculty/Staff Directory" icon={HomeDir} />
           </div>
           <h2 className={`mb-[11px] mt-3 ${h2}`}>Faculty Links</h2>
           <div className="grid grid-cols-2 gap-2"><Link to="/calendar" className={btn}><ClipboardList className="size-[15px]" />Exam Calendar</Link>{first ? <Link to="/teacher/class/$classId" params={{ classId: first }} search={{ tab: "settings" }} className={btn}><Repeat className="size-[15px]" />Setup Classes</Link> : <span className={btn}>Setup Classes</span>}</div>
