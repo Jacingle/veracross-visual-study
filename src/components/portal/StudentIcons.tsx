@@ -23,7 +23,7 @@ import tcloud from "@/assets/student-icons/tcloud.png";
 
 type P = { className?: string; strokeWidth?: number };
 /** w and h are the screenshot's pixels (taken at 2x), shown at half that size. */
-const mask = (src: string, w: number, h: number) => ({ className = "" }: P) => (
+export const mask = (src: string, w: number, h: number) => ({ className = "" }: P) => (
   <span aria-hidden className={`inline-block shrink-0 bg-current ${className}`} style={{ width: w / 2, height: h / 2, WebkitMaskImage: `url(${src})`, maskImage: `url(${src})`, WebkitMaskSize: "100% 100%", maskSize: "100% 100%", WebkitMaskRepeat: "no-repeat", maskRepeat: "no-repeat" }} />
 );
 export const NavClasses = mask(classes, 32, 32);

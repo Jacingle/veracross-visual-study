@@ -1,7 +1,8 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { fmtGrade } from "@/lib/fmt-grade";
 import { VcSelect } from '@/components/teacher/VcSelect';
-import { Bell, Book, Calendar, ChevronLeft, ChevronRight, Image, Library, MessageSquareText, PanelsTopLeft, Pencil, Settings, UsersRound } from "lucide-react";
+import { Book, ChevronLeft, ChevronRight, PanelsTopLeft } from "lucide-react"
+import { Satt, Sbell, Scal, Sclass, Sgb, Sgr, Spho, Sset, Sstu, Sweb } from "@/components/portal/FacultyIcons";
 import { Component, useEffect, useRef, useState, type ReactNode } from "react";
 import { z } from "zod";
 import { GradebookIcon, WebsiteIcon } from "@/components/portal/icons";
@@ -21,10 +22,10 @@ import { isoDay, rosterOf, useMySections, useSchool, useSectionAssignments, type
 import { pageHead } from "@/lib/head";
 
 const TABS = [
-  { id: "overview", label: "Students", icon: UsersRound }, { id: "attendance", label: "Attendance", icon: Pencil },
-  { id: "gradebook", label: "Gradebook", icon: GradebookIcon }, { id: "grades", label: "Grades & Comments", icon: MessageSquareText },
-  { id: "notifications", label: "Notifications", icon: Bell }, { id: "calendar", label: "Calendar", icon: Calendar },
-  { id: "website", label: "Website", icon: WebsiteIcon }, { id: "photos", label: "Photos", icon: Image }, { id: "settings", label: "Settings", icon: Settings },
+  { id: "overview", label: "Students", icon: Sstu }, { id: "attendance", label: "Attendance", icon: Satt },
+  { id: "gradebook", label: "Gradebook", icon: Sgb }, { id: "grades", label: "Grades & Comments", icon: Sgr },
+  { id: "notifications", label: "Notifications", icon: Sbell }, { id: "calendar", label: "Calendar", icon: Scal },
+  { id: "website", label: "Website", icon: Sweb }, { id: "photos", label: "Photos", icon: Spho }, { id: "settings", label: "Settings", icon: Sset },
 ] as const;
 /** Pages reached from inside the gradebook; the Gradebook item stays selected while on them. */
 const UNDER_GRADEBOOK = ["assignments", "weights", "reports"];
@@ -75,9 +76,10 @@ function Manager({ c, mine }: { c: Section; mine: Section[] }) {
   const box = useRef<HTMLDivElement>(null);
   const [zoom, setZoom] = useState(1);
   useEffect(() => {
-    const host = box.current?.parentElement; if (!host) return;
-    const fit = () => { const w = host.getBoundingClientRect().width; if (w > 0) setZoom(Math.min(2.1, Math.max(0.6, w / PAGE_BASE))); };
-    fit(); const ro = new ResizeObserver(fit); ro.observe(host); return () => ro.disconnect();
+    // The page frame is the window minus a 1rem margin on each side (up to 2400px). Read the window, not the frame
+    // element: the frame is swapped while the page loads, and a stale observer left the grid at the wrong size.
+    const fit = () => { const w = Math.min(2400, document.documentElement.clientWidth - 32); if (w > 0) setZoom(Math.min(2.1, Math.max(0.6, w / PAGE_BASE))); };
+    fit(); window.addEventListener("resize", fit); return () => window.removeEventListener("resize", fit);
   }, []);
   const active = UNDER_GRADEBOOK.includes(tab) ? "gradebook" : tab;
   return (
@@ -85,13 +87,13 @@ function Manager({ c, mine }: { c: Section; mine: Section[] }) {
       <div ref={box} style={{ zoom }} className={`relative grid min-h-[571px] overflow-hidden rounded-[13px] bg-background shadow-2xl ${open ? "grid-cols-[171px_minmax(0,1fr)]" : "grid-cols-[0_minmax(0,1fr)]"}`}>
       <button type="button" onClick={() => setOpen((v) => !v)} aria-label={open ? "Collapse menu" : "Expand menu"} title={open ? "Collapse menu" : "Expand menu"} className={`absolute top-[7.6px] z-20 grid size-[16.3px] place-items-center rounded-full border border-[#dcdcdc] bg-background shadow-[0_1px_2px_rgba(0,0,0,.08)] ${open ? "left-[162.8px]" : "left-2"}`}>{open ? <ChevronLeft className="size-[9px]" strokeWidth={3.2} /> : <ChevronRight className="size-3.5" strokeWidth={3} />}</button>
       <aside className={`${open ? "" : "hidden"} bg-[#f3f5f6] pt-[17px]`}>
-        <div className="mb-[25px] flex items-start gap-[8px] pl-[15px] pr-2"><Library className="mt-[1.5px] size-[14.5px] shrink-0 text-[#8d8f94]" strokeWidth={1.4} />
+        <div className="mb-[25px] flex items-start gap-[8px] pl-[15px] pr-2"><Sclass className="mt-[1.5px] text-[#8d8f94]" />
           <div className="min-w-0"><div className="truncate text-[8.9px] font-semibold leading-[11.5px] text-[#333536]">{c.id}: {c.name}</div>
             <VcSelect aria-label="Change class" className="w-full cursor-pointer bg-transparent text-[7.4px] leading-[10px] text-[#949699] outline-none" value={c.id} onChange={(e) => nav({ to: "/teacher/class/$classId", params: { classId: e.target.value }, search: { tab: active } })}>
               <option value={c.id} disabled>change class</option>{mine.map((x) => <option key={x.id} value={x.id}>{courseTitle(x)}</option>)}</VcSelect></div></div>
         {TABS.map(({ id, label, icon: Icon }) => (
           <Link key={id} to="/teacher/class/$classId" params={{ classId: c.id }} search={{ tab: id }} aria-current={active === id ? "page" : undefined}
-            className={`mx-[8px] mb-[8.1px] flex h-[29.5px] items-center gap-[8px] rounded-[4px] pl-[7px] text-[9.2px] ${active === id ? "bg-[#d0e6f9] text-[#53687d]" : "text-[#838488] hover:bg-background"}`}><Icon className={`size-[14.5px] shrink-0 ${active === id ? "text-[#3b4a5a] [--cut:#d0e6f9]" : "text-[#8d8f94] [--cut:#f3f5f6]"}`} strokeWidth={1.4} />{label}</Link>))}
+            className={`mx-[8px] mb-[8.1px] flex h-[29.5px] items-center gap-[8px] rounded-[4px] pl-[7px] text-[9.2px] ${active === id ? "bg-[#d0e6f9] text-[#53687d]" : "text-[#838488] hover:bg-background"}`}><Icon className={active === id ? "text-[#3b4a5a]" : "text-[#8d8f94]"} />{label}</Link>))}
       </aside>
       <div className="min-w-0" >
       {tab === "weights" && <div className="flex flex-wrap items-center gap-3 border-b border-vc-line px-5 pb-0 pl-[15px] pt-[6px]">
