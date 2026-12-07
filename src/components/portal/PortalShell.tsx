@@ -12,7 +12,7 @@ import { HomeSolid, MegaphoneSparks, OverviewClipboard, Stopwatch, BookRibbon, B
 import { ROLE_LABEL, type Area } from "@/lib/auth-rules";
 import { SCHOOL } from "@/lib/sis-data";
 import { usePortal } from "@/lib/portal-store";
-import { bgSrc, useInbox, useSchool } from "@/lib/school-store";
+import { bgSrc, useSchool } from "@/lib/school-store";
 import { NavAssignments, NavCalendar, NavClasses, NavClock, NavDirectory, NavResources, TabLines, TabMegaphone, TabOverview, TabStopwatch, TopHome, TopMail } from "@/components/portal/StudentIcons";
 import { ChildrenNav } from "@/components/parent/ChildMenu";
 import { PortalChooser } from './PortalChooser';
@@ -102,8 +102,6 @@ function Frame({ contentRef, portal, wide, bare, maxWidth, fullWidth }: ShellCfg
   const [chooser, setChooser] = useState(false);
   const [crop, setCrop] = useState(false);
   const firstClass = sections.find((c) => c.published && (c.teacherIds.includes(user?.personId ?? "") || c.studentIds.includes(user?.personId ?? "")));
-  const { read } = usePortal();
-  const inbox = useInbox();
   const nav = useNavigate();
   const p: Portal = portal ?? (user?.role === "student" ? "student" : user?.role === "parent" ? "parent" : "teacher");
   // A parent looking at one of their children's portals gets a bar to go back, not the administrator one.
@@ -111,7 +109,6 @@ function Frame({ contentRef, portal, wide, bare, maxWidth, fullWidth }: ShellCfg
   const theme = settings[p];
   const style = { ...(theme.topbar ? { "--vc-topbar": theme.topbar } : {}), ...(theme.navbar ? { "--vc-navbar": theme.navbar } : {}) } as CSSProperties;
   const src = bgSrc(theme.bg);
-  const unread = inbox.filter((m) => !read.includes(m.id)).length;
   const initials = user ? `${user.first[0] ?? ""}${user.last[0] ?? ""}` : "";
   const signOut = () => { logout(); nav({ to: "/", replace: true }); };
   return (
@@ -129,7 +126,7 @@ function Frame({ contentRef, portal, wide, bare, maxWidth, fullWidth }: ShellCfg
           </div>
           <div className="ml-auto flex h-full items-center">
             <Link to="/messages" className={TOP_LINK}>
-              <TopMail /><span className="hidden lg:inline">Messages</span>{unread > 0 && <span className="rounded-full bg-vc-link px-1.5 text-[11px] font-semibold">{unread}</span>}
+              <TopMail /><span className="hidden lg:inline">Messages</span>
             </Link>
             <Link to="/calendar" className={TOP_LINK}><NavCalendar /><span className="hidden lg:inline">My Calendar</span></Link>
             <DropdownMenu>
