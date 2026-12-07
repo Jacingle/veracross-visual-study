@@ -66,14 +66,14 @@ export function Gradebook({ courseId, terms, list: all, roster }: { courseId: st
     const th = mark.current; const box = wrap.current;
     setLine(th && box && nowAt > 0 ? { x: th.offsetLeft - 3, h: box.scrollHeight - 22 } : null);
   }, [nowAt, list.length, roster.length, scores]);
-  const cell = "h-[25.5px] w-full rounded-[3.6px] bg-[#f5f5f5] text-center text-[8.9px] text-[#545454] shadow-[0_0_0_1px_rgba(0,0,0,.025)]";
-  const warm = "bg-[#fcf4e0]";
+  const cell = "h-[25.5px] w-full rounded-[3.6px] bg-[#f6f6f6] text-center text-[8.9px] text-[#545454] shadow-[0_0_0_1px_rgba(0,0,0,.025)]";
+  const warm = "bg-[#fdf6e3]";
   const link = (a: Assignment) => ({ to: "/teacher/class/$classId" as const, params: { classId: courseId }, search: { tab: "assignments" as const, aid: a.id } });
   return (
     <div>
       <div className="flex h-[32px] items-center gap-[10.7px] border-b border-[#f0f0f0] pl-[13.7px] pr-[17.8px]">
-        <Link to="/teacher/class/$classId" params={{ classId: courseId }} search={{ tab: "assignments", aid: "new" }} className="flex h-[20.4px] w-[95.7px] items-center gap-[8px] rounded-[3.6px] bg-[#60ac70] pl-[8px] text-[8.9px] font-medium text-primary-foreground hover:brightness-95"><span className="grid size-[9px] place-items-center rounded-full border-[1px] border-primary-foreground"><Plus className="size-[6px]" strokeWidth={3.5} /></span>Add Assignment</Link>
-        <Link to="/teacher/class/$classId" params={{ classId: courseId }} search={{ tab: "weights" }} className="flex h-[20.4px] w-[71.3px] items-center gap-[8px] rounded-[3.6px] bg-[#5cacf8] pl-[8px] text-[8.9px] font-medium text-primary-foreground hover:brightness-95"><Scale className="size-[10px]" strokeWidth={2} />Weighting</Link>
+        <Link to="/teacher/class/$classId" params={{ classId: courseId }} search={{ tab: "assignments", aid: "new" }} className="flex h-[20.4px] w-[95.7px] items-center gap-[8px] rounded-[3.6px] bg-[#62ad73] pl-[8px] text-[8.9px] font-medium text-primary-foreground hover:brightness-95"><span className="grid size-[9px] place-items-center rounded-full border-[1px] border-primary-foreground"><Plus className="size-[6px]" strokeWidth={3.5} /></span>Add Assignment</Link>
+        <Link to="/teacher/class/$classId" params={{ classId: courseId }} search={{ tab: "weights" }} className="flex h-[20.4px] w-[71.3px] items-center gap-[8px] rounded-[3.6px] bg-[#5daef8] pl-[8px] text-[8.9px] font-medium text-primary-foreground hover:brightness-95"><Scale className="size-[10px]" strokeWidth={2} />Weighting</Link>
         <div className="ml-auto flex items-center gap-[9.7px]">
           <button type="button" onClick={() => setDesc((v) => !v)} className="mr-[3px] flex items-center gap-[4px] text-[8.7px] text-[#969696]" aria-label="Date order" title="Switch date order">Date Order <SortIcon up={!desc} /></button>
           <div className="relative"><VcSelect aria-label="Term" className={sel} value={termId} onChange={(e) => setTermId(e.target.value)}>{terms.map((t) => <option key={t} value={t}>{termById(t)?.label ?? t}</option>)}</VcSelect></div>
@@ -81,13 +81,13 @@ export function Gradebook({ courseId, terms, list: all, roster }: { courseId: st
         </div>
       </div>
       <div ref={wrap} className="relative overflow-x-auto pb-[14px] pl-[13.7px] pr-[8px] pt-[13.3px]">
-        {line && <span aria-hidden className="pointer-events-none absolute top-[13.3px] z-10 w-[1.5px] bg-[#d5e7fa]" style={{ left: line.x, height: line.h }} />}
+        {line && <span aria-hidden className="pointer-events-none absolute top-[13.3px] z-10 w-[1.5px] bg-[#cfe3f8]" style={{ left: line.x, height: line.h }} />}
         <table className="border-separate border-spacing-x-[3.6px] border-spacing-y-[4px]">
           <thead><tr>
             <th className="sticky left-0 z-10 min-w-[80px] bg-background" />
-            <th className="h-[75.3px] min-w-[64px] max-w-[64px] rounded-[3.6px] bg-[#edf4fb] px-1 pb-[8px] text-center align-bottom text-[9.2px] font-bold leading-[11.5px] text-[#182029] shadow-[0_0_0_1px_#e0ebf7]">Calculated Grade</th>
+            <th className="h-[75.3px] min-w-[64px] max-w-[64px] rounded-[3.6px] bg-[#ecf4fb] px-1 pb-[8px] text-center align-bottom text-[9.2px] font-bold leading-[11.5px] text-[#182029] shadow-[0_0_0_1px_#e0ebf7]">Calculated Grade</th>
             {list.map((a, i) => { const hidden = isHidden(a); return (
-              <th key={a.id} ref={i === nowAt ? mark : undefined} className={`group relative h-[75.3px] min-w-[95.7px] max-w-[95.7px] rounded-[3.6px] p-0 text-left align-top font-normal transition-none ${hidden ? warm : "bg-[#f5f5f5]"} shadow-[0_0_0_1px_rgba(0,0,0,.02)] hover:!bg-[#a8adb6]`}>
+              <th key={a.id} ref={i === nowAt ? mark : undefined} className={`group relative h-[75.3px] min-w-[95.7px] max-w-[95.7px] rounded-[3.6px] p-0 text-left align-top font-normal transition-none ${hidden ? warm : "bg-[#f6f6f6]"} shadow-[0_0_0_1px_rgba(0,0,0,.02)] hover:!bg-[#a8adb6]`}>
                 <Link {...link(a)} className="block h-full px-[5.6px] pb-2 pt-[6px]" aria-label={`Open assignment ${a.title}`}>
                   <span style={chip(a.category)} className="inline-block h-[10.2px] rounded-[1.5px] px-[3px] text-[5.9px] font-bold uppercase leading-[10.2px] tracking-[0.02em] text-primary-foreground">{a.category}</span>
                   <span className="mt-[4px] line-clamp-2 break-words text-[8.9px] font-bold leading-[10.7px] text-[#252525]" title={a.title}>{a.title}</span>
@@ -101,7 +101,7 @@ export function Gradebook({ courseId, terms, list: all, roster }: { courseId: st
             {roster.map((s) => { const av = avgFor(s.id); return (
               <tr key={s.id}>
                 <td className="sticky left-0 z-10 bg-background pr-[6px]"><div className="flex items-center gap-[7.6px]"><PersonPhoto personId={s.id} className="size-[23.4px] shrink-0 rounded-full" /><div className="leading-[11px]"><div className="text-[8.9px] font-semibold text-[#4c4c4c]">{s.first}</div><div className="text-[8.4px] text-[#b8b8b8]">{s.last}</div></div></div></td>
-                <td className="group/g h-[25.5px] rounded-[3.6px] bg-[#edf4fb] p-0 text-center text-[8.9px] font-medium text-[#38414a] shadow-[0_0_0_1px_#e0ebf7]">
+                <td className="group/g h-[25.5px] rounded-[3.6px] bg-[#ecf4fb] p-0 text-center text-[8.9px] font-medium text-[#38414a] shadow-[0_0_0_1px_#e0ebf7]">
                   <span className="relative inline-flex items-center justify-center px-0">{av !== null ? fmtGrade(av) : "—"}
                     <Link to="/teacher/class/$classId" params={{ classId: courseId }} search={{ tab: "gradedetail", sid: s.id }} aria-label={`Open ${s.first} ${s.last}'s grade detail`} title="Grade detail" className="absolute -right-[16px] top-1/2 hidden -translate-y-1/2 text-black group-hover/g:block"><PaperIcon /></Link></span>
                 </td>
@@ -117,8 +117,8 @@ export function Gradebook({ courseId, terms, list: all, roster }: { courseId: st
             {stats.map(([label, fn]) => { const g = fn(avgList); return (
               <tr key={label}>
                 <td className="sticky left-0 z-10 bg-background pr-[6px] text-right text-[8.4px] text-[#8a8a8a]">{label}</td>
-                <td className="h-[25.5px] rounded-[3.6px] bg-[#edf4fb] text-center text-[8.9px] text-[#38414a]">{g !== null ? fmtGrade(g) : "—"}</td>
-                {list.map((a) => { const r = fn(nums(a)); return <td key={a.id} className={`h-[25.5px] rounded-[3.6px] text-center text-[8.9px] text-[#545454] ${isHidden(a) ? warm : "bg-[#f5f5f5]"}`}>{r !== null ? fmtGrade(r) : ""}</td>; })}
+                <td className="h-[25.5px] rounded-[3.6px] bg-[#ecf4fb] text-center text-[8.9px] text-[#38414a]">{g !== null ? fmtGrade(g) : "—"}</td>
+                {list.map((a) => { const r = fn(nums(a)); return <td key={a.id} className={`h-[25.5px] rounded-[3.6px] text-center text-[8.9px] text-[#545454] ${isHidden(a) ? warm : "bg-[#f6f6f6]"}`}>{r !== null ? fmtGrade(r) : ""}</td>; })}
               </tr>); })}
           </tbody>
         </table>

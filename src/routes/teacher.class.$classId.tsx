@@ -84,14 +84,14 @@ function Manager({ c, mine }: { c: Section; mine: Section[] }) {
     <PortalShell portal="teacher" area="teacher" bare maxWidth={2400}>
       <div ref={box} style={{ zoom }} className={`relative grid min-h-[571px] overflow-hidden rounded-[13px] bg-background shadow-2xl ${open ? "grid-cols-[171px_minmax(0,1fr)]" : "grid-cols-[0_minmax(0,1fr)]"}`}>
       <button type="button" onClick={() => setOpen((v) => !v)} aria-label={open ? "Collapse menu" : "Expand menu"} title={open ? "Collapse menu" : "Expand menu"} className={`absolute top-[7.6px] z-20 grid size-[16.3px] place-items-center rounded-full border border-[#dcdcdc] bg-background shadow-[0_1px_2px_rgba(0,0,0,.08)] ${open ? "left-[162.8px]" : "left-2"}`}>{open ? <ChevronLeft className="size-[9px]" strokeWidth={3.2} /> : <ChevronRight className="size-3.5" strokeWidth={3} />}</button>
-      <aside className={`${open ? "" : "hidden"} bg-[#f4f5f7] pt-[17px]`}>
+      <aside className={`${open ? "" : "hidden"} bg-[#f3f5f6] pt-[17px]`}>
         <div className="mb-[25px] flex items-start gap-[8px] pl-[15px] pr-2"><Library className="mt-[1.5px] size-[14.5px] shrink-0 text-[#8d8f94]" strokeWidth={1.4} />
           <div className="min-w-0"><div className="truncate text-[8.9px] font-semibold leading-[11.5px] text-[#333536]">{c.id}: {c.name}</div>
             <VcSelect aria-label="Change class" className="w-full cursor-pointer bg-transparent text-[7.4px] leading-[10px] text-[#949699] outline-none" value={c.id} onChange={(e) => nav({ to: "/teacher/class/$classId", params: { classId: e.target.value }, search: { tab: active } })}>
               <option value={c.id} disabled>change class</option>{mine.map((x) => <option key={x.id} value={x.id}>{courseTitle(x)}</option>)}</VcSelect></div></div>
         {TABS.map(({ id, label, icon: Icon }) => (
           <Link key={id} to="/teacher/class/$classId" params={{ classId: c.id }} search={{ tab: id }} aria-current={active === id ? "page" : undefined}
-            className={`mx-[8px] mb-[8.1px] flex h-[29.5px] items-center gap-[8px] rounded-[4px] pl-[7px] text-[9.2px] ${active === id ? "bg-[#d0e5f9] text-[#53687d]" : "text-[#838488] hover:bg-background"}`}><Icon className={`size-[14.5px] shrink-0 ${active === id ? "text-[#3b4a5a] [--cut:#d0e5f9]" : "text-[#8d8f94] [--cut:#f4f5f7]"}`} strokeWidth={1.4} />{label}</Link>))}
+            className={`mx-[8px] mb-[8.1px] flex h-[29.5px] items-center gap-[8px] rounded-[4px] pl-[7px] text-[9.2px] ${active === id ? "bg-[#d0e6f9] text-[#53687d]" : "text-[#838488] hover:bg-background"}`}><Icon className={`size-[14.5px] shrink-0 ${active === id ? "text-[#3b4a5a] [--cut:#d0e6f9]" : "text-[#8d8f94] [--cut:#f3f5f6]"}`} strokeWidth={1.4} />{label}</Link>))}
       </aside>
       <div className="min-w-0" >
       {tab === "weights" && <div className="flex flex-wrap items-center gap-3 border-b border-vc-line px-5 pb-0 pl-[15px] pt-[6px]">
