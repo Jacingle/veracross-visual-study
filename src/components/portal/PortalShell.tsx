@@ -11,7 +11,6 @@ import { VcLogo } from "@/components/portal/VcLogo";
 import { HomeSolid, MegaphoneSparks, OverviewClipboard, Stopwatch, BookRibbon, BriefcaseSolid, BuildingSolid, ClockSolid, DeskPhone, ListSquares, ReceiptSolid, SharpEnvelope, ResourcesIcon } from "@/components/portal/icons";
 import { ROLE_LABEL, type Area } from "@/lib/auth-rules";
 import { SCHOOL } from "@/lib/sis-data";
-import { usePortal } from "@/lib/portal-store";
 import { bgSrc, useSchool } from "@/lib/school-store";
 import { NavAssignments, NavCalendar, NavClasses, NavClock, NavDirectory, NavResources, TabLines, TabMegaphone, TabOverview, TabStopwatch, TopHome, TopMail } from "@/components/portal/StudentIcons";
 import { ChildrenNav } from "@/components/parent/ChildMenu";
