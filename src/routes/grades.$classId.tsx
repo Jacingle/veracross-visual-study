@@ -66,7 +66,7 @@ function AllAssignments({ list, teacherName, fresh, startFilter }: { list: Assig
       <div className="flex items-center gap-2 text-[12.5px]"><span className="text-vc-gray">sort by:</span>{[['date', 'Due Date'], ['type', 'Assignment Type']].map(([v, label]) => <Button key={v} size="sm" variant="ghost" onClick={() => setSort(v ?? 'date')} className={chip(sort === v)}>{label}</Button>)}</div>
     </div>
     {groups.map((g) => <section key={g.key}>
-      <h2 className="border-b border-vc-line px-7 pb-[7px] pt-6 text-[20px] leading-7">{g.label} <span className="text-[14px] font-medium text-vc-gray-dark">({g.items.length} assignments)</span></h2>
+      <h2 className="border-b border-vc-line px-[52px] pb-[12px] pt-[27px] text-[21px] leading-7">{g.label} <span className="text-[13px] font-normal text-vc-gray-dark">({g.items.length} assignments)</span></h2>
       {g.items.map((a) => {
         const color = categoryColor(weights[a.courseId], a.category); const open = expanded === a.id; const fb = feedback(a); const st = status(a); const sendable = canSubmit(drop(a));
         const subs = submissions[key(a)] ?? []; const last = subs[subs.length - 1];
@@ -74,18 +74,18 @@ function AllAssignments({ list, teacherName, fresh, startFilter }: { list: Assig
         const hasNotes = a.notes.trim() !== '';
         return <div key={a.id} className={`border-b border-vc-line ${isNew ? 'bg-vc-note' : ''}`}>
           <div className="relative">
-          <button type="button" aria-expanded={open} onClick={() => { setExpanded(open ? null : a.id); if (a.score !== undefined) markRead(updateKey(a.id, a.score)); }} className={`flex min-h-[46px] w-full cursor-pointer items-center pl-7 pr-7 text-left text-[14px] ${open && !isNew ? 'bg-vc-bar' : ''}`}>
+          <button type="button" aria-expanded={open} onClick={() => { setExpanded(open ? null : a.id); if (a.score !== undefined) markRead(updateKey(a.id, a.score)); }} className={`flex min-h-[56px] w-full cursor-pointer items-center pl-[52px] pr-[39px] text-left text-[14px] ${open && !isNew ? 'bg-[#ececec] shadow-[0_1px_3px_rgba(0,0,0,.08)]' : ''}`}>
             {fb && <CommentsSolid aria-label="Has feedback" className="mr-[13px] h-[16px] w-[17px] shrink-0 text-vc-comment" />}
-            <b className="w-[52px] shrink-0 font-semibold">{format(a.due, 'MMM dd')}</b><b className="w-[44px] shrink-0 font-semibold">{format(a.due, 'EEE')}</b>
-            <span className={`flex min-w-0 flex-1 items-center gap-2.5 py-2 ${sendable ? 'mr-[132px]' : ''}`}><span className="flex shrink-0 items-stretch"><span className="w-[3px] shrink-0" style={{ background: color }} /><span className="bg-vc-bar px-1.5 text-[14.5px] font-semibold leading-[26px]" style={{ color }}>{category(a.category)}</span></span><span className="min-w-0 break-words text-[15px]">{a.title}</span></span>
-            <span className="flex w-[88px] shrink-0 justify-end pl-3">{a.score === undefined ? <span className={`text-[14px] ${st === 'Complete' ? 'font-medium text-foreground' : ['Late', 'Missing', 'Incomplete'].includes(st) ? 'italic text-destructive' : 'italic text-vc-gray-dark'}`}>{st}</span> : <span className="flex items-stretch text-[17px] leading-[21px]"><strong className="bg-background px-[6px] font-bold">{a.score}</strong><span className="min-w-[27px] bg-vc-bar px-[5px] text-center font-light text-vc-gray-dark">{a.points}</span></span>}</span>
+            <b className="w-[65px] shrink-0 text-[15px] font-bold">{format(a.due, 'MMM dd')}</b><b className="w-[54px] shrink-0 text-[15px] font-bold">{format(a.due, 'EEE')}</b>
+            <span className={`flex min-w-0 flex-1 items-center gap-2.5 py-2 ${sendable ? 'mr-[132px]' : ''}`}><span className="flex shrink-0 items-stretch"><span className="w-[2px] shrink-0" style={{ background: color }} /><span className="bg-[#ececec] px-1.5 text-[15px] font-bold leading-[33px]" style={{ color }}>{category(a.category)}</span></span><span className="min-w-0 break-words text-[16px]">{a.title}</span></span>
+            <span className="flex w-[88px] shrink-0 justify-end pl-3">{a.score === undefined ? <span className={`text-[14px] ${st === 'Complete' ? 'font-medium text-foreground' : ['Late', 'Missing', 'Incomplete'].includes(st) ? 'italic text-destructive' : 'italic text-vc-gray-dark'}`}>{st}</span> : <span className="flex items-stretch text-[18px] leading-[28px]"><strong className={`min-w-[33px] px-[5px] text-center font-bold ${open ? 'bg-white' : ''}`}>{a.score}</strong><span className="min-w-[33px] bg-[#e6e6e6] px-[5px] text-center font-light text-vc-gray-dark">{a.points}</span></span>}</span>
           </button>
           {sendable && <Link to="/submit" search={{ aid: a.id }} className="absolute right-[124px] top-1/2 flex h-[34px] -translate-y-1/2 items-center gap-2 rounded-[3px] border border-[#3c5f93] bg-[#46689f] px-3.5 text-[14px] font-bold uppercase text-primary-foreground shadow-[0_1px_2px_rgba(0,0,0,.25)] [--cut:#46689f] hover:brightness-110"><PlayDisc className="size-[22px]" />Submit</Link>}
           </div>
-          {open && <div className={`grid gap-8 px-7 pb-6 pt-5 text-[14px] ${isNew ? '' : 'bg-background'} ${fb ? 'md:grid-cols-[54fr_46fr]' : ''}`}>
+          {open && <div className={`grid gap-8 px-[33px] pb-[40px] pt-[22px] text-[16px] shadow-[0_1px_3px_rgba(0,0,0,.08)] ${isNew ? '' : 'bg-[#fafafa]'} ${fb ? 'md:grid-cols-[54fr_46fr]' : ''}`}>
             <div>
-              <div className="flex gap-[34px]">{[['DATE ASSIGNED', a.assigned], ['DUE DATE', a.due]].map(([label, d]) => <div key={String(label)}><div className="text-[12px] font-light uppercase leading-5 text-vc-gray-dark">{String(label)}</div><div className="text-[16px] font-semibold leading-5">{format(d as Date, 'EEE, MMM dd')}</div></div>)}</div>
-              {hasNotes && <p className="mt-[18px] whitespace-pre-wrap text-[14px] leading-[17px]">{a.notes}</p>}
+              <div className="flex gap-[40px]">{[['DATE ASSIGNED', a.assigned], ['DUE DATE', a.due]].map(([label, d]) => <div key={String(label)}><div className="text-[13px] font-light uppercase leading-5 text-vc-gray-dark">{String(label)}</div><div className="text-[19px] font-semibold leading-[24px]">{format(d as Date, 'EEE, MMM dd')}</div></div>)}</div>
+              {hasNotes && <p className="mt-[24px] whitespace-pre-wrap text-[16px] leading-[21px]">{a.notes}</p>}
               {last && <p className="mt-[18px] text-[13px] text-vc-gray-dark">Submitted {format(parseISO(last.at), "MMM d 'at' h:mm a")}{subs.length > 1 ? ` (${subs.length} submissions)` : ''} · <Link to="/submit" search={{ aid: a.id }} className="text-vc-link-strong hover:underline">View submission</Link></p>}
             </div>
             {fb && <div>
