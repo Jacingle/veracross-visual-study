@@ -5,7 +5,7 @@ import { toast } from "sonner";
 import { AxiomShell, Panel } from "@/components/admin/AxiomShell";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { applyResult, capacityFor, METHOD_LABEL, requestsFromClasses, runScheduler, scopeSections, validateScenario, type CourseRequest, type Method, type Scenario, type SchedSection } from "@/lib/auto-scheduler";
+import { applyResult, capacityFor, METHOD_LABEL, requestsFromClasses, runScheduler, scopeSections, tookBefore, validateScenario, type CourseRequest, type Method, type Scenario, type SchedSection } from "@/lib/auto-scheduler";
 import { enrollmentPeople } from "@/lib/class-records";
 import { blockRequired, setForTerm } from "@/lib/schedule-review";
 import { pageHead } from "@/lib/head";
@@ -38,7 +38,7 @@ function AutoScheduler() {
           <div role="tablist" className="flex gap-1">{([["requests", "1. Course Requests"], ["scenarios", "2. Scenarios & Results"]] as const).map(([id, label]) => <button key={id} role="tab" aria-selected={tab === id} onClick={() => setTab(id)} className={`h-8 px-4 font-semibold ${tab === id ? "bg-foreground text-background" : "bg-vc-bar"}`}>{label}</button>)}</div>
         </div>
         {tab === "requests"
-          ? <Requests students={students} courses={courses} sections={sections as SchedSection[]} requests={data.requests} terms={yearTerms} save={save} />
+          ? <Requests students={students} courses={courses} sections={sections as SchedSection[]} requests={data.requests} terms={yearTerms} year={year} save={save} />
           : <Scenarios students={students} courses={courses} sections={sections as SchedSection[]} data={data} year={year} terms={yearTerms} users={users} sets={schedulingSets} settings={scheduleReview} save={save} apply={(next) => { update((s) => ({ ...s, sections: next(s.sections as SchedSection[]) as typeof s.sections })); }} />}
       </div>
     </AxiomShell>
@@ -49,26 +49,67 @@ type Save = (fn: (d: typeof EMPTY) => typeof EMPTY) => void;
 type Student = ReturnType<typeof enrollmentPeople>[number];
 const nameOf = (u: Student) => `${u.last}, ${u.preferred || u.first}`;
 
-function Requests({ students, courses, sections, requests, terms, save }: { students: Student[]; courses: { id: string; name: string; type: string }[]; sections: SchedSection[]; requests: Record<string, CourseRequest[]>; terms: { id: string; label: string }[]; save: Save }) {
+function Requests({ students, courses, sections, requests, terms, year, save }: { students: Student[]; courses: { id: string; name: string; type: string }[]; sections: SchedSection[]; requests: Record<string, CourseRequest[]>; terms: { id: string; label: string }[]; year: string; save: Save }) {
   const [q, setQ] = useState("");
+  const [grade, setGrade] = useState("");
+  const [took, setTook] = useState("");
+  const [only, setOnly] = useState<"" | "none" | "some">("");
+  const [sel, setSel] = useState<Set<string>>(new Set());
   const [edit, setEdit] = useState<string | null>(null);
+  const [course, setCourse] = useState("");
   const [fromTerm, setFromTerm] = useState(terms[0]?.id ?? "");
-  const shown = students.filter((u) => `${u.first} ${u.last} ${u.preferred ?? ""}`.toLowerCase().includes(q.toLowerCase()));
+  const grades = [...new Set(students.map((u) => u.grade).filter((g): g is number => g !== undefined))].sort((a, b) => a - b);
+  const shown = students.filter((u) => `${u.first} ${u.last} ${u.preferred ?? ""}`.toLowerCase().includes(q.toLowerCase())
+    && (!grade || String(u.grade ?? "") === grade)
+    && (!took || tookBefore(sections, u.personId, took, year))
+    && (!only || (only === "none" ? !requests[u.personId]?.length : !!requests[u.personId]?.length)));
   const courseName = (no: string) => courses.find((c) => c.id === no)?.name ?? no;
   const list = edit ? requests[edit] ?? [] : [];
-  const set = (next: CourseRequest[]) => edit && save((d) => ({ ...d, requests: { ...d.requests, [edit]: next } }));
+  const apply = (ids: string[], fn: (cur: CourseRequest[]) => CourseRequest[]) => save((d) => {
+    const next = { ...d.requests };
+    for (const id of ids) { const r = fn(next[id] ?? []); if (r.length) next[id] = r; else delete next[id]; }
+    return { ...d, requests: next };
+  });
+  const set = (next: CourseRequest[]) => edit && apply([edit], () => next);
   const move = (i: number, by: number) => { const n = [...list]; const j = i + by; if (j < 0 || j >= n.length) return; [n[i], n[j]] = [n[j]!, n[i]!]; set(n); };
   const person = students.find((u) => u.personId === edit);
+  const ids = [...sel];
+  const allShown = shown.length > 0 && shown.every((u) => sel.has(u.personId));
+  const toggleAll = () => setSel((cur) => { const n = new Set(cur); if (allShown) shown.forEach((u) => n.delete(u.personId)); else shown.forEach((u) => n.add(u.personId)); return n; });
+  const need = () => { if (!ids.length) { toast.error("Select students first."); return false; } return true; };
+  const add = (alt: boolean) => {
+    if (!need()) return; if (!course) { toast.error("Choose a course."); return; }
+    apply(ids, (cur) => cur.some((r) => r.courseNo === course) ? cur.map((r) => r.courseNo === course ? { ...r, alt } : r) : [...cur, { courseNo: course, ...(alt ? { alt: true } : {}) }]);
+    toast.success(`${course} requested${alt ? " (alternate)" : ""} for ${ids.length} students`);
+  };
+  const remove = () => { if (!need()) return; if (!course) { toast.error("Choose a course."); return; } apply(ids, (cur) => cur.filter((r) => r.courseNo !== course)); toast.success(`${course} removed from ${ids.length} students' requests`); };
+  const clear = () => { if (!need()) return; if (window.confirm(`Remove all course requests for ${ids.length} students?`)) apply(ids, () => []); };
+  const copy = () => { if (!need()) return; const built = requestsFromClasses(sections, fromTerm, ids); const fresh = Object.entries(built).filter(([k]) => !requests[k]?.length); save((d) => ({ ...d, requests: { ...d.requests, ...Object.fromEntries(fresh.filter(([k]) => !d.requests[k]?.length)) } })); toast.success(`Requests copied from ${termLabel(fromTerm)} classes for ${fresh.length} students who had none`); };
   return <>
-    <Panel title={`Course Requests (${Object.keys(requests).length} of ${students.length} students)`} right={<span className="flex flex-wrap items-center gap-2 font-normal">
-      <select aria-label="Term to copy from" className={inp} value={fromTerm} onChange={(e) => setFromTerm(e.target.value)}>{terms.map((t) => <option key={t.id} value={t.id}>{t.label}</option>)}</select>
-      <Button size="sm" variant="outline" onClick={() => { const built = requestsFromClasses(sections, fromTerm, students.map((u) => u.personId)); const n = Object.keys(built).filter((k) => !requests[k]?.length).length; save((d) => ({ ...d, requests: { ...built, ...d.requests } })); toast.success(`Requests built for ${n} students from ${termLabel(fromTerm)} classes`); }}>Build from current classes</Button>
-      <Button size="sm" variant="outline" disabled={!Object.keys(requests).length} onClick={() => { if (window.confirm("Remove every student's course requests?")) save((d) => ({ ...d, requests: {} })); }}>Clear all</Button>
-    </span>}>
-      <div className="p-2"><input aria-label="Filter students" placeholder="Filter students" className={`${inp} w-64`} value={q} onChange={(e) => setQ(e.target.value)} /></div>
-      <div className="max-h-[560px] overflow-auto"><table className="w-full"><thead><tr className="border-b border-vc-line text-left text-[11px] uppercase text-muted-foreground"><th className="px-2 py-1.5">Student</th><th>Grade</th><th>Requests</th><th>Alternates</th><th /></tr></thead><tbody>
-        {shown.map((u) => { const r = requests[u.personId] ?? []; return <tr key={u.personId} className="border-b border-vc-line"><td className="px-2 py-1.5">{nameOf(u)}</td><td>{u.grade ?? ""}</td><td>{r.filter((x) => !x.alt).length}</td><td>{r.filter((x) => x.alt).length}</td><td className="pr-2 text-right"><Button size="sm" variant="outline" onClick={() => setEdit(u.personId)}>Edit requests</Button></td></tr>; })}
-        {!shown.length && <tr><td colSpan={5} className="py-8 text-center text-muted-foreground">No students.</td></tr>}
+    <Panel title={`Course Requests (${Object.keys(requests).length} of ${students.length} students have requests)`}>
+      <div className="flex flex-wrap items-end gap-3 border-b border-vc-line p-3">
+        <label>Find<input aria-label="Filter students" placeholder="Name" className={`${inp} block w-44`} value={q} onChange={(e) => setQ(e.target.value)} /></label>
+        <label>Grade<select aria-label="Grade" className={`${inp} block`} value={grade} onChange={(e) => setGrade(e.target.value)}><option value="">All grades</option>{grades.map((g) => <option key={g} value={String(g)}>Grade {g}</option>)}</select></label>
+        <label>Took course earlier<select aria-label="Took course earlier" className={`${inp} block w-56`} value={took} onChange={(e) => setTook(e.target.value)}><option value="">Any</option>{courses.slice().sort((a, b) => a.id.localeCompare(b.id)).map((c) => <option key={c.id} value={c.id}>{c.id}: {c.name}</option>)}</select></label>
+        <label>Requests<select aria-label="Requests filter" className={`${inp} block`} value={only} onChange={(e) => setOnly(e.target.value as typeof only)}><option value="">All</option><option value="none">None yet</option><option value="some">Has requests</option></select></label>
+        <span className="text-muted-foreground">{shown.length} shown</span>
+      </div>
+      <div className="flex flex-wrap items-end gap-2 border-b border-vc-line bg-vc-bar p-3">
+        <b className="mr-1 self-center">{sel.size} selected</b>
+        <label>Course<select aria-label="Bulk course" className={`${inp} block w-60`} value={course} onChange={(e) => setCourse(e.target.value)}><option value="">Choose a course…</option>{courses.slice().sort((a, b) => a.id.localeCompare(b.id)).map((c) => <option key={c.id} value={c.id}>{c.id}: {c.name}</option>)}</select></label>
+        <Button size="sm" onClick={() => add(false)}>Add request</Button>
+        <Button size="sm" variant="outline" onClick={() => add(true)}>Add as alternate</Button>
+        <Button size="sm" variant="outline" onClick={remove}>Remove request</Button>
+        <Button size="sm" variant="outline" onClick={clear}>Clear all requests</Button>
+        <span className="ml-auto flex items-end gap-2"><select aria-label="Term to copy from" className={inp} value={fromTerm} onChange={(e) => setFromTerm(e.target.value)}>{terms.map((t) => <option key={t.id} value={t.id}>{t.label}</option>)}</select><Button size="sm" variant="outline" onClick={copy}>Copy from current classes</Button></span>
+      </div>
+      <div className="max-h-[520px] overflow-auto"><table className="w-full"><thead><tr className="border-b border-vc-line text-left text-[11px] uppercase text-muted-foreground"><th className="w-8 px-2"><input type="checkbox" aria-label="Select all shown" checked={allShown} onChange={toggleAll} /></th><th className="py-1.5">Student</th><th>Grade</th><th>Requests</th><th /></tr></thead><tbody>
+        {shown.map((u) => { const r = requests[u.personId] ?? []; return <tr key={u.personId} className="border-b border-vc-line">
+          <td className="px-2"><input type="checkbox" aria-label={`Select ${nameOf(u)}`} checked={sel.has(u.personId)} onChange={(e) => setSel((cur) => { const n = new Set(cur); if (e.target.checked) n.add(u.personId); else n.delete(u.personId); return n; })} /></td>
+          <td className="py-1.5">{nameOf(u)}</td><td>{u.grade ?? ""}</td>
+          <td className="max-w-[420px] truncate">{r.map((x) => `${x.courseNo}${x.alt ? " (alt)" : ""}`).join(", ") || <span className="text-muted-foreground">None</span>}</td>
+          <td className="pr-2 text-right"><Button size="sm" variant="outline" onClick={() => setEdit(u.personId)}>Edit</Button></td></tr>; })}
+        {!shown.length && <tr><td colSpan={5} className="py-8 text-center text-muted-foreground">No students match.</td></tr>}
       </tbody></table></div>
     </Panel>
     <Dialog open={!!edit} onOpenChange={(v) => !v && setEdit(null)}><DialogContent className="max-w-[560px] text-[13px]"><DialogHeader><DialogTitle>Course requests{person ? `: ${nameOf(person)}` : ""}</DialogTitle></DialogHeader>
@@ -91,11 +132,11 @@ function Scenarios({ students, courses, sections, data, year, terms, users, sets
   const mine = data.scenarios.filter((s) => s.yearId === year);
   const [id, setId] = useState<string>("");
   const sc = mine.find((s) => s.id === id) ?? mine[0];
-  const add = () => { const n: Scenario = { id: crypto.randomUUID(), name: `Scenario ${mine.length + 1}`, yearId: year, termId: terms[0]?.id ?? "", method: "balanced", maxSize: 18, placeClasses: true, keepEnrolled: false }; save((d) => ({ ...d, scenarios: [...d.scenarios, n] })); setId(n.id); };
+  const add = () => { const n: Scenario = { id: crypto.randomUUID(), name: `Scenario ${mine.length + 1}`, yearId: year, method: "balanced", maxSize: 18, placeClasses: true, keepEnrolled: false }; save((d) => ({ ...d, scenarios: [...d.scenarios, n] })); setId(n.id); };
   const change = (patch: Partial<Scenario>) => sc && save((d) => ({ ...d, scenarios: d.scenarios.map((x) => x.id === sc.id ? { ...x, ...patch } : x) }));
-  const set = sc ? setForTerm(sets, sc.termId) : undefined;
-  const scoped = sc ? scopeSections(sections, sc, data.requests) : [];
-  const blocks = (set?.blocks ?? []).filter((b) => blockRequired(b, settings));
+    const scoped = sc ? scopeSections(sections, sc, data.requests) : [];
+  const blocks = [...new Map(terms.flatMap((t) => setForTerm(sets, t.id)?.blocks ?? []).map((b) => [b.id, b])).values()].filter((b) => blockRequired(b, settings));
+  const setOfSection = (c: SchedSection) => sets.find((x) => x.id === c.scheduleSetId) ?? sets.find((x) => c.terms.some((t) => x.terms.includes(t)));
   const courseNos = [...new Set(Object.values(data.requests).flatMap((r) => r.map((x) => x.courseNo)))].sort();
   const demand = (no: string, alt: boolean) => Object.values(data.requests).filter((r) => r.some((x) => x.courseNo === no && !!x.alt === alt)).length;
   const teachers = [...new Set(scoped.flatMap((c) => c.teacherIds))];
@@ -105,19 +146,19 @@ function Scenarios({ students, courses, sections, data, year, terms, users, sets
     if (!sc) return;
     const err = validateScenario(sc); if (err) { toast.error(err); return; }
     if (!Object.keys(data.requests).length) { toast.error("Add course requests first."); return; }
-    const result = runScheduler({ scenario: sc, sections, set, studentIds: students.map((u) => u.personId).filter((p) => data.requests[p]?.length), requests: data.requests, settings });
+    const result = runScheduler({ scenario: sc, sections, sets, studentIds: students.map((u) => u.personId).filter((p) => data.requests[p]?.length), requests: data.requests, settings });
     change({ result }); toast.success(`Scheduler finished: ${result.stats.met} of ${result.stats.requests} requests scheduled`);
   };
   const r = sc?.result;
   return <div className="grid gap-3 lg:grid-cols-[220px_minmax(0,1fr)]">
     <Panel title="Scenarios" right={<Button size="sm" onClick={add}><Plus className="size-4" />New</Button>}>
-      <ul>{mine.map((s) => <li key={s.id}><button onClick={() => setId(s.id)} className={`block w-full border-b border-vc-line px-3 py-2 text-left ${s.id === sc?.id ? "bg-vc-bar font-semibold" : ""}`}>{s.name}<div className="text-[11px] font-normal text-muted-foreground">{termLabel(s.termId)}{s.result ? ` · ${Math.round(s.result.stats.met / Math.max(1, s.result.stats.requests) * 100)}% scheduled` : ""}</div></button></li>)}{!mine.length && <li className="p-4 text-center text-muted-foreground">No scenarios for this year.</li>}</ul>
+      <ul>{mine.map((s) => <li key={s.id}><button onClick={() => setId(s.id)} className={`block w-full border-b border-vc-line px-3 py-2 text-left ${s.id === sc?.id ? "bg-vc-bar font-semibold" : ""}`}>{s.name}<div className="text-[11px] font-normal text-muted-foreground">Whole year{s.result ? ` · ${Math.round(s.result.stats.met / Math.max(1, s.result.stats.requests) * 100)}% scheduled` : ""}</div></button></li>)}{!mine.length && <li className="p-4 text-center text-muted-foreground">No scenarios for this year.</li>}</ul>
     </Panel>
     {!sc ? <div className="py-16 text-center text-muted-foreground">Create a scenario to begin.</div> : <div className="min-w-0 space-y-3">
       <Panel title="Scenario" right={<span className="flex gap-2 font-normal"><Button size="sm" onClick={run}><Play className="size-4" />Run Scheduler</Button><Button size="sm" variant="outline" onClick={() => { if (window.confirm(`Delete ${sc.name}?`)) { save((d) => ({ ...d, scenarios: d.scenarios.filter((x) => x.id !== sc.id) })); setId(""); } }}><Trash2 className="size-4" />Delete</Button></span>}>
         <div className="grid gap-3 p-3 sm:grid-cols-2 lg:grid-cols-4">
           <label>Name<input aria-label="Scenario name" className={`${inp} w-full`} value={sc.name} onChange={(e) => change({ name: e.target.value })} /></label>
-          <label>Term<select aria-label="Term" className={`${inp} w-full`} value={sc.termId} onChange={(e) => change({ termId: e.target.value, result: undefined })}>{terms.map((t) => <option key={t.id} value={t.id}>{t.label}</option>)}</select></label>
+          <div>Covers<div className="flex h-8 items-center text-muted-foreground">{terms.map((t) => t.label).join(" + ")}</div></div>
           <label>Scheduling method<select aria-label="Scheduling method" className={`${inp} w-full`} value={sc.method} onChange={(e) => change({ method: e.target.value as Method })}>{(Object.keys(METHOD_LABEL) as Method[]).map((m) => <option key={m} value={m}>{METHOD_LABEL[m]}</option>)}</select></label>
           <label>Class size limit<input aria-label="Class size limit" type="number" min={1} className={`${inp} w-full`} value={sc.maxSize} onChange={(e) => change({ maxSize: Number(e.target.value) })} /></label>
         </div>
@@ -126,7 +167,8 @@ function Scenarios({ students, courses, sections, data, year, terms, users, sets
           <label className="flex items-center gap-2"><input type="checkbox" checked={sc.keepEnrolled} onChange={(e) => change({ keepEnrolled: e.target.checked })} />Keep students already enrolled</label>
           <span className="text-muted-foreground">Classes marked “keep this schedule” are never changed.</span>
         </div>
-        {!set && <p className="flex items-center gap-2 px-3 pb-3 text-destructive"><TriangleAlert className="size-4" />No scheduling set covers {termLabel(sc.termId)}. Add one under Scheduling Sets.</p>}
+        <p className="px-3 pb-3 text-muted-foreground">Each student gets one class per block each semester. Classes follow the same rules as Student Schedules: no repeated course, no teacher or room in two places, class size limits.</p>
+        {terms.some((t) => !setForTerm(sets, t.id)) && <p className="flex items-center gap-2 px-3 pb-3 text-destructive"><TriangleAlert className="size-4" />A semester has no scheduling set yet. Add one under Scheduling Sets.</p>}
       </Panel>
       <Panel title="Constraints">
         <div className="overflow-x-auto"><table className="w-full"><thead><tr className="border-b border-vc-line text-left text-[11px] uppercase text-muted-foreground"><th className="px-2 py-1.5">Course</th><th>Requests</th><th>Alt.</th><th>Classes</th><th>Size limit</th><th>Allowed blocks (none selected = any)</th></tr></thead><tbody>
@@ -143,10 +185,12 @@ function Scenarios({ students, courses, sections, data, year, terms, users, sets
         </div>
       </Panel>
       {r && <Panel title={`Results · ${new Date(r.ranAt).toLocaleString()}`} right={<Button size="sm" onClick={() => { if (!window.confirm("Apply these results? Class blocks and rosters change for every class in this run (classes marked keep this schedule are skipped).")) return; apply((all) => applyResult(all, r)); toast.success("Schedule applied to classes"); }}>Apply to Schedule</Button>}>
-        <div className="grid gap-2 p-3 sm:grid-cols-3 lg:grid-cols-6">{([["Requests met", `${Math.round(r.stats.met / Math.max(1, r.stats.requests) * 100)}%`], ["Scheduled", `${r.stats.met} / ${r.stats.requests}`], ["Used alternates", r.stats.viaAlternate], ["Not scheduled", r.stats.unmet], ["Fully scheduled students", `${r.stats.fullySatisfied} / ${r.stats.students}`], ["Class size", `${r.stats.sizeMin}–${r.stats.sizeMax} (avg ${r.stats.sizeAvg})`]] as const).map(([k, v]) => <div key={k} className="border border-vc-line p-2"><div className="text-[11px] uppercase text-muted-foreground">{k}</div><div className="text-[18px] font-semibold">{v}</div></div>)}</div>
-        <div className="overflow-x-auto"><table className="w-full"><thead><tr className="border-y border-vc-line text-left text-[11px] uppercase text-muted-foreground"><th className="px-2 py-1.5">Class</th><th>Teacher</th><th>Block</th><th>Students</th></tr></thead><tbody>
-          {scoped.map((c) => { const b = r.blocks[c.id]?.blockId ?? c.scheduleBlockId; const un = r.unplaced.find((u) => u.sectionId === c.id); return <tr key={c.id} className="border-b border-vc-line"><td className="px-2 py-1.5">{c.code || c.id}: {c.name}</td><td>{c.teacherIds.map(person).join(", ")}</td><td>{un ? <span className="text-destructive">{un.reason}</span> : set?.blocks.find((x) => x.id === b)?.name ?? "—"}</td><td>{r.rosters[c.id]?.length ?? 0} / {capacityFor(sc, c.courseNo)}</td></tr>; })}
+        <div className="grid gap-2 p-3 sm:grid-cols-3 lg:grid-cols-7">{([["Requests met", `${Math.round(r.stats.met / Math.max(1, r.stats.requests) * 100)}%`], ["Scheduled", `${r.stats.met} / ${r.stats.requests}`], ["Used alternates", r.stats.viaAlternate], ["Not scheduled", r.stats.unmet], ["Open blocks", r.stats.openSlots], ["Fully scheduled students", `${r.stats.fullySatisfied} / ${r.stats.students}`], ["Class size", `${r.stats.sizeMin}–${r.stats.sizeMax} (avg ${r.stats.sizeAvg})`]] as const).map(([k, v]) => <div key={k} className="border border-vc-line p-2"><div className="text-[11px] uppercase text-muted-foreground">{k}</div><div className="text-[18px] font-semibold">{v}</div></div>)}</div>
+        <div className="overflow-x-auto"><table className="w-full"><thead><tr className="border-y border-vc-line text-left text-[11px] uppercase text-muted-foreground"><th className="px-2 py-1.5">Class</th><th>Teacher</th><th>Semesters</th><th>Block</th><th>Students</th></tr></thead><tbody>
+          {scoped.map((c) => { const b = r.blocks[c.id]?.blockId ?? c.scheduleBlockId; const un = r.unplaced.find((u) => u.sectionId === c.id); return <tr key={c.id} className="border-b border-vc-line"><td className="px-2 py-1.5">{c.code || c.id}: {c.name}</td><td>{c.teacherIds.map(person).join(", ")}</td><td>{c.terms.filter((t) => terms.some((x) => x.id === t)).map((t) => terms.find((x) => x.id === t)?.label).join(" + ")}</td><td>{un ? <span className="text-destructive">{un.reason}</span> : setOfSection(c)?.blocks.find((x) => x.id === b)?.name ?? "—"}</td><td>{r.rosters[c.id]?.length ?? 0} / {capacityFor(sc, c.courseNo)}</td></tr>; })}
         </tbody></table></div>
+        {r.open.length > 0 && <div className="border-t border-vc-line p-3"><div className="mb-1 flex items-center gap-2 font-semibold"><TriangleAlert className="size-4 text-destructive" />Blocks with no class ({r.open.length}) — students with requests who still need a class in these blocks</div>
+          <ul className="max-h-[200px] space-y-0.5 overflow-auto">{r.open.slice(0, 300).map((o, i) => <li key={`${o.studentId}-${o.termId}-${o.blockName}-${i}`}><b>{person(o.studentId)}</b> · {terms.find((t) => t.id === o.termId)?.label} · {o.blockName}</li>)}</ul></div>}
         {r.unmet.length > 0 && <div className="border-t border-vc-line p-3"><div className="mb-1 flex items-center gap-2 font-semibold"><TriangleAlert className="size-4 text-destructive" />Requests that could not be scheduled ({r.unmet.length})</div>
           <ul className="max-h-[260px] space-y-0.5 overflow-auto">{r.unmet.map((u, i) => <li key={`${u.studentId}-${u.courseNo}-${i}`}><b>{person(u.studentId)}</b> · {u.courseNo}: {courses.find((c) => c.id === u.courseNo)?.name} — <span className="text-muted-foreground">{u.reason}</span></li>)}</ul></div>}
       </Panel>}
