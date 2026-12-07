@@ -40,6 +40,7 @@ import { Route as AdminSchedulingRouteImport } from './routes/admin.scheduling'
 import { Route as AdminSchoolRouteImport } from './routes/admin.school'
 import { Route as AdminSettingsRouteImport } from './routes/admin.settings'
 import { Route as AdminStudentSchedulesRouteImport } from './routes/admin.student-schedules'
+import { Route as AdminAutoSchedulerRouteImport } from './routes/admin.auto-scheduler'
 import { Route as AdminTermsRouteImport } from './routes/admin.terms'
 import { Route as AdminUsersRouteImport } from './routes/admin.users'
 import { Route as AdminWorkspacesRouteImport } from './routes/admin.workspaces'
@@ -210,6 +211,11 @@ const AdminSettingsRoute = AdminSettingsRouteImport.update({
   path: '/admin/settings',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AdminAutoSchedulerRoute = AdminAutoSchedulerRouteImport.update({
+  id: '/admin/auto-scheduler',
+  path: '/admin/auto-scheduler',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AdminStudentSchedulesRoute = AdminStudentSchedulesRouteImport.update({
   id: '/admin/student-schedules',
   path: '/admin/student-schedules',
@@ -342,6 +348,7 @@ export interface FileRoutesByFullPath {
   '/admin/scheduling': typeof AdminSchedulingRoute
   '/admin/school': typeof AdminSchoolRoute
   '/admin/settings': typeof AdminSettingsRoute
+  '/admin/auto-scheduler': typeof AdminAutoSchedulerRoute
   '/admin/student-schedules': typeof AdminStudentSchedulesRoute
   '/admin/terms': typeof AdminTermsRoute
   '/admin/users': typeof AdminUsersRoute
@@ -394,6 +401,7 @@ export interface FileRoutesByTo {
   '/admin/scheduling': typeof AdminSchedulingRoute
   '/admin/school': typeof AdminSchoolRoute
   '/admin/settings': typeof AdminSettingsRoute
+  '/admin/auto-scheduler': typeof AdminAutoSchedulerRoute
   '/admin/student-schedules': typeof AdminStudentSchedulesRoute
   '/admin/terms': typeof AdminTermsRoute
   '/admin/users': typeof AdminUsersRoute
@@ -447,6 +455,7 @@ export interface FileRoutesById {
   '/admin/scheduling': typeof AdminSchedulingRoute
   '/admin/school': typeof AdminSchoolRoute
   '/admin/settings': typeof AdminSettingsRoute
+  '/admin/auto-scheduler': typeof AdminAutoSchedulerRoute
   '/admin/student-schedules': typeof AdminStudentSchedulesRoute
   '/admin/terms': typeof AdminTermsRoute
   '/admin/users': typeof AdminUsersRoute
@@ -501,6 +510,7 @@ export interface FileRouteTypes {
     | '/admin/scheduling'
     | '/admin/school'
     | '/admin/settings'
+    | '/admin/auto-scheduler'
     | '/admin/student-schedules'
     | '/admin/terms'
     | '/admin/users'
@@ -553,6 +563,7 @@ export interface FileRouteTypes {
     | '/admin/scheduling'
     | '/admin/school'
     | '/admin/settings'
+    | '/admin/auto-scheduler'
     | '/admin/student-schedules'
     | '/admin/terms'
     | '/admin/users'
@@ -605,6 +616,7 @@ export interface FileRouteTypes {
     | '/admin/scheduling'
     | '/admin/school'
     | '/admin/settings'
+    | '/admin/auto-scheduler'
     | '/admin/student-schedules'
     | '/admin/terms'
     | '/admin/users'
@@ -658,6 +670,7 @@ export interface RootRouteChildren {
   AdminSchedulingRoute: typeof AdminSchedulingRoute
   AdminSchoolRoute: typeof AdminSchoolRoute
   AdminSettingsRoute: typeof AdminSettingsRoute
+  AdminAutoSchedulerRoute: typeof AdminAutoSchedulerRoute
   AdminStudentSchedulesRoute: typeof AdminStudentSchedulesRoute
   AdminTermsRoute: typeof AdminTermsRoute
   AdminUsersRoute: typeof AdminUsersRoute
@@ -893,6 +906,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminSettingsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/admin/auto-scheduler': {
+      id: '/admin/auto-scheduler'
+      path: '/admin/auto-scheduler'
+      fullPath: '/admin/auto-scheduler'
+      preLoaderRoute: typeof AdminAutoSchedulerRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/admin/student-schedules': {
       id: '/admin/student-schedules'
       path: '/admin/student-schedules'
@@ -1066,6 +1086,7 @@ const rootRouteChildren: RootRouteChildren = {
   AdminSchedulingRoute: AdminSchedulingRoute,
   AdminSchoolRoute: AdminSchoolRoute,
   AdminSettingsRoute: AdminSettingsRoute,
+  AdminAutoSchedulerRoute: AdminAutoSchedulerRoute,
   AdminStudentSchedulesRoute: AdminStudentSchedulesRoute,
   AdminTermsRoute: AdminTermsRoute,
   AdminUsersRoute: AdminUsersRoute,

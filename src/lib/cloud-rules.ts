@@ -5,7 +5,7 @@ export type Actor = { userId: string; schoolUserId: string; personId: string; ro
 export type Change = { field: string; key?: string; kind: 'map' | 'list' | 'value'; before: unknown; after: unknown };
 const lists = new Set(['users', 'custom', 'courses', 'sections', 'sent', 'purchases', 'schedulingSets', 'portals', 'assignmentTypes', 'workspaces', 'rooms', 'departments', 'households']);
 const maps = new Set(['scores', 'aStatus', 'pub', 'attendance', 'attNotes', 'comments', 'termGrades', 'submissions', 'weights', 'courseFlags', 'photos', 'fullPhotos']);
-export const fields = [...lists, ...maps, 'attDone', 'settings', 'docLayout', 'scheduleReview', 'school'];
+export const fields = [...lists, ...maps, 'attDone', 'settings', 'docLayout', 'scheduleReview', 'scheduler', 'school'];
 const equal = (a: unknown, b: unknown) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
 const rec = (v: unknown): Record<string, unknown> => v && typeof v === 'object' && !Array.isArray(v) ? v as Record<string, unknown> : {};
 const rows = (v: unknown): Record<string, unknown>[] => Array.isArray(v) ? v.map(rec) : [];
@@ -127,6 +127,7 @@ export function scopeSchool(state: State, actor: Actor): State {
   const out = structuredClone(state);
   out.users = out.users.map(u=>({...u,password:''}));
   if (actor.role === 'admin') return out;
+  delete out.scheduler;
   // A parent sees what each of their children sees: the students whose record lists this parent.
   const mine = new Set(actor.role==='parent' ? state.users.filter(u=>hasRole(u,'student')&&u.active&&(u.parents??[]).includes(actor.personId)).map(u=>u.personId) : [actor.personId]);
   out.sections = out.sections.filter(s=>actor.role==='teacher' ? teaches(s,actor) : s.published && s.studentIds.some(id=>mine.has(id)));

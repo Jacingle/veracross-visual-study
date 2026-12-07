@@ -1,5 +1,6 @@
 // Demo app state shared by every portal (accounts, session, portal settings, teacher edits).
 // Saved in Lovable Cloud through role-checked server functions; this browser only keeps the sign-in.
+import type { CourseRequest, Scenario } from "./auto-scheduler";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { SchoolContext, useSchool } from "./school-context";
 export { useSchool } from "./school-context";
@@ -116,6 +117,8 @@ export type State = {
   assignmentTypes: AssignmentType[];
   /** Student Schedules review: blocks that need a class and the minimum classes per term. */
   scheduleReview?: ReviewSettings;
+  /** Auto Scheduler: students' course requests and the scenarios an administrator has set up and run. */
+  scheduler?: { requests: Record<string, CourseRequest[]>; scenarios: Scenario[] };
   /** School Information saved by an administrator (name, logo, address ...). */
   school?: Partial<SchoolInfo>;
   /** Rooms classes can meet in. Until an administrator changes them, the default list (see rooms.ts) applies. */
