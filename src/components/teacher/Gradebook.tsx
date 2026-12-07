@@ -2,8 +2,8 @@ import { Link } from "@tanstack/react-router";
 import { fmtGrade } from "@/lib/fmt-grade";
 import { VcSelect } from '@/components/teacher/VcSelect';
 import { format } from "date-fns";
-import { ArrowDownWideNarrow, ArrowUpWideNarrow, ChevronDown, Eye, EyeOff, FileText, Pencil, Plus, Scale } from "lucide-react";
-import { useMemo, useState } from "react";
+import { Eye, EyeOff, Pencil, Plus, Scale } from "lucide-react";
+import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import { PersonPhoto } from "@/components/common/PersonPhoto";
 import { useCategoryStyle } from "@/lib/category-colors";
@@ -14,7 +14,7 @@ import { isoDay, useSchool } from "@/lib/school-store";
 import { today, type Assignment, type Student } from "@/lib/sis-data";
 import { termById, termOn } from "@/lib/terms";
 
-const sel = "h-[25px] w-[102px] rounded-[4px] border border-[#ececec] bg-background pl-[9px] pr-[7px] text-[10.5px] text-[#8a8a8a] outline-none shadow-[0_1px_2px_rgba(0,0,0,.05)]";
+const sel = "h-[21.4px] w-[85px] rounded-[3.6px] border border-[#ececec] bg-background pl-[7px] pr-[6px] text-[8.7px] text-[#8a8a8a] outline-none shadow-[0_1px_2px_rgba(0,0,0,.05)]";
 
 /** Small black document with a folded corner and text lines. */
 function PaperIcon() {
@@ -56,63 +56,83 @@ export function Gradebook({ courseId, terms, list: all, roster }: { courseId: st
   const median = (v: number[]) => { if (!v.length) return null; const t = [...v].sort((x, y) => x - y); const m = Math.floor(t.length / 2); return t.length % 2 ? t[m] ?? null : ((t[m - 1] ?? 0) + (t[m] ?? 0)) / 2; };
   const sd = (v: number[]) => { if (v.length < 2) return null; const m = v.reduce((x, y) => x + y, 0) / v.length; return Math.sqrt(v.reduce((x, y) => x + (y - m) ** 2, 0) / v.length); };
   const stats: [string, (v: number[]) => number | null][] = [["Class Average", (v) => (v.length ? v.reduce((x, y) => x + y, 0) / v.length : null)], ["Class Median", median], ["Standard Dev", sd]];
-  const cell = "h-[32px] w-full rounded-[4px] bg-[#f4f4f4] text-center text-[10.8px] text-[#555] text-foreground/80";
-  const warm = "bg-[#fcf4df]";
+  const today0 = +today();
+  // The thin blue line marks today: it sits before the first assignment that is due after it.
+  const nowAt = list.findIndex((a) => +a.due > today0);
+  const wrap = useRef<HTMLDivElement>(null);
+  const mark = useRef<HTMLTableCellElement>(null);
+  const [line, setLine] = useState<{ x: number; h: number } | null>(null);
+  useLayoutEffect(() => {
+    const th = mark.current; const box = wrap.current;
+    setLine(th && box && nowAt > 0 ? { x: th.offsetLeft - 3, h: box.scrollHeight - 22 } : null);
+  }, [nowAt, list.length, roster.length, scores]);
+  const cell = "h-[25.5px] w-full rounded-[3.6px] bg-[#f5f5f5] text-center text-[8.9px] text-[#545454] shadow-[0_0_0_1px_rgba(0,0,0,.025)]";
+  const warm = "bg-[#fcf4e0]";
   const link = (a: Assignment) => ({ to: "/teacher/class/$classId" as const, params: { classId: courseId }, search: { tab: "assignments" as const, aid: a.id } });
   return (
     <div>
-      <div className="flex flex-wrap items-center gap-[11px] border-b border-[#eeeeee] pb-[5px] pl-[23px] pr-[5px] pt-[7px]">
-        <Link to="/teacher/class/$classId" params={{ classId: courseId }} search={{ tab: "assignments", aid: "new" }} className="flex h-[25px] items-center gap-[8px] rounded-[4px] bg-[#4fa564] px-[11px] text-[10.8px] font-medium text-primary-foreground hover:brightness-95"><span className="grid size-3.5 place-items-center rounded-full border-[1.5px] border-primary-foreground"><Plus className="size-2.5" strokeWidth={3} /></span>Add Assignment</Link>
-        <Link to="/teacher/class/$classId" params={{ classId: courseId }} search={{ tab: "weights" }} className="flex h-[25px] items-center gap-[8px] rounded-[4px] bg-[#3f9bf0] px-[11px] text-[10.8px] font-medium text-primary-foreground hover:brightness-95"><Scale className="size-3.5" />Weighting</Link>
-        <div className="ml-auto flex flex-wrap items-center gap-[11px]">
-          <button type="button" onClick={() => setDesc((v) => !v)} className="flex items-center gap-1.5 text-[10.5px] text-[#8a8a8a]" aria-label="Date order" title="Switch date order">Date Order {desc ? <ArrowDownWideNarrow className="size-3.5" /> : <ArrowUpWideNarrow className="size-3.5" />}</button>
+      <div className="flex h-[32px] items-center gap-[10.7px] border-b border-[#f0f0f0] pl-[13.7px] pr-[17.8px]">
+        <Link to="/teacher/class/$classId" params={{ classId: courseId }} search={{ tab: "assignments", aid: "new" }} className="flex h-[20.4px] w-[95.7px] items-center gap-[8px] rounded-[3.6px] bg-[#60ac70] pl-[8px] text-[8.9px] font-medium text-primary-foreground hover:brightness-95"><span className="grid size-[9px] place-items-center rounded-full border-[1px] border-primary-foreground"><Plus className="size-[6px]" strokeWidth={3.5} /></span>Add Assignment</Link>
+        <Link to="/teacher/class/$classId" params={{ classId: courseId }} search={{ tab: "weights" }} className="flex h-[20.4px] w-[71.3px] items-center gap-[8px] rounded-[3.6px] bg-[#5cacf8] pl-[8px] text-[8.9px] font-medium text-primary-foreground hover:brightness-95"><Scale className="size-[10px]" strokeWidth={2} />Weighting</Link>
+        <div className="ml-auto flex items-center gap-[9.7px]">
+          <button type="button" onClick={() => setDesc((v) => !v)} className="mr-[3px] flex items-center gap-[4px] text-[8.7px] text-[#969696]" aria-label="Date order" title="Switch date order">Date Order <SortIcon up={!desc} /></button>
           <div className="relative"><VcSelect aria-label="Term" className={sel} value={termId} onChange={(e) => setTermId(e.target.value)}>{terms.map((t) => <option key={t} value={t}>{termById(t)?.label ?? t}</option>)}</VcSelect></div>
-          <div className="relative"><VcSelect aria-label="Assignment type filter" value={type} onChange={(e) => setType(e.target.value)} className={`${sel} !w-[141px]`}><option value="all">All Assignment Types</option>{types.map((t) => <option key={t} value={t}>{t}</option>)}</VcSelect></div>
+          <div className="relative"><VcSelect aria-label="Assignment type filter" value={type} onChange={(e) => setType(e.target.value)} className={`${sel} !w-[118px]`}><option value="all">All Assignment Types</option>{types.map((t) => <option key={t} value={t}>{t}</option>)}</VcSelect></div>
         </div>
       </div>
-      <div className="overflow-x-auto pb-6 pl-[23px] pr-[10px] pt-[17px]">
-        <table className="border-separate border-spacing-[3px]">
+      <div ref={wrap} className="relative overflow-x-auto pb-[14px] pl-[13.7px] pr-[8px] pt-[13.3px]">
+        {line && <span aria-hidden className="pointer-events-none absolute top-[13.3px] z-10 w-[1.5px] bg-[#d5e7fa]" style={{ left: line.x, height: line.h }} />}
+        <table className="border-separate border-spacing-x-[3.6px] border-spacing-y-[4px]">
           <thead><tr>
-            <th className="sticky left-0 z-10 min-w-[100px] bg-background" />
-            <th className="h-[90px] min-w-[74px] max-w-[74px] rounded-[4px] bg-[#e9f1f9] px-1 pb-[9px] text-center align-bottom text-[10.8px] font-bold leading-[14px]">Calculated Grade</th>
-            {list.map((a) => { const hidden = isHidden(a); return (
-              <th key={a.id} className={`group relative h-[90px] min-w-[116px] max-w-[116px] rounded-[4px] p-0 text-left align-top font-normal transition-none ${hidden ? warm : "bg-[#f4f4f4]"} hover:!bg-[#8e9aa8]`}>
-                <Link {...link(a)} className="block h-full px-[6px] pb-2 pt-[6px]" aria-label={`Open assignment ${a.title}`}>
-                  <span style={chip(a.category)} className="inline-block rounded-[2px] px-1 text-[7.5px] font-bold uppercase leading-[11px] text-primary-foreground">{a.category}</span>
-                  <span className="mt-[7px] line-clamp-2 break-words text-[9.8px] font-bold leading-[13px] text-[#222]" title={a.title}>{a.title}</span>
-                  <span className="absolute bottom-[14px] left-[6px] text-[10px] text-[#b5b5b5] group-hover:hidden">{format(a.due, "MMM dd")}</span>
-                  <span className="absolute bottom-[14px] left-[6px] hidden items-center gap-3 text-[11px] font-bold uppercase text-foreground group-hover:flex"><span className="font-normal normal-case text-foreground/80">{format(a.due, "MMM dd")}</span><span className="flex items-center gap-1"><Pencil className="size-3.5" fill="currentColor" />Edit</span></span>
+            <th className="sticky left-0 z-10 min-w-[80px] bg-background" />
+            <th className="h-[75.3px] min-w-[64px] max-w-[64px] rounded-[3.6px] bg-[#edf4fb] px-1 pb-[8px] text-center align-bottom text-[9.2px] font-bold leading-[11.5px] text-[#182029] shadow-[0_0_0_1px_#e0ebf7]">Calculated Grade</th>
+            {list.map((a, i) => { const hidden = isHidden(a); return (
+              <th key={a.id} ref={i === nowAt ? mark : undefined} className={`group relative h-[75.3px] min-w-[95.7px] max-w-[95.7px] rounded-[3.6px] p-0 text-left align-top font-normal transition-none ${hidden ? warm : "bg-[#f5f5f5]"} shadow-[0_0_0_1px_rgba(0,0,0,.02)] hover:!bg-[#a8adb6]`}>
+                <Link {...link(a)} className="block h-full px-[5.6px] pb-2 pt-[6px]" aria-label={`Open assignment ${a.title}`}>
+                  <span style={chip(a.category)} className="inline-block h-[10.2px] rounded-[1.5px] px-[3px] text-[5.9px] font-bold uppercase leading-[10.2px] tracking-[0.02em] text-primary-foreground">{a.category}</span>
+                  <span className="mt-[4px] line-clamp-2 break-words text-[8.9px] font-bold leading-[10.7px] text-[#252525]" title={a.title}>{a.title}</span>
+                  <span className="absolute bottom-[10px] left-[5.6px] text-[8.4px] text-[#a7a7a7] group-hover:text-[#8a8f99]">{format(a.due, "MMM dd")}</span>
+                  <span className="absolute bottom-[9px] right-[6px] hidden items-center gap-[3px] text-[8.2px] font-bold uppercase text-[#1b1f27] group-hover:flex"><Pencil className="size-[9px]" fill="currentColor" />Edit</span>
                 </Link>
-                <button type="button" onClick={() => togglePublished(a)} aria-label={hidden ? `Show ${a.title} to students` : `Hide ${a.title} from students`} title={hidden ? "Hidden from students. Click to publish scores." : "Visible to students. Click to hide scores."} className="absolute right-1.5 top-1.5 hidden size-6 place-items-center rounded-full text-foreground/70 hover:bg-background/60 group-hover:grid">{hidden ? <EyeOff className="size-[18px]" /> : <Eye className="size-[18px]" />}</button>
+                <button type="button" onClick={() => togglePublished(a)} aria-label={hidden ? `Show ${a.title} to students` : `Hide ${a.title} from students`} title={hidden ? "Hidden from students. Click to publish scores." : "Visible to students. Click to hide scores."} className="absolute right-1 top-1 hidden size-[14px] place-items-center rounded-full text-foreground/70 hover:bg-background/60 group-hover:grid">{hidden ? <EyeOff className="size-[10px]" /> : <Eye className="size-[10px]" />}</button>
               </th>); })}
           </tr></thead>
           <tbody>
             {roster.map((s) => { const av = avgFor(s.id); return (
               <tr key={s.id}>
-                <td className="sticky left-0 z-10 bg-background pr-3"><div className="flex items-center gap-2.5"><PersonPhoto personId={s.id} className="size-[29px] rounded-full" /><div className="leading-[14px]"><div className="text-[10.5px] font-bold">{s.first}</div><div className="text-[10.5px] text-[#b3b3b3]">{s.last}</div></div></div></td>
-                <td className="group/g h-[32px] rounded-[4px] bg-[#e9f1f9] p-0 text-center text-[10.8px] text-[#555]">
+                <td className="sticky left-0 z-10 bg-background pr-[6px]"><div className="flex items-center gap-[7.6px]"><PersonPhoto personId={s.id} className="size-[23.4px] shrink-0 rounded-full" /><div className="leading-[11px]"><div className="text-[8.9px] font-semibold text-[#4c4c4c]">{s.first}</div><div className="text-[8.4px] text-[#b8b8b8]">{s.last}</div></div></div></td>
+                <td className="group/g h-[25.5px] rounded-[3.6px] bg-[#edf4fb] p-0 text-center text-[8.9px] font-medium text-[#38414a] shadow-[0_0_0_1px_#e0ebf7]">
                   <span className="relative inline-flex items-center justify-center px-0">{av !== null ? fmtGrade(av) : "—"}
-                    <Link to="/teacher/class/$classId" params={{ classId: courseId }} search={{ tab: "gradedetail", sid: s.id }} aria-label={`Open ${s.first} ${s.last}'s grade detail`} title="Grade detail" className="absolute -right-[22px] top-1/2 hidden -translate-y-1/2 text-black group-hover/g:block"><PaperIcon /></Link></span>
+                    <Link to="/teacher/class/$classId" params={{ classId: courseId }} search={{ tab: "gradedetail", sid: s.id }} aria-label={`Open ${s.first} ${s.last}'s grade detail`} title="Grade detail" className="absolute -right-[16px] top-1/2 hidden -translate-y-1/2 text-black group-hover/g:block"><PaperIcon /></Link></span>
                 </td>
                 {list.map((a) => { const k = scoreKey(a.id, s.id); const v = k in scores ? scores[k] ?? "" : String(scoreOf(scores, a, s.id) ?? ""); const low = v !== "" && Number(v) / a.points < 0.7; const hidden = isHidden(a); const drop = dropboxOf(comments, k); return (
                   <td key={a.id} className="relative p-0">
                     <input aria-label={`${s.first} ${s.last} – ${a.title}`} value={v === "" ? "" : v} placeholder="-" inputMode="decimal"
                       onChange={(e) => { if (isScoreInput(e.target.value)) set(a.id, s.id, e.target.value); else toast.error("Scores must be numbers"); }}
-                      className={`${cell} ${hidden ? warm : ""} outline-none placeholder:text-foreground/60 focus:bg-vc-select ${low ? "text-destructive" : ""}`} />
-                    {drop !== "Closed" && <span aria-hidden title={`Dropbox: ${drop}`} className="pointer-events-none absolute bottom-[3px] left-[3px] size-0 border-b-[9px] border-r-[9px] border-r-transparent" style={{ borderBottomColor: drop === "Received" ? "#4caf7a" : "#f2a33a" }} />}
+                      className={`${cell} ${hidden ? warm : ""} outline-none placeholder:text-[#8a8a8a] focus:bg-vc-select ${low ? "text-destructive" : ""}`} />
+                    {drop !== "Closed" && <span aria-hidden title={`Dropbox: ${drop}`} className="pointer-events-none absolute bottom-[2px] left-[2px] size-0 border-b-[6px] border-r-[6px] border-r-transparent" style={{ borderBottomColor: drop === "Received" ? "#4caf7a" : "#f2a33a" }} />}
                   </td>); })}
               </tr>); })}
-            <tr><td colSpan={list.length + 2}><div className="h-1.5 bg-vc-line/50" /></td></tr>
+            <tr><td colSpan={list.length + 2}><div className="h-1 bg-vc-line/40" /></td></tr>
             {stats.map(([label, fn]) => { const g = fn(avgList); return (
               <tr key={label}>
-                <td className="sticky left-0 z-10 bg-background pr-3 text-right text-[12px]">{label}</td>
-                <td className="h-[32px] rounded-[4px] bg-[#e9f1f9] text-center text-[10.8px]">{g !== null ? fmtGrade(g) : "—"}</td>
-                {list.map((a) => { const r = fn(nums(a)); return <td key={a.id} className={`h-[32px] rounded-[4px] text-center text-[12px] ${isHidden(a) ? "bg-vc-tile-warm" : "bg-[#f4f4f4]"}`}>{r !== null ? fmtGrade(r) : ""}</td>; })}
+                <td className="sticky left-0 z-10 bg-background pr-[6px] text-right text-[8.4px] text-[#8a8a8a]">{label}</td>
+                <td className="h-[25.5px] rounded-[3.6px] bg-[#edf4fb] text-center text-[8.9px] text-[#38414a]">{g !== null ? fmtGrade(g) : "—"}</td>
+                {list.map((a) => { const r = fn(nums(a)); return <td key={a.id} className={`h-[25.5px] rounded-[3.6px] text-center text-[8.9px] text-[#545454] ${isHidden(a) ? warm : "bg-[#f5f5f5]"}`}>{r !== null ? fmtGrade(r) : ""}</td>; })}
               </tr>); })}
           </tbody>
         </table>
-        {!list.length && <p className="py-10 text-center text-[14px] text-muted-foreground">No assignments in this term. Choose Add Assignment to create one.</p>}
+        {!list.length && <p className="py-10 text-center text-[11px] text-muted-foreground">No assignments in this term. Choose Add Assignment to create one.</p>}
       </div>
     </div>
+  );
+}
+
+/** The small sort-bars icon next to "Date Order". */
+function SortIcon({ up }: { up: boolean }) {
+  return (
+    <svg aria-hidden width="9" height="9" viewBox="0 0 9 9" className="block text-[#555]" fill="currentColor">
+      {up ? <><rect x="0" y="0.5" width="9" height="1.6" rx=".4" /><rect x="0" y="3.6" width="6.4" height="1.6" rx=".4" /><rect x="0" y="6.7" width="3.6" height="1.6" rx=".4" /></> : <><rect x="0" y="0.5" width="3.6" height="1.6" rx=".4" /><rect x="0" y="3.6" width="6.4" height="1.6" rx=".4" /><rect x="0" y="6.7" width="9" height="1.6" rx=".4" /></>}
+    </svg>
   );
 }
