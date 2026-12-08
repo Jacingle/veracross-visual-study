@@ -13,7 +13,7 @@ import { linkedParents } from "@/lib/recipients";
 import { useInbox, useMySections, useSchool, useSection } from "@/lib/school-store";
 import { sanitizeHtml } from "@/lib/sanitize-html";
 import { pageHead } from "@/lib/head";
-import { today } from "@/lib/sis-data";
+import { classCode, today } from "@/lib/sis-data";
 
 export const Route = createFileRoute("/messages")({
   validateSearch: z.object({
@@ -190,7 +190,7 @@ function Compose({ cls, aud }: { cls?: string | undefined; aud: "parents" | "stu
   const [subject, setSubject] = useState("");
   const [html, setHtml] = useState("");
   const [text, setText] = useState("");
-  const label = section ? `${section.id}: ${section.name}` : "your class";
+  const label = section ? `${classCode(section.id)}: ${section.name}` : "your class";
   const who = audience === "parents" ? "Parents" : audience === "students" ? "Students" : "Parents & Students";
   const send = () => {
     if (!user) return;
@@ -222,7 +222,7 @@ function Compose({ cls, aud }: { cls?: string | undefined; aud: "parents" | "stu
         <div className="mt-[2px] flex flex-wrap items-center gap-3"><div className="flex">{seg("parents", "Parents")}{seg("students", "Students")}{seg("all", "Parents & Students")}</div>
           <span className="text-[12.5px] text-black">of</span>
           <select aria-label="Class" value={chosen} onChange={(e) => setClsId(e.target.value)} className="h-[26px] max-w-[260px] border border-[#d4d4d4] bg-white px-1.5 text-[12.5px] text-black outline-none focus:border-vc-link">
-            {!mine.length && <option value="">No classes</option>}{mine.map((c) => <option key={c.id} value={c.id}>{c.id}: {c.name}</option>)}</select>
+            {!mine.length && <option value="">No classes</option>}{mine.map((c) => <option key={c.id} value={c.id}>{classCode(c.id)}: {c.name}</option>)}</select>
           <span className="text-[12.5px] text-black">{section ? `(${roster.length} student${roster.length === 1 ? "" : "s"})` : ""}</span></div>
         <label className="mt-[12px] block text-[12px] text-[#777]" htmlFor="mail-subject">Subject:</label>
         <input id="mail-subject" value={subject} onChange={(e) => setSubject(e.target.value)} maxLength={150} className="mt-[2px] h-[32px] w-full border border-[#d6d6d6] px-2.5 text-[14px] text-black outline-none focus:border-vc-link" />

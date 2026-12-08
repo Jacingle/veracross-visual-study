@@ -14,7 +14,7 @@ import { GradeCalculation } from "@/components/portal/GradeCalculation";
 import { AssignmentDialog } from "@/components/portal/AssignmentDialog";
 import { teacherFullNames, teacherNames } from "@/lib/student-presentation";
 import { categoryColor } from '@/lib/category-colors';
-import { courseTitle, today, type Assignment } from '@/lib/sis-data';
+import { classCode, courseTitle, today, type Assignment } from '@/lib/sis-data';
 import { categoryStats, defaultWeights, letterFor, weightedAverage } from '@/lib/grading';
 import { staffIds, useMySections, useSchool, useStudentAssignments, type Section } from '@/lib/school-store';
 import { termById, termOn } from '@/lib/terms';
@@ -40,7 +40,7 @@ function Grades() {
   const fullNames = teacherFullNames(c ? c.teacherIds.slice(0, 1) : [], users.map((u) => ({ ...u, id: u.personId })));
   return <PortalShell portal="student" maxWidth={930}>{c ? <>
     <div className="relative px-9 pb-[19px] pt-2.5">
-      <h1 className="flex flex-wrap items-baseline gap-x-3 text-[25px] font-light leading-9"><span><strong className="font-semibold">{c.id}:</strong> {courseTitle(c)}</span><span className="text-[14px] italic text-vc-gray">{fullNames}</span></h1>
+      <h1 className="flex flex-wrap items-baseline gap-x-3 text-[25px] font-light leading-9"><span><strong className="font-semibold">{classCode(c.id)}:</strong> {courseTitle(c)}</span><span className="text-[14px] italic text-vc-gray">{fullNames}</span></h1>
       <Link to="/class/$classId" params={{ classId }} className="absolute right-3 top-3 flex items-center gap-1 text-[12px] text-vc-link">View Class Website <ArrowRight className="size-3" /></Link>
     </div>
     <div className="flex pl-[26px]">{[['', 'All Assignments'], ['detail', 'Grade Detail']].map(([v, label]) => <Link key={v} to="/grades/$classId" params={{ classId }} search={v ? { tab: 'detail' } : {}} className={`px-[15px] py-[9px] text-[14.5px] leading-5 ${Boolean(tab) === Boolean(v) ? 'bg-vc-bar font-semibold text-foreground' : 'text-vc-gray'}`}>{label}</Link>)}</div>

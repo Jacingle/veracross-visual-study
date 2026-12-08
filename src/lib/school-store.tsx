@@ -343,7 +343,9 @@ export function SchoolStoreProvider({ children }: { children: ReactNode }) {
     EXTRA.students = s.users.filter((u) => hasRole(u, "student") && u.personId).map((u) => {
       // A student's address, home phone and parents come from their household; people without one keep what is on their own record.
       const home = householdOf(s.households ?? [], u);
-      const parents = s.users.filter((p) => hasRole(p, "parent") && p.active && ((u.parents ?? []).includes(p.personId) || (!!home && p.household === home.id)));
+      // Parents are the ones the student lists plus everyone in the same household, even when the household record itself is not loaded.
+      const parents = s.users.filter((p) => hasRole(p, "parent") && p.active && ((u.parents ?? []).includes(p.personId) || (!!u.household && p.household === u.household)))
+        .sort((a, b) => Number((u.parents ?? []).includes(b.personId)) - Number((u.parents ?? []).includes(a.personId)));
       return { id: u.personId, first: u.preferred || u.first, last: u.last, email: u.email, grade: u.grade ?? 9, ...(home ? { household: home.id } : {}), address: home ? fullAddress(home) : [u.address, u.city, u.state, u.postal].filter(Boolean).join(", "), homePhone: home ? home.phone : u.phone ?? "", parents: parents.map((p) => ({ name: `${p.first} ${p.last}`, mobile: p.mobile ?? "", email: p.email })) };
     });
   }, [s.users, s.sections, s.households]);

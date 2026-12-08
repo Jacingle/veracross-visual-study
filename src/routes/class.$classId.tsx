@@ -10,7 +10,7 @@ import { RoleGate } from "@/components/auth/RoleGate";
 import { AssignmentDialog } from "@/components/portal/AssignmentDialog";
 import { CalendarIcon, DirectoryIcon, DiscussionsIcon, FolderIcon, HomeIcon, PhotosIcon, PostsIcon, TimelineIcon } from "@/components/site/SiteIcons";
 import { CalendarView, ClassPicker, DirectoryView, DiscussionsView, HomeView, InfoView, PageListView, PagesPlaceholder, PageView, PhotosView, PostsView, ResourcesView, TimelineView } from "@/components/site/SiteViews";
-import { courseTitle, teacher, today, type Assignment } from "@/lib/sis-data";
+import { classCode, courseTitle, teacher, today, type Assignment } from "@/lib/sis-data";
 import { staffIds, useMySections, useSchool, useSectionAssignments, useStudentAssignments, type Section } from "@/lib/school-store";
 import { pageHead } from "@/lib/head";
 
@@ -80,7 +80,7 @@ function Site({ c, options }: { c: Section; options: Section[] }) {
         <div className="whitespace-nowrap">{user?.email} <button onClick={() => { logout(); nav({ to: "/", replace: true }); }} className="ml-1.5 underline">log out</button></div>
       </div>
       <div className="relative mx-auto w-[calc(100%-2rem)] max-w-[1070px] pb-12"><PageLoading />
-        <h1 className={`pb-[8px] pt-[22px] text-[30px] font-light leading-[38px] ${styled ? "text-primary-foreground [text-shadow:0_1px_4px_rgba(0,0,0,.65)]" : "text-foreground"}`}>{c.code}: {courseTitle(c)}</h1>
+        <h1 className={`pb-[8px] pt-[22px] text-[30px] font-light leading-[38px] ${styled ? "text-primary-foreground [text-shadow:0_1px_4px_rgba(0,0,0,.65)]" : "text-foreground"}`}>{classCode(c.code)}: {courseTitle(c)}</h1>
         <div className="grid grid-cols-1 items-start gap-[11px] md:grid-cols-[minmax(0,1fr)_256px]">
           <div className="min-h-[680px] min-w-0 rounded-[3px] bg-background shadow-[0_1px_3px_rgba(0,0,0,.18)]">
             <div role="tablist" className={`grid grid-cols-4 border-b border-vc-line px-6 sm:grid-cols-8 ${styled ? "bg-vc-panel" : "bg-background"}`}>{TABS.map(({ id, label, icon: Icon }) => (

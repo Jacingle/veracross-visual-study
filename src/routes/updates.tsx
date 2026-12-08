@@ -7,7 +7,7 @@ import { categoryColor } from "@/lib/category-colors";
 import { attendanceDays, dayAttendance } from "@/lib/daily-updates";
 import { pageHead } from "@/lib/head";
 import { useMySections, useSchool, useStudentAssignments } from "@/lib/school-store";
-import { courseTitle, today, type Assignment } from "@/lib/sis-data";
+import { classCode, courseTitle, today, type Assignment } from "@/lib/sis-data";
 import { teacherNames } from "@/lib/student-presentation";
 
 export const Route = createFileRoute("/updates")({
@@ -64,21 +64,21 @@ function Updates() {
                     const d = dayAttendance(sections.map((c) => c.id), attDone, attendance, sid, day);
                     return <>
                       <div className="pl-[17px]"><Chip kind="att" /></div>
-                      <div><span className={`${box} border-black text-black`}>{d.overall}</span><div className="mt-[7px] text-[15px] font-semibold leading-[20px] text-black">{d.perfect ? "Perfect" : "Imperfect"} Class Attendance</div></div>
+                      <div><span className={`${box} border-black text-black`}>{d.overall}</span><div className="mt-[7px] text-[15px] font-semibold leading-[20px] text-black group-hover:underline">{d.perfect ? "Perfect" : "Imperfect"} Class Attendance</div></div>
                       <div />
                     </>;
                   }
                   const a = it.a; const c = sections.find((s) => s.id === a.courseId); const col = categoryColor(weights[a.courseId], a.category);
                   return <>
-                    <div className="pl-[17px]"><Chip kind={it.kind} /><div className="mt-[7px] text-[15px] leading-[22px] text-black">{c ? `${c.id}: ${courseTitle(c)}` : ""} <span className="text-[12.5px] text-[#999]">{c ? teacherNames(c.teacherIds, users.map((u) => ({ ...u, id: u.personId }))) : ""}</span></div></div>
-                    <div><span className={box} style={{ borderColor: col, color: col }}>{a.category}</span><div className="mt-[7px] text-[15px] font-semibold leading-[20px] text-black">{a.title}</div></div>
+                    <div className="pl-[17px]"><Chip kind={it.kind} /><div className="mt-[7px] text-[15px] leading-[22px] text-black">{c ? `${classCode(c.id)}: ${courseTitle(c)}` : ""} <span className="text-[12.5px] text-[#999]">{c ? teacherNames(c.teacherIds, users.map((u) => ({ ...u, id: u.personId }))) : ""}</span></div></div>
+                    <div><span className={box} style={{ borderColor: col, color: col }}>{a.category}</span><div className="mt-[7px] text-[15px] font-semibold leading-[20px] text-black group-hover:underline">{a.title}</div></div>
                     <div className="flex items-start gap-[6px] text-[#999]">
                       <svg aria-hidden width="18" height="18" viewBox="0 0 18 18" className="mt-[2px] shrink-0 fill-none stroke-current" strokeWidth="1"><rect x="1.5" y="3" width="15" height="13" rx="1" /><path d="M5 1.5v3M9 1.5v3M13 1.5v3M1.5 6h15M4 9h10M4 11.5h10M4 14h6" /></svg>
                       <div><div className="text-[12px] uppercase leading-[16px]">Due date</div><div className="text-[13.5px] font-semibold leading-[19px] text-[#555]">{format(a.due, "EEE, MMM d")}</div></div>
                     </div>
                   </>;
                 })();
-                const cls = "grid min-h-[67px] w-full grid-cols-[27%_48%_1fr] items-start border-b border-[#ddd] py-[14px] text-left hover:bg-[#fafafa]";
+                const cls = "group grid min-h-[67px] w-full grid-cols-[27%_48%_1fr] items-start border-b border-[#ddd] py-[14px] text-left hover:bg-[#fafafa]";
                 const edge = { boxShadow: `inset 2px 0 0 ${k.bar}` };
                 return it.kind === "att"
                   ? <Link key={it.key} to="/daily-attendance" search={{ date: day }} className={cls} style={edge}>{body}</Link>

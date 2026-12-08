@@ -38,6 +38,8 @@ export const ALL_SECTIONS: Course[] = [...COURSES, ...FACULTY_SECTIONS];
 export const section = (id: string) => ALL_SECTIONS.find((c) => c.id === id);
 export const sectionsFor = (teacherId: string) => ALL_SECTIONS.filter((c) => c.teacherId === teacherId);
 export const course = (id: string) => ALL_SECTIONS.find((c) => c.id === id)!;
+/** A class ID as people read it: runs of hyphens left by blank parts of an ID ("299---4") read as one ("299-4"). */
+export const classCode = (id: string) => id.replace(/-{2,}/g, "-");
 export const courseTitle = (c: Course) => `${c.name} - ${c.section}`;
 
 export const ME = { first: "Jack", last: "Ingle", email: "jingle@cedarridge.edu", grade: 9, advisorId: "t3" };

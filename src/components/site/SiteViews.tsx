@@ -8,7 +8,7 @@ import { PersonPhoto } from "@/components/common/PersonPhoto";
 import { StudentCard } from "@/components/portal/StudentCard";
 import { buildTimeline, canComment, categoryLabel, dayChips, discussionState, monthGrid, padTime12, scheduleLines, visibleDiscussions, withComment, withoutComment, type Discussion, type DiscussionComment, type DiscussionState, type SiteLink } from "@/lib/class-site";
 import { rosterOf, staffIds, useSchool, type Section, type Website } from "@/lib/school-store";
-import { courseTitle, teacher, today, type Assignment } from "@/lib/sis-data";
+import { classCode, courseTitle, teacher, today, type Assignment } from "@/lib/sis-data";
 import type { SchedulingSet } from "@/lib/scheduling";
 
 const BLUE = "text-vc-site-blue";
@@ -26,7 +26,7 @@ export function ClassPicker({ current, options, onPick }: { current: string; opt
     document.addEventListener("mousedown", away);
     return () => document.removeEventListener("mousedown", away);
   }, [open]);
-  const shown = options.filter((x) => `${x.id}: ${courseTitle(x)}`.toLowerCase().includes(q.trim().toLowerCase()));
+  const shown = options.filter((x) => `${classCode(x.id)}: ${courseTitle(x)}`.toLowerCase().includes(q.trim().toLowerCase()));
   return (
     <div ref={box} className="relative w-[320px] max-w-[62vw] text-foreground">
       <div className="relative">
@@ -39,7 +39,7 @@ export function ClassPicker({ current, options, onPick }: { current: string; opt
           <div className="px-3 pb-1 pt-3 text-[13px] font-bold">My Classes</div>
           {shown.map((x) => (
             <button key={x.id} role="option" aria-selected={x.id === current} onClick={() => { setOpen(false); setQ(""); onPick(x.id); }}
-              className={`block w-full px-3 py-[7px] text-left text-[14px] hover:bg-vc-panel ${x.id === current ? "bg-vc-panel" : ""}`}>{x.id}: {courseTitle(x)}</button>))}
+              className={`block w-full px-3 py-[7px] text-left text-[14px] hover:bg-vc-panel ${x.id === current ? "bg-vc-panel" : ""}`}>{classCode(x.id)}: {courseTitle(x)}</button>))}
           {!shown.length && <div className="px-3 py-2 text-[13px] text-muted-foreground">No classes found.</div>}
         </div>)}
     </div>

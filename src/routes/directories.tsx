@@ -1,5 +1,6 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
+import { hasRole } from "@/lib/auth-rules";
 import { z } from "zod";
 import { FacultyEntry, HouseholdEntry, StudentEntry, type DirHousehold } from "@/components/portal/DirectoryCards";
 import { FacultyIcon, HouseholdsIcon, StudentsIcon } from "@/components/portal/DirIcons";
@@ -77,7 +78,9 @@ function Dir() {
     for (const s of students) { const k = s.household ?? `${s.last}|${s.address}`; m.set(k, [...(m.get(k) ?? []), s]); }
     return [...m.entries()].map(([k, kids]) => {
       const home = homes.find((h) => h.id === k);
-      const parents = home ? users.filter((p) => p.role === "parent" && p.active && p.household === home.id).map((p) => ({ name: `${p.first} ${p.last}`, mobile: p.mobile ?? "", email: p.email })) : kids[0]!.parents;
+      // Everyone who lives there plus every child's listed parents, each once.
+      const lived = home ? users.filter((p) => hasRole(p, "parent") && p.active && p.household === home.id).map((p) => ({ name: `${p.first} ${p.last}`, mobile: p.mobile ?? "", email: p.email })) : [];
+      const parents = [...lived, ...kids.flatMap((s) => s.parents)].filter((p, i, all) => all.findIndex((q) => q.name === p.name && q.email === p.email) === i);
       return { id: home?.id ?? k, name: home?.name ?? kids[0]!.last, address: home ? fullAddress(home) : kids[0]!.address, phone: home?.phone ?? kids[0]!.homePhone, kids, parents };
     }).sort((a, b) => a.name.localeCompare(b.name));
   }, [students, homes, users]);

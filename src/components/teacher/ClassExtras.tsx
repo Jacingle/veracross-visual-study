@@ -3,7 +3,7 @@ import { addDays, format, isSameDay } from "date-fns";
 import { PersonPhoto } from "@/components/common/PersonPhoto";
 import { scoreOf } from "@/lib/gradebook";
 import { useSchool, type Section } from "@/lib/school-store";
-import { teacherFull, today, type Assignment, type Student } from "@/lib/sis-data";
+import { classCode, teacherFull, today, type Assignment, type Student } from "@/lib/sis-data";
 import { termLabel } from "@/lib/terms";
 
 const h = "px-6 pb-3 pt-5 text-[20px] font-medium";
@@ -42,7 +42,7 @@ export function ClassPhotos({ roster }: { roster: Student[] }) {
 }
 
 export function ClassSettings({ c, count }: { c: Section; count: number }) {
-  const rows: [string, string][] = [["Class", `${c.id}: ${c.name}`], ["Teacher", c.teacherIds.map(teacherFull).join(", ") || "—"], ["Block", c.block || "—"], ["Room", c.room || "—"], ["Terms", c.terms.map(termLabel).join(", ")], ["Students", String(count)], ["Published to portals", c.published ? "Yes" : "No"]];
+  const rows: [string, string][] = [["Class", `${classCode(c.id)}: ${c.name}`], ["Teacher", c.teacherIds.map(teacherFull).join(", ") || "—"], ["Block", c.block || "—"], ["Room", c.room || "—"], ["Terms", c.terms.map(termLabel).join(", ")], ["Students", String(count)], ["Published to portals", c.published ? "Yes" : "No"]];
   return (
     <div><h2 className={h}>Settings</h2>
       <dl className="grid max-w-[640px] grid-cols-[170px_minmax(0,1fr)] gap-y-2 px-6 pb-4 text-[14px]">{rows.map(([k, v]) => <div key={k} className="contents"><dt className="text-vc-gray">{k}</dt><dd>{v}</dd></div>)}</dl>

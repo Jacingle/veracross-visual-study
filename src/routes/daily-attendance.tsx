@@ -7,7 +7,7 @@ import { pageHead } from "@/lib/head";
 import { useMySections, useSchool } from "@/lib/school-store";
 import { teacherFullNames } from "@/lib/student-presentation";
 import { dayAttendance } from "@/lib/daily-updates";
-import { courseTitle } from "@/lib/sis-data";
+import { classCode, courseTitle } from "@/lib/sis-data";
 
 export const Route = createFileRoute("/daily-attendance")({
   validateSearch: z.object({ date: z.string().optional() }),
@@ -38,7 +38,7 @@ function DailyAttendance() {
             <div key={r.classId} className="grid grid-cols-[1fr_190px] border-b border-[#d9d9d9] py-[14px] pl-[17px] first:pt-[16px]" style={{ borderLeft: "0" }}>
               <div className="relative">
                 <span aria-hidden className="absolute -left-[17px] bottom-0 top-0 w-[2px] bg-[#5daef8]" />
-                <div className="text-[16.5px] leading-[22px] text-black"><b className="font-semibold">{c.id}:</b> <span className="font-light">{courseTitle(c)}</span></div>
+                <div className="text-[16.5px] leading-[22px] text-black"><b className="font-semibold">{classCode(c.id)}:</b> <span className="font-light">{courseTitle(c)}</span></div>
                 <div className="text-[14px] font-light leading-[20px] text-[#777]">{teacherFullNames(c.teacherIds.slice(0, 1), users.map((u) => ({ ...u, id: u.personId })))}</div>
               </div>
               <div><div className="text-[13px] font-semibold uppercase leading-[18px] text-[#5daef8]">{status}</div><div className="text-[14.5px] leading-[19px] text-black">{status}</div></div>

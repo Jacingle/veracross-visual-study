@@ -12,7 +12,7 @@ import { Detail } from "@/components/portal/GradeDetail";
 import { Gradebook } from "@/components/teacher/Gradebook";
 import { AssignmentsTab } from "@/components/teacher/AssignmentsTab";
 import { Attendance, GradesComments, Reports, Weights } from "@/components/teacher/ClassTools";
-import { courseTitle, teacherFull, today } from "@/lib/sis-data";
+import { classCode, courseTitle, teacherFull, today } from "@/lib/sis-data";
 import { ClassCalendar, ClassNotifications, ClassPhotos, ClassSettings } from "@/components/teacher/ClassExtras";
 import { WebsiteManager } from "@/components/teacher/WebsiteManager";
 import { termLabel } from "@/lib/terms";
@@ -88,7 +88,7 @@ function Manager({ c, mine }: { c: Section; mine: Section[] }) {
       <button type="button" onClick={() => setOpen((v) => !v)} aria-label={open ? "Collapse menu" : "Expand menu"} title={open ? "Collapse menu" : "Expand menu"} className={`absolute top-[7.6px] z-20 grid size-[16.3px] place-items-center rounded-full border border-[#dcdcdc] bg-background shadow-[0_1px_2px_rgba(0,0,0,.08)] ${open ? "left-[162.8px]" : "left-2"}`}>{open ? <ChevronLeft className="size-[9px]" strokeWidth={3.2} /> : <ChevronRight className="size-3.5" strokeWidth={3} />}</button>
       <aside className={`${open ? "" : "hidden"} bg-[#f3f5f6] pt-[17px]`}>
         <div className="mb-[25px] flex items-start gap-[8px] pl-[15px] pr-2"><Sclass className="mt-[1.5px] text-[#8d8f94]" />
-          <div className="min-w-0"><div className="truncate text-[8.9px] font-semibold leading-[11.5px] text-[#333536]">{c.id}: {c.name}</div>
+          <div className="min-w-0"><div className="truncate text-[8.9px] font-semibold leading-[11.5px] text-[#333536]">{classCode(c.id)}: {c.name}</div>
             <VcSelect aria-label="Change class" className="w-full cursor-pointer bg-transparent text-[7.4px] leading-[10px] text-[#949699] outline-none" value={c.id} onChange={(e) => nav({ to: "/teacher/class/$classId", params: { classId: e.target.value }, search: { tab: active } })}>
               <option value={c.id} disabled>change class</option>{mine.map((x) => <option key={x.id} value={x.id}>{courseTitle(x)}</option>)}</VcSelect></div></div>
         {TABS.map(({ id, label, icon: Icon }) => (
