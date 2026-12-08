@@ -5,7 +5,13 @@ export type BlockMeeting = { id: string; day: number; start: string; end: string
 /** Blocks are defined first; `weekdays` is the set's length; `meetings` are the day's time slots with a block assigned. */
 export type SchedulingSet = { id: string; name: string; terms: string[]; blocks: ScheduleBlock[]; weekdays?: number[]; meetings?: BlockMeeting[] };
 export const blockMeetings = (set: SchedulingSet, blockId: string) => (set.meetings ?? []).filter((m) => m.blockId === blockId && (set.weekdays ?? []).includes(m.day));
-export type ScheduledSection = { terms: string[]; days: number[]; time: string; scheduleSetId?: string | undefined; scheduleBlockId?: string | undefined };
+export type ScheduledSection = { terms: string[]; days: number[]; time: string; scheduleSetId?: string | undefined; scheduleBlockId?: string | undefined; startDate?: string | undefined; endDate?: string | undefined };
+
+/** A manual timetable can be limited to a start and end date (both days included). */
+export function withinDates(section: Pick<ScheduledSection, 'startDate' | 'endDate'>, date: Date): boolean {
+  const iso = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+  return (!section.startDate || iso >= section.startDate) && (!section.endDate || iso <= section.endDate);
+}
 
 export const durationMinutes = (start: string, end: string) => {
   const minutes = (s: string) => { const [h, m] = s.split(':').map(Number); return (h ?? 0) * 60 + (m ?? 0); };
@@ -13,7 +19,7 @@ export const durationMinutes = (start: string, end: string) => {
 };
 export function meetingsOn(section: ScheduledSection, sets: SchedulingSet[], date: Date) {
   if (!termOn(section.terms, date)) return [];
-  if (!section.scheduleSetId) return section.days.includes(date.getDay()) ? [{ start: section.time, end: '', name: '' }] : [];
+  if (!section.scheduleSetId) return section.days.includes(date.getDay()) && withinDates(section, date) ? [{ start: section.time, end: '', name: '' }] : [];
   const set = sets.find((x) => x.id === section.scheduleSetId);
   if (!set || !termOn(set.terms, date)) return [];
   if (set.meetings) return blockMeetings(set, section.scheduleBlockId ?? '').filter((m) => m.day === date.getDay()).map((m) => ({ ...m, name: set.blocks.find((b) => b.id === m.blockId)?.name ?? '' }));

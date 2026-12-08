@@ -8,9 +8,10 @@ export function enrollmentPeople(users: User[], role: 'teacher' | 'student') {
     .sort((a, b) => a.last.localeCompare(b.last) || a.first.localeCompare(b.first));
 }
 
-export function validateClassRecord(c: Pick<Section, 'name' | 'section' | 'terms' | 'teacherIds' | 'studentIds'> & { aideIds?: string[] | undefined; published?: boolean | undefined }, users: User[]): string | null {
+export function validateClassRecord(c: Pick<Section, 'name' | 'section' | 'terms' | 'teacherIds' | 'studentIds'> & { startDate?: string | undefined; endDate?: string | undefined; aideIds?: string[] | undefined; published?: boolean | undefined }, users: User[]): string | null {
   if (!c.name.trim() || !c.section.trim()) return 'Class name and section identifier are required.';
   if (!c.terms.length || c.terms.some((id) => !/^\d{4}-S[12]$/.test(id)) || new Set(c.terms.map((id) => id.split('-')[0])).size !== 1) return 'Choose terms within one school year.';
+  if (c.startDate && c.endDate && c.endDate < c.startDate) return 'The end date must be on or after the start date.';
   const teachers = new Set(enrollmentPeople(users, 'teacher').map((u) => u.personId));
   const students = new Set(enrollmentPeople(users, 'student').map((u) => u.personId));
   if (c.teacherIds.length > 1) return "A class has one teacher. Add anyone else as a teacher's aide.";

@@ -75,7 +75,7 @@ function Site({ c, options }: { c: Section; options: Section[] }) {
         : <div className="fixed inset-0 bg-[#eeeeee]" style={ws.bg === "color" ? { background: ws.color } : undefined} />}
       {/* A color or photo gets a soft dark shadow across the top, like the original. */}
       {styled && <div aria-hidden className="pointer-events-none fixed inset-x-0 top-0 h-[430px]" style={{ background: "linear-gradient(rgba(0,0,0,.55), rgba(0,0,0,.28) 45%, rgba(0,0,0,0))" }} />}
-      <div className="relative z-20 flex h-10 items-center justify-between border-b border-white/25 bg-vc-classbar px-6 text-[14px] text-primary-foreground shadow-sm">
+      <div className="relative z-20 flex h-[34px] items-center justify-between border-b border-white/25 bg-vc-classbar px-6 text-[14px] text-primary-foreground shadow-sm">
         <ClassPicker current={c.id} options={options} onPick={(id) => nav({ to: "/class/$classId", params: { classId: id } })} />
         <div className="whitespace-nowrap">{user?.email} <button onClick={() => { logout(); nav({ to: "/", replace: true }); }} className="ml-1.5 underline">log out</button></div>
       </div>

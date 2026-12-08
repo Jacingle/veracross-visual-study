@@ -177,10 +177,10 @@ export function ResourcesView({ ws }: { ws: Website }) {
 
 export function DirectoryView({ c }: { c: Section }) {
   return (
-    <div className="px-[19px] pb-10 pt-[26px]">
-      <h2 className="text-[32px] font-extrabold leading-10">Student Directory</h2>
-      <div className="mt-5 text-right"><button onClick={() => window.print()} className={`text-[18px] ${BLUE}`}>Download Directory (PDF)</button></div>
-      <div className="mt-5 space-y-5">{rosterOf(c).map((s) => <StudentCard key={s.id} s={s} />)}</div>
+    <div className="pb-10 pt-[20px]">
+      <h2 className="px-[17.8px] text-[32px] font-extrabold leading-10">Student Directory</h2>
+      <div className="mt-[6px] px-[35px] text-right"><button onClick={() => window.print()} className={`text-[18px] leading-6 ${BLUE}`}>Download Directory (PDF)</button></div>
+      <div className="mt-[33px] space-y-[24px] px-[35px]">{rosterOf(c).map((s) => <StudentCard key={s.id} s={s} />)}</div>
     </div>
   );
 }

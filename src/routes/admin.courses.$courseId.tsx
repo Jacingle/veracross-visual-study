@@ -1,5 +1,5 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { blockMeetings } from '@/lib/scheduling';
+import { blockMeetings, withinDates } from '@/lib/scheduling';
 import { useState } from "react";
 import { toast } from "sonner";
 import { RoomSelect } from "@/components/admin/RoomSelect";
@@ -11,6 +11,7 @@ import { scoreOf } from "@/lib/gradebook";
 import { rosterOf, useSchool, useSection, useSectionAssignments, type Section } from "@/lib/school-store";
 import { classStatus, schoolYears } from "@/lib/terms";
 import { AdvancedSearch, type SearchRow } from "@/components/admin/AdvancedSearch";
+import { DateField } from "@/components/common/DateField";
 import { PersonField } from "@/components/admin/PersonField";
 import { enrollmentPeople, validateClassRecord } from "@/lib/class-records";
 import { pageHead } from "@/lib/head";
@@ -175,9 +176,13 @@ function Editor({ c }: { c: Section }) {
               <Row l="Meeting Days"><div className="flex flex-wrap gap-3">{DAYS.map((l, i) => (
                 <label key={l} className="flex items-center gap-1"><input type="checkbox" checked={d.days.includes(i + 1)} onChange={(e) => setD({ ...d, days: e.target.checked ? [...d.days, i + 1].sort() : d.days.filter((x) => x !== i + 1) })} />{l}</label>))}</div></Row>
               <Row l="Start Time"><input className={inp} value={d.time} placeholder="9:10 am" maxLength={10} onChange={(e) => setD({ ...d, time: e.target.value })} /></Row>
+              {!schedule && <>
+                <Row l="Start Date"><DateField label="Class start date" value={d.startDate} onChange={(v) => setD({ ...d, startDate: v })} className={`${inp} flex items-center`} /></Row>
+                <Row l="End Date"><DateField label="Class end date" value={d.endDate} onChange={(v) => setD({ ...d, endDate: v })} className={`${inp} flex items-center`} /></Row>
+              </>}
             </div>
             <div>
-              <AxField label="Meets Today"><div className={`${axInput} flex items-center bg-vc-panel`}>{d.days.includes(((new Date().getDay() + 6) % 7) + 1) ? "Yes" : "No"}</div></AxField>
+              <AxField label="Meets Today"><div className={`${axInput} flex items-center bg-vc-panel`}>{d.days.includes(((new Date().getDay() + 6) % 7) + 1) && (!!d.scheduleSetId || withinDates(d, new Date())) ? "Yes" : "No"}</div></AxField>
               <AxField label="Room"><RoomSelect ariaLabel="Class room" value={d.room} onChange={(room) => setD({ ...d, room })} /></AxField>
             </div>
           </div>

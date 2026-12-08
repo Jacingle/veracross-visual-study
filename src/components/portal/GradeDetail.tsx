@@ -41,7 +41,7 @@ export function Detail({ list, c, student, standalone = false }: { list: Assignm
   const usedTotal = used.reduce((t, x) => t + x.weight, 0);
   const summaryWeights = used.map((x) => ({ ...x, shown: usedTotal > 0 ? x.weight / usedTotal * 100 : 0 }));
   const posted = termGrades[`${c.id}|${user?.personId}|${selected}`];
-  const faculty = teacherNames(staffIds(c), users.map((u) => ({ ...u, id: u.personId })));
+  const faculty = teacherNames(c.teacherIds.slice(0, 1), users.map((u) => ({ ...u, id: u.personId })));
   const categories = [...new Set(items.map((a) => a.category))].sort();
   const [assignment, setAssignment] = useState<Assignment | null>(null);
   return <>

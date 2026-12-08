@@ -7,7 +7,7 @@ import { PortalShell, StudentTabs } from '@/components/portal/PortalShell';
 import { AssignmentDialog } from '@/components/portal/AssignmentDialog';
 import { Button } from '@/components/ui/button';
 import { today, courseTitle, events, type Assignment } from '@/lib/sis-data';
-import { useMySections, useStudentAssignments, useSchool } from '@/lib/school-store';
+import { staffIds, useMySections, useStudentAssignments, useSchool } from '@/lib/school-store';
 import { isNow, meetingsOn } from '@/lib/scheduling';
 import { scheduleTime, teacherNames } from '@/lib/student-presentation';
 import { pageHead } from '@/lib/head';
@@ -28,7 +28,7 @@ function Schedule() {
   const { schedulingSets, users } = useSchool();
   const faculty = users.map((u) => ({ ...u, id: u.personId }));
   const now = new Date();
-  const periods = mine.flatMap((c) => meetingsOn(c, schedulingSets, d).map((b) => ({ start: b.start, end: b.end, time: scheduleTime(b.start), title: courseTitle(c), detail: [teacherNames(c.teacherIds, faculty), b.name || c.block, c.room].filter(Boolean).join(' • '), courseId: c.id, kind: /^(lunch|office hours|break)\b/i.test(courseTitle(c)) ? 'break' : 'class' }))).sort((a, b) => a.start.localeCompare(b.start));
+  const periods = mine.flatMap((c) => meetingsOn(c, schedulingSets, d).map((b) => ({ start: b.start, end: b.end, time: scheduleTime(b.start), title: courseTitle(c), detail: [teacherNames(staffIds(c), faculty), b.name || c.block, c.room].filter(Boolean).join(' • '), courseId: c.id, kind: /^(lunch|office hours|break)\b/i.test(courseTitle(c)) ? 'break' : 'class' }))).sort((a, b) => a.start.localeCompare(b.start));
   const all = useStudentAssignments();
   const [selected, setSelected] = useState<Assignment | null>(null);
   const dayEvents = events().filter((e) => isSameDay(e.date, d));
