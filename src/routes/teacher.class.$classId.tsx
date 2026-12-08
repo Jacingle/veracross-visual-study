@@ -96,10 +96,10 @@ function Manager({ c, mine }: { c: Section; mine: Section[] }) {
             className={`mx-[8px] mb-[8.1px] flex h-[29.5px] items-center gap-[8px] rounded-[4px] pl-[7px] text-[9.2px] ${active === id ? "bg-[#d0e6f9] text-[#53687d]" : "text-[#838488] hover:bg-background"}`}><Icon className={active === id ? "text-[#3b4a5a]" : "text-[#8d8f94]"} />{label}</Link>))}
       </aside>
       <div className="min-w-0" >
-      {tab === "weights" && <div className="flex flex-wrap items-center gap-3 border-b border-vc-line px-5 pb-0 pl-[15px] pt-[6px]">
-        <Link to="/teacher/class/$classId" params={{ classId: c.id }} search={{ tab: "gradebook" }} className="mb-[6px] flex h-[26px] shrink-0 items-center gap-[8px] whitespace-nowrap rounded-[4px] bg-[#4d4d4d] px-[12px] text-[12px] font-medium text-primary-foreground hover:brightness-110"><span className="grid size-4 place-items-center rounded-full bg-primary-foreground text-[#4a4a4a]"><ChevronLeft className="size-3" strokeWidth={3} /></span>Back to Scores</Link>
-        <span className="ml-[8px] border-b-2 border-[#4fb3e6] px-[17px] pb-[9px] pt-[8px] text-[11.5px] text-[#4fb3e6]">Weights</span>
-        <span className="relative mb-2 ml-[8px]"><VcSelect aria-label="Term" value={wterm} onChange={(e) => setWterm(e.target.value)} className="h-[23px] w-[99px] rounded-[3px] border border-[#e1e4e8] bg-background pl-2 pr-5 text-[10.5px] text-foreground/70 outline-none">{c.terms.map((x) => <option key={x} value={x}>{termLabel(x).replace(/^\d{4}-\d{2} /, "")}</option>)}</VcSelect></span>
+      {tab === "weights" && <div className="flex h-[32px] items-center border-b border-[#f0f0f0] pl-[13.7px]">
+        <Link to="/teacher/class/$classId" params={{ classId: c.id }} search={{ tab: "gradebook" }} className="flex h-[20.9px] w-[95.4px] shrink-0 items-center gap-[5.5px] whitespace-nowrap rounded-[3.6px] bg-[#4d4d4d] pl-[10.4px] text-[8.9px] font-medium text-primary-foreground hover:brightness-110"><span className="grid size-[11.5px] place-items-center rounded-full bg-primary-foreground text-[#4a4a4a]"><ChevronLeft className="size-[8px]" strokeWidth={3.5} /></span>Back to Scores</Link>
+        <span className="-mb-px ml-[30.2px] flex h-full items-center border-b-[1.5px] border-[#4fb3e6] px-[3.5px] text-[8.9px] text-[#4fb3e6]">Weights</span>
+        <span className="relative ml-[30.7px]"><VcSelect aria-label="Term" value={wterm} onChange={(e) => setWterm(e.target.value)} className="h-[20.9px] w-[84.6px] rounded-[3.6px] border border-[#ececec] bg-background pl-[7px] pr-[6px] text-[8.5px] text-[#8a8a8a] shadow-[0_1px_2px_rgba(0,0,0,.05)] outline-none">{c.terms.map((x) => <option key={x} value={x}>{termLabel(x).replace(/^\d{4}-\d{2} /, "")}</option>)}</VcSelect></span>
       </div>}
       <div className={tab === "attendance" ? "px-6 py-6" : tab === "gradebook" || tab === "weights" || tab === "assignments" || tab === "grades" ? "" : "px-5 py-5"}>
         {tab === "overview" && (

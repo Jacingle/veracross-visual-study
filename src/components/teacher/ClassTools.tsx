@@ -149,23 +149,23 @@ export function Weights({ c, list, termId }: { c: Section; list: Assignment[]; t
   const initial: Weight[] = weights[c.id] ?? [];
   const [w, setW] = useState<Weight[]>([...initial, ...cats.filter((x) => !initial.some((y) => y.cat === x)).map((cat) => ({ cat, weight: 0, drop: false }))]);
   const total = weightsTotal(w);
-  const head = "h-[30px] rounded-[4px] bg-[#e5eff9] px-2 text-center text-[11.5px] font-semibold text-foreground/85";
-  const cellCls = "h-[31px] rounded-[4px] bg-[#f4f4f4] px-2 text-center text-[11.5px] text-foreground/80";
+  const head = "h-[26.8px] rounded-[3.6px] bg-[#ecf4fb] px-[8.4px] text-center text-[8.9px] font-semibold text-[#38414a]";
+  const cellCls = "h-[26.8px] rounded-[3.6px] bg-[#f5f5f5] px-2 text-center text-[8.9px] text-[#4d4d4d]";
   // Weights are saved as soon as they add up to 100%.
   const commit = (next: Weight[]) => { setW(next); if (weightsValid(next)) update((s) => ({ ...s, weights: { ...s.weights, [c.id]: next.filter((x) => x.weight > 0 || x.drop) } })); };
   return (
-    <div className="pb-8 pl-[31px] pr-4">
-      <h2 className="mb-[10px] mt-[22px] w-[533px] max-w-full text-center text-[13px] font-medium">{termLabel(termId ?? c.terms[0] ?? "").replace(/^\d{4}-\d{2} /, "")}</h2>
-      <table className="w-[541px] max-w-full border-separate border-spacing-[2px] text-[11.5px]">
-        <colgroup><col className="w-[122px]" /><col className="w-[98px]" /><col className="w-[98px]" /><col className="w-[99px]" /><col className="w-[100px]" /></colgroup>
+    <div className="pb-8 pl-[23.7px] pr-4">
+      <h2 className="mb-[11.5px] mt-[14px] w-[457.7px] max-w-full text-center text-[10.3px] font-medium leading-[14px]">{termLabel(termId ?? c.terms[0] ?? "").replace(/^\d{4}-\d{2} /, "")}</h2>
+      <table className="w-[466.4px] max-w-full table-fixed border-separate border-spacing-x-[3.9px] border-spacing-y-[2.6px] text-[8.9px]">
+        <colgroup><col className="w-[103.9px]" /><col className="w-[84.6px]" /><col className="w-[84.6px]" /><col className="w-[85px]" /><col className="w-[85px]" /></colgroup>
         <thead><tr><th className={`${head} text-left`}>Assignment Types</th><th className={head}>Weight</th><th className={head}>Drop Lowest</th><th className={head}>Count</th><th className={head}>Total Points</th></tr></thead>
         <tbody>
-          <tr className="[&>td]:h-[31px] [&>td]:rounded-[4px] [&>td]:bg-[#fdf6e3] [&>td]:px-2 [&>td]:text-center [&>td]:text-[11.5px] [&>td]:text-foreground/80"><td className="!text-right">Totals</td><td className={total === 100 ? "!border !border-[#a9d8a5] !bg-[#e4f4e2] !text-[#3f8f3a]" : "!border !border-[#f0b8b8] !bg-[#fdecec] !text-[#d9534f]"}>{total}%</td><td /><td>{list.length}</td><td>{list.reduce((s2, a) => s2 + a.points, 0)}</td></tr>
+          <tr className="[&>td]:h-[26.8px] [&>td]:rounded-[3.6px] [&>td]:bg-[#fdf6e3] [&>td]:px-[8.4px] [&>td]:text-center [&>td]:text-[8.9px] [&>td]:text-[#4d4d4d]"><td className="!text-right">Totals</td><td className={total === 100 ? "!border !border-[#a9d8a5] !bg-[#e4f4e2] !text-[#3f8f3a]" : "!border !border-[#f0b8b8] !bg-[#fdecec] !text-[#d9534f]"}>{total}%</td><td /><td>{list.length}</td><td>{list.reduce((s2, a) => s2 + a.points, 0)}</td></tr>
           {w.map((x, i) => { const items = list.filter((a) => a.category === x.cat); const st = categoryStats(items); const col = categoryColor(w, x.cat); const patch = (p2: Partial<Weight>) => commit(w.map((y, j) => (j === i ? { ...y, ...p2 } : y))); return (
           <tr key={x.cat}>
-            <td style={{ background: col }} className="h-[31px] rounded-[4px] pl-[10px] text-left text-[11.5px] font-bold uppercase text-primary-foreground">{x.cat}</td>
-            <td className={cellCls}><input aria-label={`${x.cat} weight`} inputMode="numeric" className="h-[22px] w-[35px] rounded-[2px] border border-[#e1e4e8] bg-background pr-1 text-right text-[11px] outline-none focus:border-[#4a9be0]" value={x.weight ? String(x.weight) : ""} onChange={(e) => /^\d{0,3}$/.test(e.target.value) && patch({ weight: Number(e.target.value) })} /><span className="ml-1 text-[10px] text-vc-gray">%</span></td>
-            <td className={cellCls}><input type="checkbox" className="size-[17px] cursor-pointer rounded-[2px] border border-[#e1e4e8] bg-background align-middle checked:border-[#4a9be0] checked:bg-[#4a9be0]" aria-label={`Drop lowest ${x.cat}`} checked={x.drop} onChange={(e) => patch({ drop: e.target.checked })} /></td>
+            <td style={{ background: col }} className="h-[26.8px] rounded-[3.6px] pl-[8.4px] text-left text-[8.9px] font-bold uppercase text-primary-foreground">{x.cat}</td>
+            <td className={cellCls}><input aria-label={`${x.cat} weight`} inputMode="numeric" className="h-[18.7px] w-[31.5px] rounded-[2px] border border-[#e1e4e8] bg-background pr-1 text-right text-[8.9px] outline-none focus:border-[#4a9be0]" value={x.weight ? String(x.weight) : ""} onChange={(e) => /^\d{0,3}$/.test(e.target.value) && patch({ weight: Number(e.target.value) })} /><span className="ml-1 text-[10px] text-vc-gray">%</span></td>
+            <td className={cellCls}><input type="checkbox" className="size-[15.8px] cursor-pointer rounded-[2px] border border-[#e1e4e8] bg-background align-middle checked:border-[#4a9be0] checked:bg-[#4a9be0]" aria-label={`Drop lowest ${x.cat}`} checked={x.drop} onChange={(e) => patch({ drop: e.target.checked })} /></td>
             <td className={cellCls}>{st.count || ""}</td><td className={cellCls}>{items.reduce((s2, a) => s2 + a.points, 0) || ""}</td>
           </tr>); })}</tbody>
       </table>
