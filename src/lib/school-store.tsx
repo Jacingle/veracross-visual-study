@@ -375,7 +375,8 @@ export function SchoolStoreProvider({ children }: { children: ReactNode }) {
     },
     logout: () => { writeCloudCache(null); writePhotoCache(null); photosRef.current = { photos: {}, fullPhotos: {} }; freshRef.current = false; tokenRef.current = null; baseRef.current = null; withRole(null); localStorage.removeItem(TOKEN); setS((x) => ({ ...INITIAL, settings: { ...INITIAL.settings, login: x.settings.login }, ...(x.school ? { school: x.school } : {}), sessionId: null, impersonatorId: null, activeRole: null })); },
     impersonate: (id) => {
-      const actor = s.users.find((u) => u.id === s.sessionId) ?? null;
+      // Switching from one child's pages to another's is still the parent (or administrator) acting, not the child.
+      const actor = s.users.find((u) => u.id === (s.impersonatorId ?? s.sessionId)) ?? null;
       const target = s.users.find((u) => u.id === id);
       if (!target || !canImpersonate(actor, target)) return false;
       withRole(null);
