@@ -102,13 +102,16 @@ function Frame({ contentRef, portal, wide, bare, maxWidth, fullWidth }: ShellCfg
   const [crop, setCrop] = useState(false);
   const firstClass = sections.find((c) => c.published && (c.teacherIds.includes(user?.personId ?? "") || c.studentIds.includes(user?.personId ?? "")));
   const nav = useNavigate();
-  const p: Portal = portal ?? (user?.role === "student" ? "student" : user?.role === "parent" ? "parent" : "teacher");
-  // A parent looking at one of their children's portals gets a bar to go back, not the administrator one.
-  const viewingChild = users.find((u) => u.id === impersonatorId)?.role === "parent";
+  const actor = users.find((u) => u.id === impersonatorId);
+  // A parent looking at a child's pages stays in the Parent Portal: their own header, menu and background, with the child's information in the box.
+  const viewingChild = actor?.role === "parent";
+  const me = viewingChild && actor ? actor : user;
+  const p: Portal = viewingChild ? "parent" : portal ?? (user?.role === "student" ? "student" : user?.role === "parent" ? "parent" : "teacher");
+  const leave = () => { if (viewingChild) stopImpersonating(); };
   const theme = settings[p];
   const style = { ...(theme.topbar ? { "--vc-topbar": theme.topbar } : {}), ...(theme.navbar ? { "--vc-navbar": theme.navbar } : {}) } as CSSProperties;
   const src = bgSrc(theme.bg);
-  const initials = user ? `${user.first[0] ?? ""}${user.last[0] ?? ""}` : "";
+  const initials = me ? `${me.first[0] ?? ""}${me.last[0] ?? ""}` : "";
   const signOut = () => { logout(); nav({ to: "/", replace: true }); };
   return (
     <div className={`min-h-screen bg-vc-panel ${p === "teacher" ? "portal-faculty" : ""}`} style={style}>
@@ -116,7 +119,7 @@ function Frame({ contentRef, portal, wide, bare, maxWidth, fullWidth }: ShellCfg
         <div className="relative flex h-[34px] items-center bg-vc-topbar px-3 text-[14px] text-primary-foreground">
           <span className="hidden min-w-0 items-center gap-2 lg:flex">{SCHOOL.logo && <img src={SCHOOL.logo} alt="" className="h-[24px] w-auto max-w-[90px] object-contain" />}<span className="truncate">{SCHOOL.name}</span></span>
           <div className="flex h-[34px] min-w-0 items-stretch sm:absolute sm:left-1/2 sm:top-0 sm:-translate-x-1/2">
-            <Link to={p === "student" ? "/student" : p === "parent" ? "/parent" : "/teacher"} className="portal-title flex items-center gap-2 whitespace-nowrap bg-vc-navbar px-7 [--cut:var(--vc-navbar)] text-[16px] font-semibold">
+            <Link to={p === "student" ? "/student" : p === "parent" ? "/parent" : "/teacher"} onClick={leave} className="portal-title flex items-center gap-2 whitespace-nowrap bg-vc-navbar px-7 [--cut:var(--vc-navbar)] text-[16px] font-semibold">
               <TopHome /> {p === "student" ? "Student Portal" : p === "parent" ? "Parent Portal" : "Faculty Portal"}
             </Link>
             <Button variant="ghost" aria-label="Switch portal" onClick={() => setChooser(true)} className="mb-[4px] ml-[5px] mt-[4px] h-[26px] w-[54px] shrink-0 skew-x-[16.4deg] rounded-none border border-primary-foreground/30 bg-vc-navbar p-0 text-primary-foreground hover:bg-vc-navbar hover:text-primary-foreground">
@@ -124,32 +127,32 @@ function Frame({ contentRef, portal, wide, bare, maxWidth, fullWidth }: ShellCfg
               </Button>
           </div>
           <div className="ml-auto flex h-full items-center">
-            <Link to="/messages" className={TOP_LINK}>
+            <Link to="/messages" onClick={leave} className={TOP_LINK}>
               <TopMail /><span className="hidden lg:inline">Messages</span>
             </Link>
-            <Link to="/calendar" className={TOP_LINK}><NavCalendar /><span className="hidden lg:inline">My Calendar</span></Link>
+            <Link to="/calendar" onClick={leave} className={TOP_LINK}><NavCalendar /><span className="hidden lg:inline">My Calendar</span></Link>
             <DropdownMenu>
-              <Button variant="ghost" onClick={() => setChooser(true)} aria-label="Account menu" className="ml-2.5 grid size-[27px] overflow-hidden place-items-center rounded-full bg-primary-foreground/25 p-0 text-[12.5px] font-normal text-primary-foreground outline-none hover:bg-primary-foreground/25 hover:text-primary-foreground">{user?.personId && photos[user.personId] ? <PersonPhoto personId={user.personId} fit={{ w: 27, h: 27 }} className="size-[27px] rounded-full" /> : initials}</Button>
+              <Button variant="ghost" onClick={() => setChooser(true)} aria-label="Account menu" className="ml-2.5 grid size-[27px] overflow-hidden place-items-center rounded-full bg-primary-foreground/25 p-0 text-[12.5px] font-normal text-primary-foreground outline-none hover:bg-primary-foreground/25 hover:text-primary-foreground">{me?.personId && photos[me.personId] ? <PersonPhoto personId={me.personId} fit={{ w: 27, h: 27 }} className="size-[27px] rounded-full" /> : initials}</Button>
               <DropdownMenuContent align="end" className="text-[13px]">
-                <DropdownMenuLabel>{user?.first} {user?.last}<div className="text-xs font-normal text-muted-foreground">{user?.email} · {user ? ROLE_LABEL[user.role] : ""}</div></DropdownMenuLabel>
+                <DropdownMenuLabel>{me?.first} {me?.last}<div className="text-xs font-normal text-muted-foreground">{me?.email} · {me ? ROLE_LABEL[me.role] : ""}</div></DropdownMenuLabel>
                 <DropdownMenuSeparator />
-                {user?.personId && <DropdownMenuItem onClick={() => setCrop(true)}>Upload Profile Photo</DropdownMenuItem>}
+                {user?.personId && !viewingChild && <DropdownMenuItem onClick={() => setCrop(true)}>Upload Profile Photo</DropdownMenuItem>}
                 {p === "student" && <DropdownMenuItem asChild><Link to="/classes">My Profile & Reports</Link></DropdownMenuItem>}
                 <DropdownMenuItem onClick={signOut}>Log Out</DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
           </div>
         </div>
-        <nav className="flex min-h-[45px] flex-wrap items-stretch justify-center bg-vc-navbar text-[14px] text-primary-foreground shadow-md">
+        <nav className="relative flex min-h-[45px] flex-wrap items-stretch justify-center bg-vc-navbar text-[14px] text-primary-foreground shadow-md">
           {p === "parent" && <ChildrenNav />}
           {NAV[p].map(({ to, label, icon: Icon, kind }) => (
-            <Link key={to} to={to} className="flex items-center gap-2 px-[15px] py-2 text-[13px] [--cut:var(--vc-navbar)] hover:bg-primary-foreground hover:text-vc-navbar hover:[--cut:var(--primary-foreground)]">
+            <Link key={to} to={to} onClick={p === "parent" ? leave : undefined} className="flex items-center gap-2 px-[15px] py-2 text-[13px] [--cut:var(--vc-navbar)] hover:bg-primary-foreground hover:text-vc-navbar hover:[--cut:var(--primary-foreground)]">
               <Icon className={kind === "solid" ? "size-[17px] fill-current stroke-(--cut)" : "size-[17px]"} />{label}
             </Link>
           ))}
         </nav>
       </header>
-      {impersonatorId && <div className="relative z-20 flex flex-wrap items-center justify-between gap-2 border-b border-vc-line bg-vc-note px-4 py-1 text-[12px]"><span>{viewingChild ? "Viewing your child's portal" : "Impersonating"}: <strong>{user?.first} {user?.last}</strong> · {user ? ROLE_LABEL[user.role] : ""}</span><Button variant="ghost" size="sm" className="h-6 text-vc-link-strong" onClick={() => { stopImpersonating(); nav({ to: viewingChild ? '/parent' : '/admin/users' }); }}>{viewingChild ? "Return to Parent Portal" : "Return to Administration"}</Button></div>}
+      {impersonatorId && !viewingChild && <div className="relative z-20 flex flex-wrap items-center justify-between gap-2 border-b border-vc-line bg-vc-note px-4 py-1 text-[12px]"><span>Impersonating: <strong>{user?.first} {user?.last}</strong> · {user ? ROLE_LABEL[user.role] : ""}</span><Button variant="ghost" size="sm" className="h-6 text-vc-link-strong" onClick={() => { stopImpersonating(); nav({ to: '/admin/users' }); }}>Return to Administration</Button></div>}
       <main className="relative min-h-[calc(100vh-79px)] pb-12 pt-[30px]">
         {src && theme.fullscreen !== false && <img src={src} alt="" width={1920} height={1088} className={`pointer-events-none fixed inset-0 h-full w-full object-cover ${theme.blur ? "blur-[3px]" : ""}`} />}
         {bare ? <div ref={contentRef} style={maxWidth ? { maxWidth } : undefined} className="relative mx-auto w-[calc(100%-2rem)] max-w-[1400px]"><PageLoading /></div>

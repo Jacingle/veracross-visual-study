@@ -1,12 +1,12 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { addDays, isSameDay } from "date-fns";
-import { BookUser, CalendarCheck, CalendarDays, Contact, SlidersHorizontal } from "lucide-react";
 import { useMemo, useState, type ComponentType } from "react";
+import { toast } from "sonner";
 
 import { PersonPhoto } from "@/components/common/PersonPhoto";
 import { CHILD_LINKS, useViewChild } from "@/components/parent/ChildMenu";
 import { PortalShell } from "@/components/portal/PortalShell";
-import { Basketball, MailOutline } from "@/components/portal/icons";
+import { AthleticTile, AttendanceTile, CalendarTile, EmailTile, FacultyDirTile, MessagesTile, ProfileTile, StudentDirTile } from "@/components/portal/TileIcons";
 import { childrenOf, initialsOf, type User } from "@/lib/auth-rules";
 import { pageHead } from "@/lib/head";
 import { childAssignments } from "@/lib/parent-view";
@@ -19,48 +19,59 @@ export const Route = createFileRoute("/parent")({
 });
 
 type TileIcon = ComponentType<{ className?: string }>;
-const TILE = "flex h-[74px] flex-col items-center justify-between bg-vc-tile pb-1 pt-2.5 text-[14px] leading-[22px] text-vc-tile-fg [--cut:var(--vc-tile)]";
-const H2 = "text-[20px] leading-[30px]";
+const TILE = "flex h-[66px] flex-col items-center justify-center gap-[7px] bg-vc-tile text-[12px] leading-[17px] text-vc-tile-fg";
+const H2 = "text-[16px] leading-[26px]";
 
 /** A tile that goes to a page. */
-function LinkTile({ to, label, icon: Icon, solid }: { to: "/messages" | "/calendar" | "/directories"; label: string; icon: TileIcon; solid?: boolean }) {
-  return <Link to={to} className={TILE}><Icon className={solid ? "size-6 fill-current stroke-(--cut)" : "size-6"} />{label}</Link>;
+function LinkTile({ to, label, icon: Icon }: { to: "/messages" | "/calendar" | "/directories"; label: string; icon: TileIcon }) {
+  return <Link to={to} className={TILE}><Icon />{label}</Link>;
 }
 /** A tile that is in place but does nothing yet (attendance, family profile, email preferences). */
-function IdleTile({ label, icon: Icon, solid }: { label: string; icon: TileIcon; solid?: boolean }) {
-  return <button type="button" className={TILE}><Icon className={solid ? "size-6 fill-current stroke-(--cut)" : "size-6"} />{label}</button>;
+function IdleTile({ label, icon: Icon }: { label: string; icon: TileIcon }) {
+  return <button type="button" className={TILE}><Icon />{label}</button>;
 }
 
-/** One child: photo, name, Info and Reports tabs, the four student pages, and where they are right now. */
+/** The reports a child has: the same ones as on Classes & Reports under Reports (the progress report and the NWEA MAP growth report). */
+function ChildReports({ kid }: { kid: User }) {
+  const go = useViewChild();
+  const row = "mt-[7px] block h-[36px] w-full rounded-[2px] border border-[#e5e5e5] bg-background text-center text-[12.5px] leading-[34px] text-vc-link-strong hover:bg-vc-panel";
+  return (
+    <div className="mt-[7px] pl-[3px] pr-[2px]">
+      <div className="text-[10.5px] uppercase text-vc-gray-dark">Progress Report</div>
+      <button type="button" onClick={() => go(kid, "/report-card")} className={row}>Mid-Semester 1</button>
+      <div className="mt-[22px] text-[10.5px] uppercase text-vc-gray-dark">NWEA MAP Growth</div>
+      <button type="button" onClick={() => toast.info("The NWEA MAP Growth report is not available in this version yet.")} className={row}>NWEA MAP Growth Fall 2026</button>
+    </div>
+  );
+}
+
+/** One child: their full photo, name, Info and Reports tabs, the four student pages, and where they are right now. */
 function ChildCard({ kid }: { kid: User }) {
   const [tab, setTab] = useState<"Info" | "Reports">("Info");
   const go = useViewChild();
   return (
-    <div className="mb-7 flex gap-3.5">
-      <PersonPhoto personId={kid.personId} className="h-[52px] w-[43px] shrink-0 object-cover shadow-sm" fit={{ w: 43, h: 52 }} alt="" />
+    <div className="mb-7 flex gap-[13px]">
+      <PersonPhoto personId={kid.personId} full className="w-[43px] self-start border border-[#dadada] shadow-sm" alt="" />
       <div className="min-w-0 flex-1">
-        <div className="flex items-end justify-between border-b border-vc-line">
-          <h3 className="pb-1 text-[22px] leading-[30px]">{kid.preferred || kid.first}</h3>
-          <div className="flex">
+        <div className="flex items-end justify-between border-b border-[#d9d9d9]">
+          <h3 className="pb-[2px] text-[17px] font-semibold leading-[24px] text-[#3c3c3c]">{kid.preferred || kid.first}</h3>
+          <div role="tablist" aria-label={`${kid.first} views`} className="flex">
             {(["Info", "Reports"] as const).map((t) => (
-              <button key={t} type="button" onClick={() => setTab(t)} className={`border border-b-0 px-[22px] py-2 text-[15px] ${tab === t ? "-mb-px border-vc-line bg-background text-vc-link" : "border-transparent text-vc-gray"}`}>{t}</button>))}
+              <button key={t} role="tab" aria-selected={tab === t} type="button" onClick={() => setTab(t)} className={`border border-b-0 px-[17px] py-[5px] text-[12px] ${tab === t ? "-mb-px rounded-t-[2px] border-[#d9d9d9] bg-background text-[#1f3f72]" : "border-transparent text-[#666]"}`}>{t}</button>))}
           </div>
         </div>
         {tab === "Info" ? (
           <>
-            <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
+            <div className="mt-[11px] flex flex-wrap gap-2">
               {CHILD_LINKS.map(({ to, label, icon: Icon }) => (
-                <button key={to} type="button" onClick={() => go(kid, to)} className="flex h-[50px] flex-col items-center justify-center gap-0.5 border border-vc-line bg-background text-[14px] leading-[18px] text-vc-link-strong hover:bg-vc-panel">
-                  <Icon className="size-[18px]" />{label}
+                <button key={to} type="button" onClick={() => go(kid, to)} className="flex h-[50px] flex-col items-center justify-center gap-[3px] rounded-[2px] border border-[#e5e5e5] bg-background px-[20px] text-[12px] leading-[15px] text-[#2f6fba] hover:bg-vc-panel">
+                  <Icon className="size-[15px]" />{label}
                 </button>))}
             </div>
-            <div className="mt-6 text-[12px] uppercase text-vc-gray">Current Location</div>
-            <div className="text-[15px]">N/A</div>
+            <div className="mt-[22px] text-[10px] uppercase text-vc-gray">Current Location</div>
+            <div className="text-[13px] leading-[18px] text-[#222]">N/A</div>
           </>
-        ) : (
-          <div className="mt-3 text-[12px] uppercase text-vc-gray">Progress Report
-            <button type="button" onClick={() => go(kid, "/classes")} className="mt-1 block h-[40px] w-full border border-vc-line bg-background text-center text-[15px] normal-case text-vc-link-strong hover:bg-vc-panel">Current grades and reports for {kid.preferred || kid.first}</button>
-          </div>)}
+        ) : <ChildReports kid={kid} />}
       </div>
     </div>
   );
@@ -77,7 +88,7 @@ function ParentHome() {
   return (
     <PortalShell portal="parent" area="parent" maxWidth={880}>
       <div className="border-b border-vc-line px-4 py-[10.5px] text-[18px] leading-[27px]">Home</div>
-      <div className="grid grid-cols-1 gap-8 px-3 pb-8 pt-[13px] md:grid-cols-[minmax(0,1fr)_304px]">
+      <div className="grid grid-cols-1 gap-7 pb-8 pl-[21px] pr-[10px] pt-[13px] md:grid-cols-[minmax(0,1fr)_266px]">
         <section className="min-w-0">
           <h2 className={`mb-[11px] ${H2}`}>Upcoming</h2>
           <div className="grid grid-cols-5 border border-vc-line">
@@ -100,20 +111,20 @@ function ParentHome() {
         <aside>
           <h2 className={`mb-[11px] ${H2}`}>My Household</h2>
           <div className="grid grid-cols-2 gap-2">
-            <LinkTile to="/messages" label="My Messages" icon={MailOutline} />
-            <IdleTile label="Student Attendance" icon={CalendarCheck} solid />
-            <IdleTile label="Update Family Profile" icon={Contact} solid />
-            <IdleTile label="Email Preferences" icon={SlidersHorizontal} solid />
+            <LinkTile to="/messages" label="My Messages" icon={MessagesTile} />
+            <IdleTile label="Student Attendance" icon={AttendanceTile} />
+            <IdleTile label="Update Family Profile" icon={ProfileTile} />
+            <IdleTile label="Email Preferences" icon={EmailTile} />
           </div>
           <h2 className={`mb-[11px] mt-5 ${H2}`}>School Links</h2>
           <div className="grid grid-cols-2 gap-2">
-            <LinkTile to="/calendar" label="School Calendar" icon={CalendarDays} solid />
-            <LinkTile to="/calendar" label="Athletic Calendar" icon={Basketball} />
-            <LinkTile to="/directories" label="Student Directory" icon={BookUser} solid />
-            <LinkTile to="/directories" label="Faculty/Staff Directory" icon={BookUser} solid />
+            <LinkTile to="/calendar" label="School Calendar" icon={CalendarTile} />
+            <LinkTile to="/calendar" label="Athletic Calendar" icon={AthleticTile} />
+            <LinkTile to="/directories" label="Student Directory" icon={StudentDirTile} />
+            <LinkTile to="/directories" label="Faculty/Staff Directory" icon={FacultyDirTile} />
           </div>
           <h2 className={`mb-[11px] mt-5 ${H2}`}>School News</h2>
-          <div className="border border-vc-line bg-vc-panel py-3.5 text-center text-[15px] text-vc-gray">No articles to show</div>
+          <div className="border border-vc-line bg-vc-panel py-3.5 text-center text-[12.5px] text-vc-gray">No articles to show</div>
         </aside>
       </div>
     </PortalShell>

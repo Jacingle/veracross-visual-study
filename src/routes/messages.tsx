@@ -7,6 +7,7 @@ import { z } from "zod";
 import { MailEditor } from "@/components/common/MailEditor";
 import { PersonPhoto } from "@/components/common/PersonPhoto";
 import { PortalShell } from "@/components/portal/PortalShell";
+import { childrenOf } from "@/lib/auth-rules";
 import { usePortal } from "@/lib/portal-store";
 import { linkedParents } from "@/lib/recipients";
 import { useInbox, useMySections, useSchool, useSection } from "@/lib/school-store";
@@ -96,7 +97,7 @@ function Messages() {
   const nav = useNavigate({ from: "/messages" });
   const { markRead, read } = usePortal();
   const inbox = useInbox();
-  const { user } = useSchool();
+  const { user, users, sections } = useSchool();
   const m = inbox.find((x) => x.id === id);
   const open = (x: Item) => { markRead(x.id); nav({ search: { ...s, id: x.id } }); };
   const goView = (v: "recent" | "people" | "categories") => nav({ search: { view: v } });
@@ -140,10 +141,19 @@ function Messages() {
         <Rows items={list} open={open} /></div>;
     } else {
       const names = [...new Set(inbox.filter((x) => x.fromId).map((x) => x.from))].map((n) => { const l = inbox.filter((x) => x.from === n); return { n, last: l[0]!.date, fromId: l[0]!.fromId }; });
-      body = <div className="px-[50px] pb-14 pt-[22px]"><div className="border-b border-[#dcdcdc] pb-[13px] text-center text-[18px] font-semibold text-[#444]">General</div>
-        <div className="mt-[13px] grid grid-cols-3 gap-y-[21px] pl-[19px]">{names.map((p) => (
-          <button key={p.n} type="button" onClick={() => nav({ search: { view: "people", person: p.n } })} className="flex items-center gap-[10px] text-left"><Avatar id={p.fromId} size={50} /><span><span className="block text-[16px] leading-[20px] text-black">{p.n}</span><span className="block text-[13px] font-light leading-[17px] text-[#666]">Last Message: {format(p.last, "MMM dd")}</span></span></button>))}
-        </div>{!names.length && <p className="py-10 text-center text-[13px] text-[#777]">No messages.</p>}</div>;
+      const tile = (p: { n: string; last: Date; fromId: string }) => (
+        <button key={p.n} type="button" onClick={() => nav({ search: { view: "people", person: p.n } })} className="flex items-center gap-[10px] text-left"><Avatar id={p.fromId} size={50} /><span><span className="block text-[16px] leading-[20px] text-black">{p.n}</span><span className="block text-[13px] font-light leading-[17px] text-[#666]">Last Message: {format(p.last, "MMM dd")}</span></span></button>);
+      const group = (title: string, list: typeof names, first: boolean) => (
+        <div key={title} className={first ? "" : "mt-[34px]"}><div className="border-b border-[#dcdcdc] pb-[13px] text-center text-[18px] font-semibold text-[#444]">{title}</div>
+          <div className="mt-[13px] grid grid-cols-3 gap-y-[21px] pl-[19px]">{list.map(tile)}</div></div>);
+      // A parent also sees each child's teachers (the ones who have written to them) above everyone else.
+      const kids = user?.role === "parent" ? childrenOf(users, user) : [];
+      const byKid = kids.map((k) => {
+        const mine = new Set(sections.filter((c) => c.studentIds.includes(k.personId)).flatMap((c) => c.teacherIds));
+        return { title: `${k.preferred || k.first}'s Teachers`, list: names.filter((p) => mine.has(p.fromId)) };
+      }).filter((g) => g.list.length);
+      body = <div className="px-[50px] pb-14 pt-[22px]">{[...byKid.map((g) => ({ ...g, general: false })), { title: "General", list: names, general: true }].map((g, i) => group(g.title, g.list, i === 0))}
+        {!names.length && <p className="py-10 text-center text-[13px] text-[#777]">No messages.</p>}</div>;
     }
   } else if (cat) {
     body = <div className="pb-6 pt-[17px]"><div className="px-[21px]"><button type="button" onClick={() => nav({ search: { view: "categories" } })} className={outlineBtn}><Undo2 className="size-3.5" />Back to Categories</button></div>
