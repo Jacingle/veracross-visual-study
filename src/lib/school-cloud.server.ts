@@ -35,7 +35,7 @@ function emptyState(): Partial<State> {
 }
 async function writeRow(revision: number, state: State) {
   // Photos live in their own table so the main record stays small and fast to load and save.
-  const { sessionId: _s, impersonatorId: _i, photos: _p, fullPhotos: _f, ...payload } = state;
+  const { sessionId: _s, impersonatorId: _i, adminId: _ad, photos: _p, fullPhotos: _f, ...payload } = state;
   const { data, error } = await supabaseAdmin.from("school_records").update({ payload: payload as never, revision: revision + 1 }).eq("id", "school").eq("revision", revision).select("revision");
   if (error) throw new Error("Changes could not be saved.");
   return data?.length ? revision + 1 : null;

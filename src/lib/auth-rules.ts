@@ -24,6 +24,13 @@ export const canImpersonate = (actor: User | null, target: User) =>
   (!!actor && actor.active && hasRole(actor, "admin") && !hasRole(target, "admin") && target.active) ||
   (!!actor && hasRole(actor, "parent") && hasRole(target, "student") && target.active && isChildOf(target, actor));
 
+/** The parent, when the signed-in account is one of their children being looked at by them (not an administrator impersonating someone). */
+export const parentViewing = (users: User[], sessionId: string | null | undefined, impersonatorId: string | null | undefined): User | null => {
+  if (!sessionId || !impersonatorId || sessionId === impersonatorId) return null;
+  const child = users.find((u) => u.id === sessionId), parent = users.find((u) => u.id === impersonatorId);
+  return child && parent && hasRole(parent, "parent") && hasRole(child, "student") && isChildOf(child, parent) ? parent : null;
+};
+
 export const ROLE_LABEL: Record<Role, string> = { admin: "Administrator", teacher: "Faculty", student: "Student", parent: "Parent" };
 
 const norm = (s: string) => s.trim().toLowerCase();

@@ -71,7 +71,7 @@ describe("My Children menu", () => {
 });
 
 describe("Looking at a child's pages", () => {
-  it("keeps the Parent Portal header and menu, with the viewing bar still shown, and the child's classes in the box", async () => {
+  it("keeps the Parent Portal header and menu, with no impersonation bar, and the child's classes in the box", async () => {
     mount("/parent");
     const jack = (await screen.findByRole("heading", { name: "Jack" })).closest("div.flex.gap-\\[11px\\]") as HTMLElement;
     fireEvent.click(within(jack).getByRole("button", { name: "Classes & Reports" }));
@@ -79,8 +79,8 @@ describe("Looking at a child's pages", () => {
     expect(screen.getByText("Parent Portal")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /My Children/ })).toBeInTheDocument();
     expect(screen.queryByText(/Student Portal/)).toBeNull();
-    expect(screen.getByText(/Viewing your child/)).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Return to Parent Portal" })).toBeInTheDocument();
+    expect(screen.queryByText(/Viewing your child/)).toBeNull();
+    expect(screen.queryByText(/Return to/)).toBeNull();
     expect(screen.queryByText(/Art 3/)).toBeNull();
   });
 });

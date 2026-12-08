@@ -1,7 +1,7 @@
 import { useNavigate } from "@tanstack/react-router";
 import { useEffect, useLayoutEffect, useRef, type ReactNode } from "react";
 import { ConnectingScreen } from "@/components/auth/ConnectingScreen";
-import { canEnter, homeFor, type Area } from "@/lib/auth-rules";
+import { canEnter, homeFor, parentViewing, type Area } from "@/lib/auth-rules";
 import { useSchool } from "@/lib/school-store";
 
 const useIsoLayoutEffect = typeof window !== "undefined" ? useLayoutEffect : useEffect;
@@ -12,7 +12,7 @@ export function RoleGate({ area, children }: { area: Area; children: ReactNode }
   const nav = useNavigate();
   // A parent looking at a child's pages who goes to a page of their own (the Parent Portal, Messages, My Calendar, Directories) is a parent again.
   // This only counts when the page is opened that way: opening a child's page from the Parent Portal changes the user while that page is still showing.
-  const fromParent = !!user && user.role !== "parent" && users.find((u) => u.id === impersonatorId)?.role === "parent";
+  const fromParent = !!parentViewing(users, user?.id, impersonatorId);
   const comingBack = fromParent && (area === "parent" || area === "shared");
   const arrived = useRef<boolean | null>(null);
   if (arrived.current === null && ready && !connecting) arrived.current = comingBack;

@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { addDays, isSameDay } from "date-fns";
-import { useMemo, useState, type ComponentType } from "react";
+import { useEffect, useMemo, useState, type ComponentType } from "react";
 import { toast } from "sonner";
 
 import { PersonPhoto } from "@/components/common/PersonPhoto";
@@ -9,7 +9,7 @@ import { PortalShell } from "@/components/portal/PortalShell";
 import { AthleticTile, AttendanceTile, CalendarTile, EmailTile, FacultyDirTile, MessagesTile, ProfileTile, StudentDirTile } from "@/components/portal/TileIcons";
 import { childrenOf, initialsOf, type User } from "@/lib/auth-rules";
 import { pageHead } from "@/lib/head";
-import { childAssignments } from "@/lib/parent-view";
+import { childAssignments, currentLocation } from "@/lib/parent-view";
 import { useSchool } from "@/lib/school-store";
 import { events, fmtDay, today } from "@/lib/sis-data";
 
@@ -51,6 +51,10 @@ function ChildReports({ kid }: { kid: User }) {
 function ChildCard({ kid }: { kid: User }) {
   const [tab, setTab] = useState<"Info" | "Reports">("Info");
   const go = useViewChild();
+  const { sections, schedulingSets, users } = useSchool();
+  const [now, setNow] = useState(() => new Date());
+  useEffect(() => { const t = window.setInterval(() => setNow(new Date()), 30000); return () => window.clearInterval(t); }, []);
+  const where = useMemo(() => currentLocation(kid.personId, { sections, sets: schedulingSets, users, now }), [kid.personId, sections, schedulingSets, users, now]);
   return (
     <div className="mb-[26px] flex gap-[11px]">
       <PersonPhoto personId={kid.personId} full className="w-[43px] self-start border border-[#dadada] shadow-sm" alt="" />
@@ -64,14 +68,14 @@ function ChildCard({ kid }: { kid: User }) {
         </div>
         {tab === "Info" ? (
           <>
-            <div className="mt-[13px] flex flex-wrap gap-[7.5px] pl-[2px]">
+            <div className="mt-[13px] flex flex-nowrap gap-[7.5px] pl-[2px]">
               {CHILD_LINKS.map(({ to, label, icon: Icon }) => (
-                <button key={to} type="button" onClick={() => go(kid, to)} className="flex h-[50.5px] flex-col items-center justify-center gap-[3px] rounded-[2px] border border-[#e5e5e5] bg-background px-[20.5px] text-[12.5px] leading-[15px] text-[#2f6fba] hover:bg-vc-panel">
+                <button key={to} type="button" onClick={() => go(kid, to)} className="flex h-[50.5px] min-w-0 flex-col items-center justify-center gap-[3px] whitespace-nowrap rounded-[2px] border border-[#e5e5e5] bg-background px-[14px] md:px-[20px] text-[12.5px] leading-[15px] text-[#2f6fba] hover:bg-vc-panel">
                   <Icon className="size-[14px]" />{label}
                 </button>))}
             </div>
             <div className="mt-[22px] text-[10.5px] uppercase leading-[13px] text-vc-gray">Current Location</div>
-            <div className="mt-[2px] text-[13px] leading-[18px] text-[#222]">N/A</div>
+            <div className="mt-[2px] text-[13px] leading-[18px] text-[#222]">{where}</div>
           </>
         ) : <ChildReports kid={kid} />}
       </div>

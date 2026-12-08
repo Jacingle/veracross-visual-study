@@ -5,7 +5,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } fro
 import { SchoolContext, useSchool } from "./school-context";
 export { useSchool } from "./school-context";
 import { format, parseISO } from "date-fns";
-import { canImpersonate, findLogin, hasRole, isRoleName, loginBlocked, portalsFor, rolesOf, userExists, type Role, type User } from "./auth-rules";
+import { canImpersonate, findLogin, hasRole, isRoleName, loginBlocked, parentViewing, portalsFor, rolesOf, userExists, type Role, type User } from "./auth-rules";
 import { ALL_ASSIGNMENTS, ALL_SECTIONS, applySchool, EXTRA, MESSAGES, SEED_USERS, studentById, teacherRoster, today, type Assignment, type Category, type Course, type SchoolInfo, type Student } from "./sis-data";
 import { classStatus, makeYear, yearStartFor, type ClassStatus } from "./terms";
 import { scoreOf } from "./gradebook";
@@ -110,6 +110,8 @@ export type State = {
   courses: CourseDef[]; sections: Section[]; photos: Record<string, string>; fullPhotos: Record<string, string>;
   sampleCleared?: boolean;
   impersonatorId?: string | null;
+  /** The administrator behind a parent who is looking at a child's pages (administrator -> parent -> child). */
+  adminId?: string | null;
   /** The portal the signed-in person is using right now, when their account holds more than one role. */
   activeRole?: Role | null;
   schedulingSets: SchedulingSet[];
@@ -138,7 +140,7 @@ const INITIAL: State = {
 const TOKEN = "cra-cloud-session";
 /** The portal a multi-role account is using, kept with the sign-in so a reload opens the same one. */
 const ROLE_KEY = "cra-cloud-role";
-const stripSession = (x: State) => { const { sessionId: _a, impersonatorId: _b, activeRole: _c, ...rest } = x; return rest; };
+const stripSession = (x: State) => { const { sessionId: _a, impersonatorId: _b, activeRole: _c, adminId: _d, ...rest } = x; return rest; };
 /** Fill in defaults and upgrade records saved by older versions. */
 function normalize(v: Partial<State>): State {
   if (v.courses) v.courses = v.courses.map((c) => ({ ...c, type: normalizeCourseType(c.type) }));
@@ -150,7 +152,7 @@ function normalize(v: Partial<State>): State {
     v.themeV = THEME_V;
   }
   const st = { ...DEFAULT_SETTINGS, ...v.settings };
-  const { sessionId: _a, impersonatorId: _b, activeRole: _c, ...rest } = v;
+  const { sessionId: _a, impersonatorId: _b, activeRole: _c, adminId: _d, ...rest } = v;
   return { ...INITIAL, ...rest, sessionId: null, activeRole: null, users: v.users ?? [], settings: { student: { ...DEFAULT_SETTINGS.student, ...st.student }, teacher: { ...DEFAULT_SETTINGS.teacher, ...st.teacher }, parent: { ...DEFAULT_SETTINGS.parent, ...st.parent }, login: { ...DEFAULT_SETTINGS.login, ...st.login } } } as State;
 }
 
@@ -165,7 +167,7 @@ export type SchoolContextValue = State & {
   login: (username: string, password: string) => Promise<{ user: User | null; exists: boolean; blocked: boolean }>;
   logout: () => void;
   impersonate: (id: string) => boolean;
-  stopImpersonating: () => void;
+  stopImpersonating: (all?: boolean) => void;
   /** Every portal this account can open. An account may hold several roles (faculty and parent, ...). */
   roles: Role[];
   /** The portal being used right now. */
@@ -219,7 +221,7 @@ export function SchoolStoreProvider({ children }: { children: ReactNode }) {
     // The portal this browser chose wins over whatever an older answer says; Cloud's answer only fills in when none was chosen.
     if (!roleRef.current && r.role !== undefined) withRole(r.role);
     const chosen = roleRef.current ?? r.role ?? null;
-    setS((prev) => ({ ...v as State, sessionId: keepSession && prev.sessionId ? prev.sessionId : r.userId, impersonatorId: keepSession ? prev.impersonatorId ?? null : null, activeRole: chosen ?? prev.activeRole ?? null }));
+    setS((prev) => ({ ...v as State, sessionId: keepSession && prev.sessionId ? prev.sessionId : r.userId, impersonatorId: keepSession ? prev.impersonatorId ?? null : null, adminId: keepSession ? prev.adminId ?? null : null, activeRole: chosen ?? prev.activeRole ?? null }));
     lastRaw.current = JSON.stringify(v);
     if (!fromCache) { freshRef.current = true; writeCloudCache(raw); }
   }, [withRole]);
@@ -238,13 +240,13 @@ export function SchoolStoreProvider({ children }: { children: ReactNode }) {
       if (baseRef.current && freshRef.current && (saveSeq.current !== seq || busy.current || pending.length)) return;
       // Edits made while only the cached copy was showing (a photo added right away) are replayed onto the fresh copy so they save.
       adopt(raw, keepSession || pending.length > 0);
-      if (pending.length) setS((x) => ({ ...advanceBase(x, pending), sessionId: x.sessionId, impersonatorId: x.impersonatorId ?? null }));
+      if (pending.length) setS((x) => ({ ...advanceBase(x, pending), sessionId: x.sessionId, impersonatorId: x.impersonatorId ?? null, adminId: x.adminId ?? null }));
       void loadPhotos();
     }
     catch (e) {
       // Only a rejected sign-in ends the session; a network hiccup or slow server keeps you signed in and retries.
       const msg = e instanceof Error ? e.message : "";
-      if (/sign in again|token|unauthori/i.test(msg)) { tokenRef.current = null; localStorage.removeItem(TOKEN); writeCloudCache(null); baseRef.current = null; setS((x) => ({ ...x, sessionId: null, impersonatorId: null })); return; }
+      if (/sign in again|token|unauthori/i.test(msg)) { tokenRef.current = null; localStorage.removeItem(TOKEN); writeCloudCache(null); baseRef.current = null; setS((x) => ({ ...x, sessionId: null, impersonatorId: null, adminId: null })); return; }
       if (attempt < 4) { await new Promise((r) => setTimeout(r, 600 * (attempt + 1))); return refresh(keepSession, attempt + 1); }
     }
   }, [adopt, cloudLoadFn, loadPhotos]);
@@ -256,7 +258,9 @@ export function SchoolStoreProvider({ children }: { children: ReactNode }) {
         // Show the last records instantly, then swap in fresh ones from Cloud without a blank page.
         const [cached, cachedPhotos] = await Promise.all([readCloudCache(), readPhotoCache()]);
         if (cachedPhotos) try { photosRef.current = JSON.parse(cachedPhotos); } catch { /* ignore bad cache */ }
-        if (cached) { try { adopt(cached, false, true); readyRef.current = true; setReady(true); } catch { /* ignore bad cache */ } }
+        // The saved copy is for the portal it was loaded in; for another portal it would show empty pages until the fresh copy arrives.
+        const cachedRole = (() => { try { return (JSON.parse(cached ?? "null") as { role?: string } | null)?.role; } catch { return undefined; } })();
+        if (cached && !(roleRef.current && isRoleName(cachedRole) && cachedRole !== roleRef.current)) { try { adopt(cached, false, true); readyRef.current = true; setReady(true); } catch { /* ignore bad cache */ } }
         await refresh(false);
         if (!baseRef.current && tokenRef.current) setConnecting(true);
       }
@@ -360,7 +364,9 @@ export function SchoolStoreProvider({ children }: { children: ReactNode }) {
       // Let the new portal's records in even if something here has not been saved yet: those edits are replayed on top.
       freshRef.current = false;
       setS((x) => ({ ...x, activeRole: r }));
-      void refresh(true);
+      // Records are scoped to the portal in use (a parent's children, say, are not in the faculty copy), so wait for the new copy instead of showing an empty page.
+      setConnecting(true);
+      void refresh(true).finally(() => { if (roleRef.current === r) setConnecting(false); });
       return true;
     },
     login: async (username, password) => {
@@ -375,14 +381,16 @@ export function SchoolStoreProvider({ children }: { children: ReactNode }) {
     },
     logout: () => { writeCloudCache(null); writePhotoCache(null); photosRef.current = { photos: {}, fullPhotos: {} }; freshRef.current = false; tokenRef.current = null; baseRef.current = null; withRole(null); localStorage.removeItem(TOKEN); setS((x) => ({ ...INITIAL, settings: { ...INITIAL.settings, login: x.settings.login }, ...(x.school ? { school: x.school } : {}), sessionId: null, impersonatorId: null, activeRole: null })); },
     impersonate: (id) => {
-      // Switching from one child's pages to another's is still the parent (or administrator) acting, not the child.
-      const actor = s.users.find((u) => u.id === (s.impersonatorId ?? s.sessionId)) ?? null;
+      // Switching from one child's pages to another's is still the parent acting; the administrator behind that parent (if any) is kept.
+      const viewing = !!parentViewing(s.users, s.sessionId, s.impersonatorId);
+      const actor = s.users.find((u) => u.id === (viewing ? s.impersonatorId : s.sessionId)) ?? null;
       const target = s.users.find((u) => u.id === id);
       if (!target || !canImpersonate(actor, target)) return false;
       withRole(null);
-      setS((x) => ({ ...x, impersonatorId: actor?.id ?? null, sessionId: id, activeRole: null })); return true;
+      setS((x) => ({ ...x, adminId: viewing ? x.adminId ?? null : actor && hasRole(actor, "parent") ? x.impersonatorId ?? null : null, impersonatorId: actor?.id ?? null, sessionId: id, activeRole: null })); return true;
     },
-    stopImpersonating: () => { withRole(null); setS((x) => ({ ...x, sessionId: x.impersonatorId ?? x.sessionId, impersonatorId: null, activeRole: null })); },
+    // One step back: from a child's pages to the parent (still impersonated by the administrator, if that is how they got here). `all` goes back to the very first account.
+    stopImpersonating: (all) => { withRole(null); setS((x) => all ? ({ ...x, sessionId: x.adminId ?? x.impersonatorId ?? x.sessionId, impersonatorId: null, adminId: null, activeRole: null }) : ({ ...x, sessionId: x.impersonatorId ?? x.sessionId, impersonatorId: x.adminId ?? null, adminId: null, activeRole: null })); },
   }), [s, ready, connecting, update, adopt, signInFn, cloudLoadFn, refresh, loadPhotos, user, signedIn, activeRole, withRole]);
   return <SchoolContext.Provider value={value}>{children}</SchoolContext.Provider>;
 }

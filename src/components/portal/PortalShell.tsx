@@ -9,7 +9,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel,
 import { RoleGate } from "@/components/auth/RoleGate";
 import { VcLogo } from "@/components/portal/VcLogo";
 import { HomeSolid, MegaphoneSparks, OverviewClipboard, Stopwatch, BookRibbon, BriefcaseSolid, BuildingSolid, ClockSolid, DeskPhone, ListSquares, ReceiptSolid, SharpEnvelope, ResourcesIcon } from "@/components/portal/icons";
-import { ROLE_LABEL, type Area } from "@/lib/auth-rules";
+import { parentViewing, ROLE_LABEL, type Area } from "@/lib/auth-rules";
 import { SCHOOL } from "@/lib/sis-data";
 import { bgSrc, useSchool } from "@/lib/school-store";
 import { NavAssignments, NavCalendar, NavClasses, NavClock, NavDirectory, NavResources, TabLines, TabMegaphone, TabOverview, TabStopwatch, TopHome, TopMail } from "@/components/portal/StudentIcons";
@@ -97,15 +97,17 @@ function Slot({ children, portal, wide, bare, maxWidth, fullWidth }: ShellCfg & 
 }
 
 function Frame({ contentRef, portal, wide, bare, maxWidth, fullWidth }: ShellCfg & { contentRef: (el: HTMLElement | null) => void }) {
-  const { user, users, settings, logout, photos, update, sections, impersonatorId, stopImpersonating } = useSchool();
+  const { user, users, settings, logout, photos, update, sections, impersonatorId, adminId, stopImpersonating } = useSchool();
   const [chooser, setChooser] = useState(false);
   const [crop, setCrop] = useState(false);
   const firstClass = sections.find((c) => c.published && (c.teacherIds.includes(user?.personId ?? "") || c.studentIds.includes(user?.personId ?? "")));
   const nav = useNavigate();
-  const actor = users.find((u) => u.id === impersonatorId);
+  const actor = parentViewing(users, user?.id, impersonatorId);
   // A parent looking at a child's pages stays in the Parent Portal: their own header, menu and background, with the child's information in the box.
-  const viewingChild = actor?.role === "parent";
-  const me = viewingChild && actor ? actor : user;
+  const viewingChild = !!actor;
+  const me = actor ?? user;
+  // The bar is for an administrator signed in as someone else. It stays the whole way (even on a child's pages, when the administrator is the parent); a parent on their own has no bar.
+  const showBar = viewingChild ? !!adminId : !!impersonatorId;
   const p: Portal = viewingChild ? "parent" : portal ?? (user?.role === "student" ? "student" : user?.role === "parent" ? "parent" : "teacher");
   const theme = settings[p];
   const style = { ...(theme.topbar ? { "--vc-topbar": theme.topbar } : {}), ...(theme.navbar ? { "--vc-navbar": theme.navbar } : {}) } as CSSProperties;
@@ -151,7 +153,7 @@ function Frame({ contentRef, portal, wide, bare, maxWidth, fullWidth }: ShellCfg
           ))}
         </nav>
       </header>
-      {impersonatorId && <div className="relative z-20 flex flex-wrap items-center justify-between gap-2 border-b border-vc-line bg-vc-note px-4 py-1 text-[12px]"><span>{viewingChild ? "Viewing your child's portal" : "Impersonating"}: <strong>{user?.first} {user?.last}</strong> · {user ? ROLE_LABEL[user.role] : ""}</span><Button variant="ghost" size="sm" className="h-6 text-vc-link-strong" onClick={() => { if (viewingChild) nav({ to: "/parent" }); else { stopImpersonating(); nav({ to: "/admin/users" }); } }}>{viewingChild ? "Return to Parent Portal" : "Return to Administration"}</Button></div>}
+      {showBar && <div className="relative z-20 flex flex-wrap items-center justify-between gap-2 border-b border-vc-line bg-vc-note px-4 py-1 text-[12px]"><span>Impersonating: <strong>{me?.first} {me?.last}</strong> · {me ? ROLE_LABEL[me.role] : ""}</span><Button variant="ghost" size="sm" className="h-6 text-vc-link-strong" onClick={() => { stopImpersonating(true); nav({ to: '/admin/users' }); }}>Return to Administration</Button></div>}
       <main className="relative min-h-[calc(100vh-79px)] pb-12 pt-[30px]">
         {src && theme.fullscreen !== false && <img src={src} alt="" width={1920} height={1088} className={`pointer-events-none fixed inset-0 h-full w-full object-cover ${theme.blur ? "blur-[3px]" : ""}`} />}
         {bare ? <div ref={contentRef} style={maxWidth ? { maxWidth } : undefined} className="relative mx-auto w-[calc(100%-2rem)] max-w-[1400px]"><PageLoading /></div>

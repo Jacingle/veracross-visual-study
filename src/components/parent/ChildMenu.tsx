@@ -3,7 +3,7 @@ import { AlignLeft, UserRound } from "lucide-react";
 import { useCallback, useEffect, useRef, useState, type ComponentType } from "react";
 import { PersonPhoto } from "@/components/common/PersonPhoto";
 import { ListSquares, MegaphoneSparks, Stopwatch } from "@/components/portal/icons";
-import { childrenOf, type User } from "@/lib/auth-rules";
+import { childrenOf, parentViewing, type User } from "@/lib/auth-rules";
 import { useSchool } from "@/lib/school-store";
 
 export type ChildPath = "/classes" | "/schedule" | "/updates" | "/assignments" | "/report-card";
@@ -18,8 +18,7 @@ export const CHILD_LINKS: { to: ChildPath; label: string; menu: string; icon: Co
 /** The parent themselves: while they are looking at a child's pages the signed-in user is the child, so the parent is the one who started that. */
 export function useParent(): User | null {
   const { user, users, impersonatorId } = useSchool();
-  const actor = impersonatorId ? users.find((u) => u.id === impersonatorId) : undefined;
-  return actor?.role === "parent" ? actor : user;
+  return parentViewing(users, user?.id, impersonatorId) ?? user;
 }
 
 /** Opens a child's page with that child's information. The parent keeps their own header, menu and background; choosing My Children or the title goes back. */
