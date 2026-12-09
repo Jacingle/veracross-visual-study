@@ -48,12 +48,12 @@ export function AssignmentsTab({ courseId, list, roster, aid, sub }: Props) {
           <div><span style={chip(a.category)} className="inline-block rounded-[2px] px-[5px] py-px text-[8.5px] font-semibold leading-[11px] text-primary-foreground opacity-90">{nice(a.category)}</span>
             <h3 className="text-[13.5px] font-normal leading-[17px]">{a.title}</h3></div>
         </div>}
-        {a && cur === "details" && <div className="flex items-start gap-3 px-[13px] pb-0 pt-[17px]">
-          <div className="flex h-[30px] w-[73px] overflow-hidden rounded-[3px] border border-[#ececec] text-[#8a8a8a]">
-            <button type="button" aria-label="Previous assignment" disabled={i <= 0} onClick={() => step(-1)} className="grid flex-1 place-items-center border-r border-[#ececec] disabled:opacity-40"><ChevronLeft className="size-3.5" /></button>
-            <button type="button" aria-label="Next assignment" disabled={i < 0 || i >= list.length - 1} onClick={() => step(1)} className="grid flex-1 place-items-center disabled:opacity-40"><ChevronRight className="size-3.5" /></button></div>
-          <div><span style={chip(a.category)} className="inline-block rounded-[2px] px-[5px] py-px text-[8.5px] font-semibold leading-[11px] text-primary-foreground opacity-90">{nice(a.category)}</span>
-            <h3 className="text-[13.5px] font-normal leading-[17px]">{a.title}</h3></div></div>}
+        {a && cur === "details" && <div className="flex items-start gap-[10px] px-[13px] pb-0 pt-[14px]">
+          <div className="flex h-[27px] w-[62.5px] shrink-0 overflow-hidden rounded-[3px] border border-[#ececec] text-[#8a8a8a]">
+            <button type="button" aria-label="Previous assignment" disabled={i <= 0} onClick={() => step(-1)} className="grid flex-1 place-items-center border-r border-[#ececec] disabled:opacity-40"><ChevronLeft className="size-[11px]" /></button>
+            <button type="button" aria-label="Next assignment" disabled={i < 0 || i >= list.length - 1} onClick={() => step(1)} className="grid flex-1 place-items-center disabled:opacity-40"><ChevronRight className="size-[11px]" /></button></div>
+          <div><span style={chip(a.category)} className="inline-block h-[11px] rounded-[2px] px-[4.6px] text-[6.6px] font-semibold leading-[11px] text-primary-foreground opacity-90">{nice(a.category)}</span>
+            <h3 className="mt-[4px] text-[9.8px] font-normal leading-[12px]">{a.title}</h3></div></div>}
         {cur === "details" || !a ? <Editor key={aid} courseId={courseId} a={a} onSaved={(id) => go({ aid: id })} onDeleted={() => go({})} /> : <StudentList a={a} roster={roster} />}
       </div>
     );
@@ -82,9 +82,9 @@ function PortalFlag({ id }: { id: string }) {
   return c && !c.published ? <span className="text-muted-foreground">Hidden</span> : <span className="text-vc-success">Shown</span>;
 }
 
-const box = "h-[28px] w-full rounded-[3px] border border-[#e1e4e8] bg-background px-2.5 text-[11.5px] text-foreground/85 outline-none focus:border-[#4fb3e6]";
+const box = "h-[22.5px] w-full rounded-[3px] border border-[#e1e4e8] bg-background px-[8.4px] text-[8.8px] text-foreground/85 outline-none focus:border-[#4fb3e6]";
 function F({ label, children, className = "" }: { label: string; children: React.ReactNode; className?: string }) {
-  return <div className={`mb-[13px] ${className}`}><div className="mb-[3px] text-[9.5px] uppercase leading-[12px] text-[#9aa0a6]">{label}</div>{children}</div>;
+  return <div className={`mb-[9.4px] ${className}`}><div className="mb-[3.5px] text-[7.9px] uppercase leading-[9.5px] text-[#9aa0a6]">{label}</div>{children}</div>;
 }
 
 /** Small rich-text box: bold / italic / underline, lists, indent and alignment, with the full-screen pop-out window. */
@@ -99,10 +99,10 @@ function RichText({ value, onChange, label }: { value: string; onChange: (v: str
   const cmd = (c: string) => (e: React.MouseEvent) => { e.preventDefault(); document.execCommand(c); changed(); };
   const tools = [["bold", Bold], ["italic", Italic], ["underline", Underline], ["insertUnorderedList", List], ["insertOrderedList", ListOrdered], ["outdent", IndentDecrease], ["indent", IndentIncrease], ["justifyLeft", AlignLeft]] as const;
   return (
-    <PopOut big={big} minHeight={189}>
-      <div role="toolbar" aria-label={`${label} tools`} className={`flex items-center gap-[3px] border-b border-[#e6e6e6] px-[6px] shadow-[0_1px_0_#f1f1f1] ${big ? "h-[48px]" : "h-[29px]"}`}>{tools.map(([c, I]) => <button key={c} type="button" title={c} aria-label={c} onMouseDown={cmd(c)} className="grid h-[24px] w-[27px] place-items-center rounded-[2px] text-[#555] hover:bg-[#ececec]"><I className="size-[11px]" strokeWidth={2.5} /></button>)}
-        <span className={big ? "bg-[#e3e3e3]" : ""}><button type="button" title={big ? "Close full screen" : "Full screen"} aria-label={big ? "Close full screen" : "Full screen"} onMouseDown={(e) => e.preventDefault()} onClick={() => setBig(!big)} className="grid h-[24px] w-[27px] place-items-center rounded-[2px] text-[#555] hover:bg-[#ececec]">{big ? <Minimize2 className="size-[11px]" strokeWidth={2.5} /> : <Maximize2 className="size-[11px]" strokeWidth={2.5} />}</button></span></div>
-      <div ref={setArea} role="textbox" aria-multiline aria-label={label} contentEditable suppressContentEditableWarning onInput={changed} onKeyDown={(e) => { if (e.key === "Escape" && big) { e.stopPropagation(); setBig(false); } }} className={`overflow-y-auto px-[7px] py-[6px] outline-none [&_ol]:ml-5 [&_ol]:list-decimal [&_ul]:ml-5 [&_ul]:list-disc ${big ? "min-h-0 flex-1 text-[15px] leading-[22px]" : "h-[160px] text-[11px] leading-[15px]"}`} />
+    <PopOut big={big} minHeight={165}>
+      <div role="toolbar" aria-label={`${label} tools`} className={`flex items-center border-b border-[#e6e6e6] shadow-[0_1px_0_#f1f1f1] ${big ? "h-[48px] gap-[3px] px-[6px]" : "h-[25px]"}`}>{tools.map(([c, I]) => <button key={c} type="button" title={c} aria-label={c} onMouseDown={cmd(c)} className={`grid place-items-center rounded-[2px] text-[#555] hover:bg-[#ececec] ${big ? "h-[24px] w-[27px]" : "h-[25px] w-[23px]"}`}><I className={big ? "size-[11px]" : "size-[8.5px]"} strokeWidth={2.5} /></button>)}
+        <span className={big ? "bg-[#e3e3e3]" : ""}><button type="button" title={big ? "Close full screen" : "Full screen"} aria-label={big ? "Close full screen" : "Full screen"} onMouseDown={(e) => e.preventDefault()} onClick={() => setBig(!big)} className={`grid place-items-center rounded-[2px] text-[#555] hover:bg-[#ececec] ${big ? "h-[24px] w-[27px]" : "h-[25px] w-[23px]"}`}>{big ? <Minimize2 className="size-[11px]" strokeWidth={2.5} /> : <Maximize2 className="size-[8.5px]" strokeWidth={2.5} />}</button></span></div>
+      <div ref={setArea} role="textbox" aria-multiline aria-label={label} contentEditable suppressContentEditableWarning onInput={changed} onKeyDown={(e) => { if (e.key === "Escape" && big) { e.stopPropagation(); setBig(false); } }} className={`overflow-y-auto px-[5.6px] py-[5px] outline-none [&_ol]:ml-[17px] [&_ol]:list-decimal [&_ul]:ml-[17px] [&_ul]:list-disc ${big ? "min-h-0 flex-1 text-[15px] leading-[22px]" : "h-[138px] text-[8.7px] leading-[10.3px]"}`} />
     </PopOut>
   );
 }
@@ -110,7 +110,7 @@ function RichText({ value, onChange, label }: { value: string; onChange: (v: str
 function DatePick({ value, onChange, label }: { value: string; onChange: (v: string) => void; label: string }) {
   const d = value ? parseISO(value) : undefined;
   return (
-    <Popover><PopoverTrigger asChild><button type="button" aria-label={label} className={`${box} flex items-center justify-between text-left text-[#9aa0a6]`}>{d ? format(d, "MMMM d, yyyy") : "Select date"}<CalendarDays className="size-3 text-[#555]" fill="currentColor" /></button></PopoverTrigger>
+    <Popover><PopoverTrigger asChild><button type="button" aria-label={label} className={`${box} flex items-center justify-between text-left text-[#9aa0a6]`}>{d ? format(d, "MMMM d, yyyy") : "Select date"}<CalendarDays className="size-[11px] text-[#555]" fill="currentColor" /></button></PopoverTrigger>
       <PopoverContent align="start" sideOffset={8} className="w-[246px] rounded-[3px] border-[#f0f0f0] p-2 shadow-[0_2px_14px_rgba(0,0,0,.12)] [--cell-size:28px] [&_[data-selected-single=true]]:!rounded-[2px] [&_[data-selected-single=true]]:!bg-[#2f6fc4] [&_button]:text-[11px]"><Calendar mode="single" selected={d} {...(d ? { defaultMonth: d } : {})} onSelect={(x) => x && onChange(isoDay(x))} /></PopoverContent></Popover>
   );
 }
@@ -118,9 +118,9 @@ function DatePick({ value, onChange, label }: { value: string; onChange: (v: str
 /** Square switch: [blue | white] when on, [white | gray] when off. */
 function Toggle({ label, on, set, bare }: { label: string; on: boolean; set: (v: boolean) => void; bare?: boolean }) {
   return (
-    <div className={bare ? "" : "mb-[10px]"}>
-      {!bare && <div className="mb-[3px] text-[9.5px] uppercase leading-[12px] text-[#9aa0a6]">{label}</div>}
-      <button type="button" role="switch" aria-checked={on} aria-label={label} onClick={() => set(!on)} className="flex h-[26px] w-[46px] overflow-hidden rounded-[3px] border border-[#d4d8dd]">
+    <div className={bare ? "" : "mb-[8.6px]"}>
+      {!bare && <div className="mb-[3.5px] text-[7.9px] uppercase leading-[9.5px] text-[#9aa0a6]">{label}</div>}
+      <button type="button" role="switch" aria-checked={on} aria-label={label} onClick={() => set(!on)} className={`flex overflow-hidden rounded-[3px] border border-[#d4d8dd] ${bare ? "h-[24.3px] w-[40.2px]" : "h-[22.4px] w-[39.3px]"}`}>
         <span className={`flex-1 ${on ? "bg-[#5aaaf2]" : "bg-background"}`} /><span className={`flex-1 ${on ? "bg-background" : "bg-[#b4b4b4]"}`} />
       </button>
     </div>
@@ -155,32 +155,32 @@ function Editor({ courseId, a, onSaved, onDeleted }: { courseId: string; a: Assi
     toast(a && !a.id.startsWith("c-") ? "Edits reverted" : "Assignment deleted"); onDeleted();
   };
   return (
-    <form onSubmit={save} className="px-[13px] pb-8 pt-[14px]">
-      <div className="grid gap-x-[13px] lg:grid-cols-[minmax(0,479px)_minmax(0,479px)]">
+    <form onSubmit={save} className={`px-[11px] pb-8 ${a ? "pt-[28px]" : "pt-[9.5px]"}`}>
+      <div className="grid gap-x-[11.2px] lg:grid-cols-[minmax(0,412.5px)_minmax(0,412.5px)]">
         <div>
-          <F label="Description"><input aria-label="Description" className={`${box} h-[27px]`} value={f.title} maxLength={120} onChange={(e) => setF({ ...f, title: e.target.value })} /></F>
+          <F label="Description"><input aria-label="Description" className={box} value={f.title} maxLength={120} onChange={(e) => setF({ ...f, title: e.target.value })} /></F>
           <F label="Assignment Details"><RichText label="Assignment Details" value={f.details} onChange={(v) => setF({ ...f, details: v })} /></F>
-          {existing && <button type="button" onClick={() => toast("Attachments aren't available in this version yet.")} className="-mt-[4px] mb-[14px] flex h-[26px] items-center gap-1.5 rounded-[3px] border border-[#e1e4e8] bg-background px-3 text-[11px] text-[#6b7075]">Attach Files<Paperclip className="size-3" /></button>}
+          {existing && <button type="button" onClick={() => toast("Attachments aren't available in this version yet.")} className="-mt-[2.9px] mb-[9.4px] flex h-[18.7px] w-[68px] items-center justify-between rounded-[3px] border border-[#e1e4e8] bg-background px-[7px] text-[8.4px] text-[#6b7075]">Attach Files<Paperclip className="size-[9px]" /></button>}
           <F label="Teacher Notes (Internal)"><RichText label="Teacher Notes" value={f.notes} onChange={(v) => setF({ ...f, notes: v })} /></F>
         </div>
         <div>
-          <F label="Assignment Type"><VcSelect aria-label="Assignment Type" className={`${box} h-[27px] text-[#8a8f94]`} value={f.category} onChange={(e) => setF({ ...f, category: e.target.value as Category })}>{types.map((t) => <option key={t.key} value={t.key}>{t.label}</option>)}</VcSelect></F>
-          <div className="grid grid-cols-2 gap-[12px]">
+          <F label="Assignment Type"><VcSelect aria-label="Assignment Type" className={`${box} text-[#8a8f94]`} value={f.category} onChange={(e) => setF({ ...f, category: e.target.value as Category })}>{types.map((t) => <option key={t.key} value={t.key}>{t.label}</option>)}</VcSelect></F>
+          <div className="grid grid-cols-2 gap-[11.2px]">
             <F label="Date Assigned"><DatePick label="Date Assigned" value={f.assigned} onChange={(v) => setF({ ...f, assigned: v, due: v > f.due ? v : f.due })} /></F>
             <F label="Due Date"><DatePick label="Due Date" value={f.due} onChange={(v) => setF({ ...f, due: v })} /></F></div>
-          <div className="grid grid-cols-2 gap-[12px]">
+          <div className="grid grid-cols-2 gap-[11.2px]">
             <F label="Grading Method"><VcSelect aria-label="Grading Method" disabled={Boolean(existing)} className={`${box} text-[#8a8f94] ${existing ? "!border-transparent !bg-[#f4f4f4]" : ""}`} value={f.method} onChange={(e) => setF({ ...f, method: e.target.value })}>{["Points", "Letter"].map((m) => <option key={m}>{m}</option>)}</VcSelect></F>
             <F label="Max Score"><input aria-label="Max Score" className={box} inputMode="numeric" value={String(f.points)} onChange={(e) => /^\d{0,4}$/.test(e.target.value) && setF({ ...f, points: Number(e.target.value) })} /></F></div>
-          <div className="grid grid-cols-2 gap-[12px]">
+          <div className="grid grid-cols-2 gap-[11.2px]">
             <F label="Weight"><input aria-label="Weight" className={box} inputMode="decimal" value={String(f.weight ?? 100)} onChange={(e) => /^\d{0,3}(\.\d?)?$/.test(e.target.value) && setF({ ...f, weight: Number(e.target.value) })} /></F></div>
-          <div className="grid grid-cols-2 gap-x-[12px]">
+          <div className="grid grid-cols-2 gap-x-[11.2px]">
             <Toggle label="Include in Calc. Grade?" on={f.inCalc} set={(v) => setF({ ...f, inCalc: v })} />
             <Toggle label="Extra Credit" on={f.extraCredit} set={(v) => setF({ ...f, extraCredit: v })} />
             <Toggle label="Applies to All Sections?" on={f.allSections} set={(v) => setF({ ...f, allSections: v })} />
             <Toggle label="Display on Portals?" on={f.published} set={(v) => setF({ ...f, published: v })} /></div>
-          <div className="mt-[4px] flex items-center gap-3">
-          {existing && <button type="button" onClick={del} className="h-[34px] w-[118px] rounded-[4px] border border-[#e8a9a5] bg-[#fdf1f0] text-[11.5px] text-[#d9453d] hover:bg-[#fbe4e2]">Delete Assignment</button>}
-          <button className="h-[34px] w-[126px] rounded-[4px] bg-[#5cb360] text-[11.5px] font-medium text-primary-foreground shadow-[0_1px_3px_rgba(0,0,0,.2)] hover:brightness-105">Save Assignment</button></div>
+          <div className="mt-[2.6px] flex items-center gap-[10px]">
+          {existing && <button type="button" onClick={del} className="h-[30px] w-[116px] rounded-[4px] border border-[#e8a9a5] bg-[#fdf1f0] text-[9.3px] text-[#d9453d] hover:bg-[#fbe4e2]">Delete Assignment</button>}
+          <button className="h-[30px] w-[108.5px] rounded-[4px] bg-[#5cb360] text-[9.3px] font-medium text-primary-foreground shadow-[0_1px_3px_rgba(0,0,0,.2)] hover:brightness-105">Save Assignment</button></div>
         </div>
       </div>
     </form>
