@@ -14,7 +14,7 @@ const isRole = (s: string | undefined): s is Role => !!s && ROLES.includes(s);
 const SHARED_PUBLIC: Record<string, string> = { schedule: "daily-schedule", class: "class-website" };
 const SHARED_INTERNAL: Record<string, string> = Object.fromEntries(Object.entries(SHARED_PUBLIC).map(([internal, pub]) => [pub, internal]));
 /** Pages that only exist under /teacher. */
-const TEACHER_ONLY = new Set(["class", "news", "purchases"]);
+const TEACHER_ONLY = new Set(["class", "news", "purchases", "library", "planner"]);
 /** First segments the app already uses, so a school abbreviation can never be mistaken for one of them. */
 const RESERVED = new Set(["admin", "teacher", "student", "parent", "assignments", "attendance", "calendar", "class", "classes", "directories", "grades", "messages", "report-card", "resources", "schedule-report", "schedule", "submit", "updates"]);
 
@@ -84,7 +84,7 @@ const pageName = (routeTitle: string) => routeTitle.replace(/^Axiom\s*[·-]\s*/i
 
 /** Tab title: "<School> - <Role> Portal" on the home page, "<Class or report name> - <Role> Portal" everywhere else. */
 export function portalTitle(i: { pathname: string; routeTitle: string; school: string; role: Role; className?: string | undefined }): string {
-  const portal = `${ROLE_LABEL[i.role]} Portal`;
+  const portal = i.role === "teacher" ? "Faculty and Staff Portal" : `${ROLE_LABEL[i.role]} Portal`;
   const home = `${i.school} - ${portal}`;
   if (HOMES.has(i.pathname.replace(/\/+$/, ""))) return home;
   const name = i.className || pageName(i.routeTitle);

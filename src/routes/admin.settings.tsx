@@ -82,7 +82,7 @@ function SettingsPage() {
       <button onClick={save} className="h-7 bg-ax-go px-4 font-semibold text-primary-foreground">Save</button></>}>
       <div className="space-y-3">
         <ThemeEditor name="Student Portal" t={d.student} fallback={["#0f2b4f", "#1b4373"]} set={(student) => change({ ...d, student })} />
-        <ThemeEditor name="Faculty Portal" t={d.teacher} fallback={["#0f2b4f", "#1b4373"]} set={(teacher) => change({ ...d, teacher })} />
+        <ThemeEditor name="Faculty and Staff Portal" t={d.teacher} fallback={["#0f2b4f", "#1b4373"]} set={(teacher) => change({ ...d, teacher })} />
         <div className="grid grid-cols-2 gap-3">
           <Panel title="Class Websites"><p className="text-muted-foreground">Each teacher sets their own class website background (blank, a color, or a photo) from the class's Website page.</p></Panel>
           <Panel title="Login Page">

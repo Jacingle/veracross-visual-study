@@ -89,7 +89,7 @@ export function Launchpad({ title, crumbs, actions, recordMenu }: { title: strin
           <DropdownMenu>
             <DropdownMenuTrigger asChild><button type="button" aria-label="Account menu" className="flex items-center gap-1.5 text-[15px] normal-case tracking-normal outline-none hover:underline">{user?.email}<ChevronDown className="size-3.5 fill-current" /></button></DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="min-w-[200px] rounded-none text-[14px]">
-              <DropdownMenuItem asChild><Link to="/teacher">Faculty Portal</Link></DropdownMenuItem>
+              <DropdownMenuItem asChild><Link to="/teacher">Faculty and Staff Portal</Link></DropdownMenuItem>
               <DropdownMenuItem asChild><Link to="/student">Student Portal</Link></DropdownMenuItem>
               <DropdownMenuSeparator />
               <DropdownMenuItem onSelect={() => { logout(); nav({ to: "/", replace: true }); }}>Log out</DropdownMenuItem>

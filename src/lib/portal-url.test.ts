@@ -28,7 +28,7 @@ describe("public portal addresses", () => {
   it("turns a public address back into the app path, and back again", () => {
     const cases: [string, PortalIdentity][] = [
       ["/schedule", student], ["/class/252-3", student], ["/grades/9", teacher], ["/student", student],
-      ["/teacher", teacher], ["/teacher/class/9", teacher], ["/teacher/news", teacher], ["/admin", admin], ["/admin/courses/252-3", admin], ["/admin/messages", admin], ["/admin/classes", admin],
+      ["/teacher", teacher], ["/teacher/class/9", teacher], ["/teacher/news", teacher], ["/teacher/library", teacher], ["/teacher/planner", teacher], ["/admin", admin], ["/admin/courses/252-3", admin], ["/admin/messages", admin], ["/admin/classes", admin],
     ];
     for (const [path, id] of cases) {
       const pub = toPublicPath(path, id)!;
@@ -49,7 +49,7 @@ describe("browser tab titles", () => {
   const base = { school: "University Lionburg High School", routeTitle: "" };
   it("home is the school and the portal", () => {
     expect(portalTitle({ ...base, pathname: "/student", role: "student" })).toBe("University Lionburg High School - Student Portal");
-    expect(portalTitle({ ...base, pathname: "/teacher", role: "teacher" })).toBe("University Lionburg High School - Faculty Portal");
+    expect(portalTitle({ ...base, pathname: "/teacher", role: "teacher" })).toBe("University Lionburg High School - Faculty and Staff Portal");
   });
   it("a class page is the class name and the portal", () => {
     expect(portalTitle({ ...base, pathname: "/class/252-3", role: "student", className: "Math 6 - 2" })).toBe("Math 6 - 2 - Student Portal");

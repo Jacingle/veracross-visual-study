@@ -14,7 +14,7 @@ import { HomeBall, HomeBook, HomeCal, HomeDir } from "@/components/portal/Studen
 import { pageHead } from "@/lib/head";
 
 export const Route = createFileRoute("/teacher/")({
-  head: () => pageHead("Faculty Portal", "Today's classes, upcoming assignments and class management tools for faculty."),
+  head: () => pageHead("Faculty and Staff Portal", "Today's classes, upcoming assignments and class management tools for faculty."),
   component: TeacherHome,
 });
 
@@ -129,7 +129,7 @@ function TeacherHome() {
         </div>
 
         <aside>
-          <h2 className={`mb-[11px] ${h2}`}>Faculty Portal</h2>
+          <h2 className={`mb-[11px] ${h2}`}>Faculty and Staff Portal</h2>
           <div className="grid grid-cols-2 gap-2">
             <Tile to="/resources" label="My Library" icon={GridSolid} />
             {first ? <Link to="/teacher/class/$classId" params={{ classId: first }} search={{ tab: "assignments" }} className="flex h-[74px] flex-col items-center justify-between pb-1 pt-2.5 text-[14px] leading-[22px] bg-vc-tile text-vc-tile-fg [--cut:var(--vc-tile)]"><HomeBook />Lesson Planner</Link> : <span className="flex h-[74px] flex-col items-center justify-between pb-1 pt-2.5 text-[14px] leading-[22px] bg-vc-tile text-vc-tile-fg"><BookRibbon className="size-6 text-[#336d91]" />Lesson Planner</span>}
