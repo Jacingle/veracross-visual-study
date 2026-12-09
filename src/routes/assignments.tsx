@@ -8,7 +8,8 @@ import { Popover, PopoverClose, PopoverContent, PopoverTrigger } from "@/compone
 import { categoryColor } from "@/lib/category-colors";
 import { courseTitle, today, type Assignment } from "@/lib/sis-data";
 import { usePortal } from "@/lib/portal-store";
-import { useMySections, useSchool, useStudentAssignments } from "@/lib/school-store";
+import { plansOn, shownText } from "@/lib/lesson-plans";
+import { isoDay, useMySections, useSchool, useStudentAssignments } from "@/lib/school-store";
 import { teacherFullNames } from "@/lib/student-presentation";
 import { pageHead } from "@/lib/head";
 
@@ -24,7 +25,7 @@ function Planner() {
   const mine = useMySections();
   const classes = useMemo(() => mine.filter((c) => c.status === "current").sort((a, b) => courseTitle(a).localeCompare(courseTitle(b), undefined, { numeric: true })), [mine]);
   const all = useStudentAssignments();
-  const { weights, users } = useSchool();
+  const { weights, users, lessonPlans } = useSchool();
   const { done } = usePortal();
   const [details, setDetails] = useState(false);
   const scroller = useRef<HTMLDivElement | null>(null);
@@ -79,6 +80,15 @@ function Planner() {
               </div>
               {days.map((d) => (
                 <div key={+d} className={`min-h-[92px] space-y-[8px] border-b border-vc-line pb-2 pl-2.5 pr-1.5 pt-2 ${isSameDay(d, today()) ? "bg-vc-now" : ""} ${d.getDay() === 5 ? "border-r" : ""}`}>
+                  {plansOn(lessonPlans, c.id, isoDay(d)).filter((p) => p.status === "Displayed").map((p) => (
+                    <Popover key={p.id}>
+                      <PopoverTrigger className="block w-full truncate bg-[#4a7ec8] px-1.5 py-[2px] text-left text-[12px] font-bold uppercase leading-[18px] text-white shadow-[0_1px_2px_rgba(0,0,0,.2)]">{p.title || "Lesson plan"}</PopoverTrigger>
+                      <PopoverContent side="right" align="start" className="w-[445px] max-w-[calc(100vw-2rem)] rounded-none border-2 border-foreground bg-background p-3 shadow-[0_2px_10px_rgba(0,0,0,.35)]">
+                        <div className="text-[16px] font-semibold">{p.title || "Lesson plan"}</div>
+                        <div className="mt-2 text-[14px] leading-6 [&_a]:text-vc-link [&_a]:underline [&_ol]:list-decimal [&_ol]:pl-6 [&_ul]:list-disc [&_ul]:pl-6" dangerouslySetInnerHTML={{ __html: shownText(p) }} />
+                      </PopoverContent>
+                    </Popover>
+                  ))}
                   {all.filter((a) => a.courseId === c.id && isSameDay(a.due, d)).map((a) => (
                     <Popover key={a.id}>
                       {details ? (
