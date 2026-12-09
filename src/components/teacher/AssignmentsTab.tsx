@@ -36,10 +36,10 @@ export function AssignmentsTab({ courseId, list, roster, aid, sub }: Props) {
     const nice = (s: string) => s.charAt(0) + s.slice(1).toLowerCase();
     return (
       <div className="relative">
-        <div className="flex items-end border-b border-[#ececec] pl-[15px] pt-[6px]">
-          <Link to="/teacher/class/$classId" params={{ classId: courseId }} search={{ tab: "gradebook" }} className="mb-[6px] flex h-[26px] shrink-0 items-center gap-[8px] whitespace-nowrap rounded-[4px] bg-[#4d4d4d] px-[12px] text-[12px] font-medium text-primary-foreground hover:brightness-110"><span className="grid size-[14px] place-items-center rounded-full bg-primary-foreground text-[#4d4d4d]"><ChevronLeft className="size-2.5" strokeWidth={3.5} /></span>Back to Scores</Link>
+        <div className="flex items-start border-b border-[#ececec] pl-[13px]">
+          <Link to="/teacher/class/$classId" params={{ classId: courseId }} search={{ tab: "gradebook" }} className="mt-[5.6px] flex h-[20.6px] shrink-0 items-center gap-[4.7px] whitespace-nowrap rounded-[4px] bg-[#4d4d4d] pl-[11px] pr-[10px] text-[8.5px] font-medium text-primary-foreground hover:brightness-110"><span className="grid size-[13px] place-items-center rounded-full bg-primary-foreground text-[#4d4d4d]"><ChevronLeft className="size-[9px]" strokeWidth={3.5} /></span>Back to Scores</Link>
           {([["details", "Assignment Info"], ["students", "Students"]] as const).map(([k, label], n) => (
-            <button key={k} type="button" disabled={!a && k === "students"} onClick={() => go({ aid, sub: k })} className={`${n === 0 ? "ml-[8px]" : ""} border-b-2 px-[17px] pb-[9px] pt-[8px] text-[11.5px] ${cur === k ? "border-[#4fb3e6] text-[#4fb3e6]" : "border-transparent text-[#a8a8a8]"}`}>{label}</button>))}
+            <button key={k} type="button" disabled={!a && k === "students"} onClick={() => go({ aid, sub: k })} className={`${n === 0 ? "ml-[15.7px]" : "ml-[15px]"} h-[32.7px] border-b-2 px-[2.8px] pt-[11.5px] text-[8.3px] leading-[10px] ${cur === k ? "border-[#4fb3e6] text-[#4fb3e6]" : "border-transparent text-[#a8a8a8]"}`}>{label}</button>))}
         </div>
         {a && cur === "students" && <div className="flex items-start gap-3 px-[13px] pb-0 pt-[17px]">
           <div className="flex h-[30px] w-[73px] overflow-hidden rounded-[3px] border border-[#ececec] text-[#8a8a8a]">
