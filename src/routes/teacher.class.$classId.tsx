@@ -84,22 +84,22 @@ function Manager({ c, mine }: { c: Section; mine: Section[] }) {
   const active = UNDER_GRADEBOOK.includes(tab) ? "gradebook" : tab;
   return (
     <PortalShell portal="teacher" area="teacher" bare maxWidth={2400}>
-      <div ref={box} style={{ zoom }} className={`relative grid min-h-[571px] overflow-hidden rounded-[13px] bg-background shadow-2xl ${open ? "grid-cols-[171px_minmax(0,1fr)]" : "grid-cols-[0_minmax(0,1fr)]"}`}>
-      <button type="button" onClick={() => setOpen((v) => !v)} aria-label={open ? "Collapse menu" : "Expand menu"} title={open ? "Collapse menu" : "Expand menu"} className={`absolute top-[7.6px] z-20 grid size-[16.3px] place-items-center rounded-full border border-[#dcdcdc] bg-background shadow-[0_1px_2px_rgba(0,0,0,.08)] ${open ? "left-[162.8px]" : "left-2"}`}>{open ? <ChevronLeft className="size-[9px]" strokeWidth={3.2} /> : <ChevronRight className="size-3.5" strokeWidth={3} />}</button>
-      <aside className={`${open ? "" : "hidden"} bg-[#f3f5f6] pt-[17px]`}>
-        <div className="mb-[25px] flex items-start gap-[8px] pl-[15px] pr-2"><Sclass className="mt-[1.5px] text-[#8d8f94]" />
-          <div className="min-w-0"><div className="truncate text-[8.9px] font-semibold leading-[11.5px] text-[#333536]">{classCode(c.id)}: {c.name}</div>
-            <VcSelect aria-label="Change class" className="w-full cursor-pointer bg-transparent text-[7.4px] leading-[10px] text-[#949699] outline-none" value={c.id} onChange={(e) => nav({ to: "/teacher/class/$classId", params: { classId: e.target.value }, search: { tab: active } })}>
+      <div ref={box} style={{ zoom }} className={`relative grid min-h-[571px] overflow-hidden rounded-[13px] bg-background shadow-2xl ${open ? "grid-cols-[172px_minmax(0,1fr)]" : "grid-cols-[0_minmax(0,1fr)]"}`}>
+      <button type="button" onClick={() => setOpen((v) => !v)} aria-label={open ? "Collapse menu" : "Expand menu"} title={open ? "Collapse menu" : "Expand menu"} className={`absolute top-[8.3px] z-20 grid size-[17px] place-items-center rounded-full border border-vc-line bg-background shadow-sm ${open ? "left-[163.5px]" : "left-2"}`}>{open ? <ChevronLeft className="size-[13px]" strokeWidth={3} /> : <ChevronRight className="size-3.5" strokeWidth={3} />}</button>
+      <aside className={`${open ? "" : "hidden"} bg-[#f3f6f7]`}>
+        <div className="relative h-[65px]"><Sclass className="absolute left-[17px] top-[18.5px] text-[#9a9ba1]" />
+          <div className="absolute left-[38px] right-2 top-[16.5px] min-w-0"><div className="truncate text-[7.8px] font-semibold leading-[11px] text-[#515352]">{classCode(c.id)}: {c.name}</div>
+            <VcSelect aria-label="Change class" className="w-full cursor-pointer bg-transparent text-[7px] leading-[10px] text-[#a7a8aa] outline-none" value={c.id} onChange={(e) => nav({ to: "/teacher/class/$classId", params: { classId: e.target.value }, search: { tab: active } })}>
               <option value={c.id} disabled>change class</option>{mine.map((x) => <option key={x.id} value={x.id}>{courseTitle(x)}</option>)}</VcSelect></div></div>
         {TABS.map(({ id, label, icon: Icon }) => (
           <Link key={id} to="/teacher/class/$classId" params={{ classId: c.id }} search={{ tab: id }} aria-current={active === id ? "page" : undefined}
-            className={`mx-[8px] mb-[8.1px] flex h-[29.5px] items-center gap-[8px] rounded-[4px] pl-[7px] text-[9.2px] ${active === id ? "bg-[#d0e6f9] text-[#53687d]" : "text-[#838488] hover:bg-background"}`}><Icon className={active === id ? "text-[#3b4a5a]" : "text-[#8d8f94]"} />{label}</Link>))}
+            className={`mx-[9px] mb-[9.6px] flex h-[28px] items-center gap-[7.9px] rounded-[6px] pl-[7.8px] text-[9.3px] ${active === id ? "bg-[#cfe8f8] text-[#4f6579]" : "text-[#8c8e90] hover:bg-background"}`}><Icon className={active === id ? "text-[#465c6c]" : "text-[#9a9ba1]"} />{label}</Link>))}
       </aside>
       <div className="min-w-0" >
-      {tab === "weights" && <div className="flex h-[32px] items-center border-b border-[#f0f0f0] pl-[13.7px]">
-        <Link to="/teacher/class/$classId" params={{ classId: c.id }} search={{ tab: "gradebook" }} className="flex h-[20.9px] w-[95.4px] shrink-0 items-center gap-[5.5px] whitespace-nowrap rounded-[3.6px] bg-[#4d4d4d] pl-[10.4px] text-[8.9px] font-medium text-primary-foreground hover:brightness-110"><span className="grid size-[11.5px] place-items-center rounded-full bg-primary-foreground text-[#4a4a4a]"><ChevronLeft className="size-[8px]" strokeWidth={3.5} /></span>Back to Scores</Link>
-        <span className="-mb-px ml-[30.2px] flex h-full items-center border-b-[1.5px] border-[#4fb3e6] px-[3.5px] text-[8.9px] text-[#4fb3e6]">Weights</span>
-        <span className="relative ml-[30.7px]"><VcSelect aria-label="Term" value={wterm} onChange={(e) => setWterm(e.target.value)} className="h-[20.9px] w-[84.6px] rounded-[3.6px] border border-[#ececec] bg-background pl-[7px] pr-[6px] text-[8.5px] text-[#8a8a8a] shadow-[0_1px_2px_rgba(0,0,0,.05)] outline-none">{c.terms.map((x) => <option key={x} value={x}>{termLabel(x).replace(/^\d{4}-\d{2} /, "")}</option>)}</VcSelect></span>
+      {tab === "weights" && <div className="flex items-start border-b border-[#ececec] pl-[13px]">
+        <Link to="/teacher/class/$classId" params={{ classId: c.id }} search={{ tab: "gradebook" }} className="mt-[5.6px] flex h-[20.6px] shrink-0 items-center gap-[4.7px] whitespace-nowrap rounded-[4px] bg-[#4d4d4d] pl-[11px] pr-[10px] text-[8.5px] font-medium text-primary-foreground hover:brightness-110"><span className="grid size-[13px] place-items-center rounded-full bg-primary-foreground text-[#4a4a4a]"><ChevronLeft className="size-[9px]" strokeWidth={3.5} /></span>Back to Scores</Link>
+        <span className="ml-[15.7px] h-[32.7px] border-b-2 border-[#4fb3e6] px-[2.8px] pt-[11.5px] text-[8.3px] leading-[10px] text-[#4fb3e6]">Weights</span>
+        <span className="relative ml-[15px] mt-[5.6px]"><VcSelect aria-label="Term" value={wterm} onChange={(e) => setWterm(e.target.value)} className="h-[21.4px] w-[85px] rounded-[3.6px] border border-[#ececec] bg-background pl-[7px] pr-[6px] text-[8.7px] text-[#8a8a8a] outline-none">{c.terms.map((x) => <option key={x} value={x}>{termLabel(x).replace(/^\d{4}-\d{2} /, "")}</option>)}</VcSelect></span>
       </div>}
       <div className={tab === "attendance" ? "px-6 py-6" : tab === "gradebook" || tab === "weights" || tab === "assignments" || tab === "grades" ? "" : "px-5 py-5"}>
         {tab === "overview" && (
