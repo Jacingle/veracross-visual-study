@@ -13,6 +13,7 @@ import { parentViewing, ROLE_LABEL, type Area } from "@/lib/auth-rules";
 import { SCHOOL } from "@/lib/sis-data";
 import { bgSrc, useSchool } from "@/lib/school-store";
 import { NavAssignments, NavCalendar, NavClasses, NavClock, NavDirectory, NavResources, TabLines, TabMegaphone, TabOverview, TabStopwatch, TopHome, TopMail } from "@/components/portal/StudentIcons";
+import { LibraryIcon } from "@/components/portal/LibraryIcons";
 import { ChildrenNav } from "@/components/parent/ChildMenu";
 import { PortalChooser } from './PortalChooser';
 import { Button } from '@/components/ui/button';
@@ -32,10 +33,11 @@ const NAV: Record<Portal, NavItem[]> = {
     { to: "/directories", label: "Directories", icon: NavDirectory, kind: "custom" },
   ],
   teacher: [
-    { to: "/teacher", label: "Grade & Student Management", icon: BriefcaseSolid, kind: "custom" },
-    { to: "/teacher/news", label: "School News & Events", icon: BuildingSolid, kind: "custom" },
-    { to: "/directories", label: "Directories", icon: DeskPhone, kind: "custom" },
-    { to: "/teacher/purchases", label: "Purchase Requests", icon: ReceiptSolid, kind: "custom" },
+    { to: "/teacher/library", label: "Library", icon: LibraryIcon, kind: "custom" },
+    { to: "/teacher/planner", label: "Planner", icon: NavAssignments, kind: "custom" },
+    { to: "/calendar", label: "My Calendar", icon: NavCalendar, kind: "custom" },
+    { to: "/resources", label: "Resources", icon: NavResources, kind: "custom" },
+    { to: "/directories", label: "Directories", icon: NavDirectory, kind: "custom" },
   ],
   // "My Children" comes first and is a menu, so it is added in the nav bar itself (see ChildrenNav).
   parent: [

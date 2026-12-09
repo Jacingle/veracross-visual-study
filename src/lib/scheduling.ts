@@ -45,3 +45,15 @@ export function isNow(day: Date, start: string, end: string, now: Date): boolean
   const from = mins(start);
   return at >= from && at < (end ? mins(end) : from + 60);
 }
+
+/** Minutes after midnight for "13:05" or "1:05 pm"; null when it is not a time. */
+export function clockMinutes(t: string): number | null {
+  const m = /^\s*(\d{1,2}):(\d{2})\s*([ap]m?)?\s*$/i.exec(t);
+  if (!m) return null;
+  let h = Number(m[1]);
+  const ap = m[3]?.toLowerCase();
+  if (ap) { if (ap.startsWith('p') && h < 12) h += 12; if (ap.startsWith('a') && h === 12) h = 0; }
+  return h * 60 + Number(m[2]);
+}
+/** "07:30 AM" */
+export const fmtClock = (mins: number) => `${String(Math.floor(mins / 60) % 12 || 12).padStart(2, '0')}:${String(mins % 60).padStart(2, '0')} ${mins < 720 ? 'AM' : 'PM'}`;

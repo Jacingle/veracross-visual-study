@@ -32,6 +32,7 @@ import type { Workspace } from './workspaces';
 import type { Room } from './rooms';
 import type { Department } from './departments';
 import { fullAddress, householdOf, type Household } from './households';
+import type { LessonPlan, Migration } from './lesson-plans';
 import { DEFAULT_DOC_LAYOUT, defaultPortals, type DocLayout, type PortalRec } from './axiom';
 
 export const BACKGROUNDS: { key: string; label: string; src: string }[] = [
@@ -131,6 +132,10 @@ export type State = {
   households?: Household[];
   /** Axiom workspaces: personal and shared folders of bookmarks and reports. */
   workspaces?: Workspace[];
+  /** Teachers' lesson plans, one per class day. */
+  lessonPlans?: LessonPlan[];
+  /** Class migrations (all content of one class copied to another), newest last. */
+  migrations?: Migration[];
 };
 const INITIAL: State = {
   users: SEED_USERS.map((u) => ({ ...u })), sessionId: null, activeRole: null, settings: DEFAULT_SETTINGS, custom: [],

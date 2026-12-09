@@ -1,6 +1,6 @@
 import { toAssignment, type CustomAssignment, type Section } from "./school-store";
 import type { User } from "./auth-rules";
-import { meetingsOn, type SchedulingSet } from "./scheduling";
+import { clockMinutes, meetingsOn, type SchedulingSet } from "./scheduling";
 import { ALL_ASSIGNMENTS, courseTitle, type Assignment } from "./sis-data";
 
 /** A child's assignments in their published classes: what the student's own home page lists (without scores). */
@@ -12,7 +12,7 @@ export function childAssignments(personId: string, ctx: { sections: Section[]; c
   return [...base, ...own];
 }
 
-const mins = (t: string) => { const [h = "0", m = "0"] = t.split(":"); return Number(h) * 60 + Number(m); };
+const mins = (t: string) => clockMinutes(t) ?? Number.NaN;
 const wait = (n: number) => (n >= 60 ? `${Math.floor(n / 60)} hr${n % 60 ? ` ${n % 60} min` : ""}` : `${n} min`);
 
 /** Where a child is right now, in the words Veracross uses: the class they are in, or "FREE, next is: ..." between classes. */
@@ -22,8 +22,8 @@ export function currentLocation(personId: string, ctx: { sections: Section[]; se
   const today = sections
     .filter((c) => c.published && c.studentIds.includes(personId))
     .flatMap((c) => meetingsOn(c, sets, now).map((m) => ({ c, start: m.start, end: m.end })))
-    .filter((m) => m.start)
-    .sort((a, b) => a.start.localeCompare(b.start));
+    .filter((m) => Number.isFinite(mins(m.start)))
+    .sort((a, b) => mins(a.start) - mins(b.start));
   if (!today.length) return "N/A";
   const label = ({ c }: { c: Section }) => {
     const names = c.teacherIds.map((id) => users.find((u) => u.personId === id)?.last).filter(Boolean).join(", ");

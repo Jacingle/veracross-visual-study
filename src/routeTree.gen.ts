@@ -50,6 +50,8 @@ import { Route as GradesClassIdRouteImport } from './routes/grades.$classId'
 import { Route as TeacherIndexRouteImport } from './routes/teacher.index'
 import { Route as TeacherNewsRouteImport } from './routes/teacher.news'
 import { Route as TeacherPurchasesRouteImport } from './routes/teacher.purchases'
+import { Route as TeacherPlannerRouteImport } from './routes/teacher.planner'
+import { Route as TeacherLibraryRouteImport } from './routes/teacher.library'
 import { Route as AdminClassNewRouteImport } from './routes/admin.class.new'
 import { Route as AdminCourseCourseNoRouteImport } from './routes/admin.course.$courseNo'
 import { Route as AdminCourseNewRouteImport } from './routes/admin.course.new'
@@ -266,6 +268,16 @@ const TeacherPurchasesRoute = TeacherPurchasesRouteImport.update({
   path: '/teacher/purchases',
   getParentRoute: () => rootRouteImport,
 } as any)
+const TeacherPlannerRoute = TeacherPlannerRouteImport.update({
+  id: '/teacher/planner',
+  path: '/teacher/planner',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const TeacherLibraryRoute = TeacherLibraryRouteImport.update({
+  id: '/teacher/library',
+  path: '/teacher/library',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AdminClassNewRoute = AdminClassNewRouteImport.update({
   id: '/admin/class/new',
   path: '/admin/class/new',
@@ -358,6 +370,8 @@ export interface FileRoutesByFullPath {
   '/grades/$classId': typeof GradesClassIdRoute
   '/teacher/news': typeof TeacherNewsRoute
   '/teacher/purchases': typeof TeacherPurchasesRoute
+  '/teacher/planner': typeof TeacherPlannerRoute
+  '/teacher/library': typeof TeacherLibraryRoute
   '/admin/': typeof AdminIndexRoute
   '/teacher/': typeof TeacherIndexRoute
   '/admin/class/new': typeof AdminClassNewRoute
@@ -411,6 +425,8 @@ export interface FileRoutesByTo {
   '/grades/$classId': typeof GradesClassIdRoute
   '/teacher/news': typeof TeacherNewsRoute
   '/teacher/purchases': typeof TeacherPurchasesRoute
+  '/teacher/planner': typeof TeacherPlannerRoute
+  '/teacher/library': typeof TeacherLibraryRoute
   '/admin': typeof AdminIndexRoute
   '/teacher': typeof TeacherIndexRoute
   '/admin/class/new': typeof AdminClassNewRoute
@@ -465,6 +481,8 @@ export interface FileRoutesById {
   '/grades/$classId': typeof GradesClassIdRoute
   '/teacher/news': typeof TeacherNewsRoute
   '/teacher/purchases': typeof TeacherPurchasesRoute
+  '/teacher/planner': typeof TeacherPlannerRoute
+  '/teacher/library': typeof TeacherLibraryRoute
   '/admin/': typeof AdminIndexRoute
   '/teacher/': typeof TeacherIndexRoute
   '/admin/class/new': typeof AdminClassNewRoute
@@ -520,6 +538,8 @@ export interface FileRouteTypes {
     | '/grades/$classId'
     | '/teacher/news'
     | '/teacher/purchases'
+    | '/teacher/planner'
+    | '/teacher/library'
     | '/admin/'
     | '/teacher/'
     | '/admin/class/new'
@@ -573,6 +593,8 @@ export interface FileRouteTypes {
     | '/grades/$classId'
     | '/teacher/news'
     | '/teacher/purchases'
+    | '/teacher/planner'
+    | '/teacher/library'
     | '/admin'
     | '/teacher'
     | '/admin/class/new'
@@ -626,6 +648,8 @@ export interface FileRouteTypes {
     | '/grades/$classId'
     | '/teacher/news'
     | '/teacher/purchases'
+    | '/teacher/planner'
+    | '/teacher/library'
     | '/admin/'
     | '/teacher/'
     | '/admin/class/new'
@@ -680,6 +704,8 @@ export interface RootRouteChildren {
   GradesClassIdRoute: typeof GradesClassIdRoute
   TeacherNewsRoute: typeof TeacherNewsRoute
   TeacherPurchasesRoute: typeof TeacherPurchasesRoute
+  TeacherPlannerRoute: typeof TeacherPlannerRoute
+  TeacherLibraryRoute: typeof TeacherLibraryRoute
   AdminIndexRoute: typeof AdminIndexRoute
   TeacherIndexRoute: typeof TeacherIndexRoute
   AdminClassNewRoute: typeof AdminClassNewRoute
@@ -983,6 +1009,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof TeacherPurchasesRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/teacher/planner': {
+      id: '/teacher/planner'
+      path: '/teacher/planner'
+      fullPath: '/teacher/planner'
+      preLoaderRoute: typeof TeacherPlannerRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/teacher/library': {
+      id: '/teacher/library'
+      path: '/teacher/library'
+      fullPath: '/teacher/library'
+      preLoaderRoute: typeof TeacherLibraryRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/admin/class/new': {
       id: '/admin/class/new'
       path: '/admin/class/new'
@@ -1096,6 +1136,8 @@ const rootRouteChildren: RootRouteChildren = {
   GradesClassIdRoute: GradesClassIdRoute,
   TeacherNewsRoute: TeacherNewsRoute,
   TeacherPurchasesRoute: TeacherPurchasesRoute,
+  TeacherPlannerRoute: TeacherPlannerRoute,
+  TeacherLibraryRoute: TeacherLibraryRoute,
   AdminIndexRoute: AdminIndexRoute,
   TeacherIndexRoute: TeacherIndexRoute,
   AdminClassNewRoute: AdminClassNewRoute,
