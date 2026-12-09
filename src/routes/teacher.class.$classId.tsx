@@ -19,6 +19,7 @@ import { termLabel } from "@/lib/terms";
 import { defaultWeights, letterFor, weightedAverage } from "@/lib/grading";
 import { scoreOf } from "@/lib/gradebook";
 import { isoDay, rosterOf, useMySections, useSchool, useSectionAssignments, type Section } from "@/lib/school-store";
+import { StudentsTab } from "@/components/teacher/StudentsTab";
 import { pageHead } from "@/lib/head";
 
 const TABS = [
@@ -101,21 +102,8 @@ function Manager({ c, mine }: { c: Section; mine: Section[] }) {
         <span className="ml-[15.7px] h-[32.7px] border-b-2 border-[#4fb3e6] px-[2.8px] pt-[11.5px] text-[8.3px] leading-[10px] text-[#4fb3e6]">Weights</span>
         <span className="relative ml-[15px] mt-[5.6px]"><VcSelect aria-label="Term" value={wterm} onChange={(e) => setWterm(e.target.value)} className="h-[21.4px] w-[85px] rounded-[3.6px] border border-[#ececec] bg-background pl-[7px] pr-[6px] text-[8.7px] text-[#8a8a8a] outline-none">{c.terms.map((x) => <option key={x} value={x}>{termLabel(x).replace(/^\d{4}-\d{2} /, "")}</option>)}</VcSelect></span>
       </div>}
-      <div className={tab === "attendance" ? "px-6 py-6" : tab === "gradebook" || tab === "weights" || tab === "assignments" || tab === "grades" ? "" : "px-5 py-5"}>
-        {tab === "overview" && (
-          <table className="w-full text-[13px]">
-            <thead><tr className="border-b-2 border-foreground/70 text-left text-[11px] uppercase text-muted-foreground"><th className="py-1.5">Student</th><th>Grade</th><th>Current Average</th><th>Missing</th><th /></tr></thead>
-            <tbody>{roster.map((s) => {
-              const scored = list.filter((a) => custom.find((x) => x.id === a.id)?.inCalc !== false).map((a) => ({ category: a.category, points: a.points, score: scoreOf(scores, a, s.id) }));
-              const av = weightedAverage(scored, w);
-              const missing = list.filter((a) => a.due < today() && scoreOf(scores, a, s.id) === undefined).length;
-              return (
-                <tr key={s.id} className="border-b border-vc-line"><td className="py-1.5">{s.last}, {s.first}</td><td>{s.grade}</td><td className="font-semibold">{av !== null ? `${letterFor(av)} · ${fmtGrade(av)}%` : "—"}</td>
-                  <td className={missing ? "text-destructive" : "text-muted-foreground"}>{missing}</td>
-                  <td className="text-right"><Link to="/teacher/class/$classId" params={{ classId: c.id }} search={{ tab: "grades", sid: s.id }} className="text-vc-link-strong hover:underline">Grades & Comments</Link></td></tr>);
-            })}</tbody>
-          </table>
-        )}
+      <div className={tab === "attendance" ? "px-6 py-6" : tab === "overview" || tab === "gradebook" || tab === "weights" || tab === "assignments" || tab === "grades" ? "" : "px-5 py-5"}>
+        {tab === "overview" && <StudentsTab c={c} roster={roster} list={list} />}
         {tab === "attendance" && <Attendance c={c} roster={roster} date={date ?? isoDay(today())} />}
         {tab === "assignments" && <AssignmentsTab courseId={c.id} list={list} roster={roster} aid={aid} sub={sub} />}
         {tab === "gradebook" && <Gradebook courseId={c.id} terms={c.terms} list={list} roster={roster} />}
