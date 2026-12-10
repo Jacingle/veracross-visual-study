@@ -3,6 +3,7 @@ import { ArrowDown, ArrowUp, Bell, BookOpen, Clock, ShieldAlert, User } from "lu
 import { useState } from "react";
 import { PersonPhoto } from "@/components/common/PersonPhoto";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
+import { StudentProfileGeneral } from "@/components/teacher/StudentProfileGeneral";
 import { isChildOf } from "@/lib/auth-rules";
 import { scoreOf } from "@/lib/gradebook";
 import { isoDay, useSchool, type CustomAssignment } from "@/lib/school-store";
@@ -30,7 +31,7 @@ export function StudentProfileDialog({ student, tab, onTab, onClose }: { student
   };
   return (
     <Dialog open={!!student} onOpenChange={(o) => { if (!o) onClose(); }}>
-      <DialogContent className="flex h-[min(760px,94vh)] max-w-[640px] flex-col gap-0 overflow-hidden rounded-none border-0 p-0 [&>button]:text-white">
+      <DialogContent className="flex h-[min(760px,94vh)] max-w-[720px] flex-col gap-0 overflow-hidden rounded-none border-0 p-0 [&>button]:text-white">
         {student && <>
           <div className="bg-[#41578c] px-4 pt-3 text-white">
             <div className="flex items-start justify-between">
@@ -41,7 +42,7 @@ export function StudentProfileDialog({ student, tab, onTab, onClose }: { student
               <button key={id} type="button" onClick={() => onTab(id)} className={`flex h-[52px] w-[84px] flex-col items-center justify-center gap-1 text-[11px] ${tab === id ? "bg-background text-[#41578c]" : "text-white/85 hover:text-white"}`}><Icon className="size-[18px]" />{label}</button>))}</div>
           </div>
           <div className="min-h-0 flex-1 overflow-auto">
-            {tab === "profile" && <dl className="grid grid-cols-[130px_1fr] gap-y-2 p-5 text-[14px]"><dt className="text-[#888]">Name</dt><dd>{student.last}, {student.first}</dd><dt className="text-[#888]">Grade</dt><dd>{student.grade}</dd><dt className="text-[#888]">Address</dt><dd>{student.address || "—"}</dd><dt className="text-[#888]">Home phone</dt><dd>{student.homePhone || "—"}</dd></dl>}
+            {tab === "profile" && <StudentProfileGeneral student={student} su={su} classes={classes} users={users} onSchedule={() => onTab("today")} />}
             {tab === "emergency" && <div className="p-5 text-[14px]">{kin.length ? kin.map((k) => <div key={k.personId} className="mb-3"><div className="font-semibold">{k.first} {k.last}</div><div className="text-[#777]">{k.mobile || k.phone || k.email}</div></div>) : <p className="text-[#888]">No emergency contacts on file.</p>}{student.homePhone && <div className="mt-2 text-[#555]">Home: {student.homePhone}</div>}</div>}
             {tab === "today" && <div className="p-5 text-[14px]">{classes.map((c) => <div key={c.id} className="mb-3 border-b border-[#eee] pb-2"><b className="text-[#41578c]">{classCode(c.id)}</b> {courseTitle(c)}<div className="text-[12px] text-[#888]">{c.block} · Room {c.room} · {attendance[`${c.id}|${isoDay(today())}|${student.id}`] ?? "Present"}</div></div>)}</div>}
             {tab === "classes" && <ul className="p-5 text-[14px]">{classes.map((c) => <li key={c.id} className="border-b border-[#eee] py-2"><b className="text-[#41578c]">{classCode(c.id)}</b> {courseTitle(c)}</li>)}</ul>}

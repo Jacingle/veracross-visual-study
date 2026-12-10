@@ -3,7 +3,7 @@ import { hasRole, type Role, type User } from './auth-rules';
 
 export type Actor = { userId: string; schoolUserId: string; personId: string; role: Role };
 export type Change = { field: string; key?: string; kind: 'map' | 'list' | 'value'; before: unknown; after: unknown };
-const lists = new Set(['users', 'custom', 'courses', 'sections', 'sent', 'purchases', 'schedulingSets', 'portals', 'assignmentTypes', 'workspaces', 'rooms', 'departments', 'households', 'lessonPlans', 'migrations']);
+const lists = new Set(['users', 'custom', 'courses', 'sections', 'sent', 'purchases', 'schedulingSets', 'portals', 'assignmentTypes', 'workspaces', 'rooms', 'departments', 'households', 'lessonPlans', 'migrations', 'library']);
 const maps = new Set(['scores', 'aStatus', 'pub', 'attendance', 'attNotes', 'comments', 'termGrades', 'submissions', 'weights', 'courseFlags', 'photos', 'fullPhotos']);
 export const fields = [...lists, ...maps, 'attDone', 'settings', 'docLayout', 'scheduleReview', 'scheduler', 'school'];
 const equal = (a: unknown, b: unknown) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
@@ -55,6 +55,9 @@ export function allowedChange(state: State, actor: Actor, c: Change): boolean {
         const section = state.sections.find(s => s.id === rec(v)['courseId']);
         return section && teaches(section,actor);
       });
+    }
+    if (c.field === 'library' && c.kind === 'list') {
+      return [c.before,c.after].filter(Boolean).every(v => rec(v)['ownerId'] === actor.personId);
     }
     if (c.field === 'migrations' && c.kind === 'list') {
       return !c.before && !!c.after && [rec(c.after)['from'],rec(c.after)['to']].every(id => { const section = state.sections.find(s => s.id === id); return section && teaches(section,actor); });
@@ -153,6 +156,7 @@ export function scopeSchool(state: State, actor: Actor): State {
   out.courses = out.courses.filter(c=>out.sections.some(s=>s.courseNo===c.id));
   out.custom = out.custom.filter(a=>ids.has(a.courseId) && (actor.role==='teacher'||a.published));
   out.lessonPlans = (state.lessonPlans??[]).filter(p=>ids.has(p.courseId) && (actor.role==='teacher'||p.status==='Displayed'));
+  out.library = actor.role==='teacher' ? (state.library??[]).filter(r=>r.ownerId===actor.personId) : [];
   out.migrations = actor.role==='teacher' ? (state.migrations??[]).filter(m=>ids.has(m.from)||ids.has(m.to)) : [];
   const visible = new Set(out.custom.map(a=>a.id));
   for (const field of ['scores','pub','aStatus','attendance','attNotes','comments','termGrades','submissions','weights','courseFlags'] as const) {

@@ -31,6 +31,7 @@ import type { ReviewSettings } from './schedule-review';
 import type { Workspace } from './workspaces';
 import type { Room } from './rooms';
 import type { Department } from './departments';
+import type { LibraryRecord } from "./library";
 import { fullAddress, householdOf, type Household } from './households';
 import type { LessonPlan, Migration } from './lesson-plans';
 import { DEFAULT_DOC_LAYOUT, defaultPortals, type DocLayout, type PortalRec } from './axiom';
@@ -134,6 +135,8 @@ export type State = {
   workspaces?: Workspace[];
   /** Teachers' lesson plans, one per class day. */
   lessonPlans?: LessonPlan[];
+  /** A teacher's personal library: collections, files and links (see library.ts). */
+  library?: LibraryRecord[];
   /** Class migrations (all content of one class copied to another), newest last. */
   migrations?: Migration[];
 };
