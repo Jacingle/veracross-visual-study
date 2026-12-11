@@ -86,7 +86,7 @@ function SectionInfo() {
     const n = q.trim().toLowerCase();
     return sections
       .filter((c) => (year === "all" || c.terms[0]?.split("-")[0] === year) && (term === "all" || (term === "FY" ? c.terms.length === 2 : c.terms.length === 1 && c.terms[0]!.endsWith(term))) && (status === "all" || classStatus(c.terms) === status))
-      .filter((c) => !n || `${courseName(c)} ${c.courseNo} ${c.section} ${nameOf(c.teacherIds[0] ?? "")} ${c.room} ${c.block}`.toLowerCase().includes(n))
+      .filter((c) => !n || `${courseName(c)} ${c.id} ${c.courseNo} ${c.section} ${nameOf(c.teacherIds[0] ?? "")} ${c.room} ${c.block}`.toLowerCase().includes(n))
       .sort((a, b) => courseName(a).localeCompare(courseName(b)) || a.courseNo.localeCompare(b.courseNo, "en", { numeric: true }) || a.section.localeCompare(b.section, "en", { numeric: true }));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [sections, courses, users, q, year, term, status]);
@@ -127,12 +127,13 @@ function SectionInfo() {
         </div>}
         <div className="overflow-x-auto">
           <table className="w-full min-w-[980px] table-fixed border-collapse">
-            <thead><tr><th className={`${axTh} w-[24%]`}>Course name</th><th className={`${axTh} w-[11%]`}>Course code</th><th className={`${axTh} w-[11%]`}>Identifier</th><th className={`${axTh} w-[24%]`}>Teacher</th><th className={`${axTh} w-[18%]`}>Building/Room</th><th className={`${axTh} w-[12%]`}>Block</th></tr></thead>
+            <thead><tr><th className={`${axTh} w-[11%]`}>Class ID</th><th className={`${axTh} w-[21%]`}>Course name</th><th className={`${axTh} w-[9%]`}>Course code</th><th className={`${axTh} w-[10%]`}>Identifier</th><th className={`${axTh} w-[21%]`}>Teacher</th><th className={`${axTh} w-[16%]`}>Building/Room</th><th className={`${axTh} w-[12%]`}>Block</th></tr></thead>
             <tbody>{rows.map((c) => {
               const set = schedulingSets.find((x) => x.id === c.scheduleSetId);
               const known = rooms.some((r) => r.name === c.room);
               return (
                 <tr key={c.id} className="bg-[#fafafa] hover:bg-vc-panel">
+                  <td className={`${axTd} truncate bg-[#ececec]`}>{c.id}</td>
                   <td className={`${axTd} truncate bg-[#ececec]`}>{courseName(c)}</td>
                   <td className={`${axTd} bg-[#ececec]`}>{c.courseNo}</td>
                   <td className={`${axTd} bg-[#ececec]`}>{c.section}</td>

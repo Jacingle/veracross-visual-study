@@ -17,6 +17,7 @@ export const AXIOM_LINKS = [
   { to: "/admin/report-layouts", label: "Report Card Layouts", icon: FileText },
   { to: "/admin/terms", label: "School Years & Terms", icon: Clock },
   { to: "/admin/scheduling", label: "Scheduling Sets", icon: Clock },
+  { to: "/admin/section-info", label: "Set Section Info", icon: Clock },
   { to: "/admin/auto-scheduler", label: "Auto Scheduler", icon: CalendarDays },
   { to: "/admin/student-schedules", label: "Student Schedules", icon: CalendarDays },
   { to: "/admin/workspaces", label: "Workspaces", icon: LayoutGrid },

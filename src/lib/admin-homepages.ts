@@ -3,7 +3,7 @@
 // Links point only at screens that exist in this app; add a link here when a new screen is built.
 export type AdminPath =
   | "/admin" | "/admin/queries" | "/admin/users" | "/admin/courses" | "/admin/classes" | "/admin/settings" | "/admin/assignment-types"
-  | "/admin/portals" | "/admin/report-layouts" | "/admin/terms" | "/admin/scheduling" | "/admin/student-schedules" | "/admin/auto-scheduler" | "/admin/workspaces" | "/admin/school" | "/admin/rooms" | "/admin/households" | "/admin/departments" | "/admin/messages" | "/admin/purchases" | "/admin/import-export";
+  | "/admin/portals" | "/admin/report-layouts" | "/admin/terms" | "/admin/scheduling" | "/admin/section-info" | "/admin/student-schedules" | "/admin/auto-scheduler" | "/admin/workspaces" | "/admin/school" | "/admin/rooms" | "/admin/households" | "/admin/departments" | "/admin/messages" | "/admin/purchases" | "/admin/import-export";
 
 /** Veracross groups homepage links by type: Find queries, Add records, Reports and Configuration. */
 export type LinkKind = "find" | "add" | "report" | "config";
@@ -40,7 +40,7 @@ export const SYSTEM_PAGE: Homepage = {
   ],
   sections: [
     { title: "Users & Security", groups: [{ heading: "Find", links: [link("Users", "/admin/users"), link("Households", "/admin/households"), findPeople] }] },
-    { title: "Scheduling", groups: [{ heading: "Reports", links: [link("Student Schedules", "/admin/student-schedules", undefined, "report")] }, { heading: "Configuration", links: [link("School Years & Terms", "/admin/terms"), link("Scheduling Sets", "/admin/scheduling"), link("Auto Scheduler", "/admin/auto-scheduler")] }, { heading: "Find", links: [findClasses] }] },
+    { title: "Scheduling", groups: [{ heading: "Reports", links: [link("Student Schedules", "/admin/student-schedules", undefined, "report")] }, { heading: "Configuration", links: [link("School Years & Terms", "/admin/terms"), link("Scheduling Sets", "/admin/scheduling"), link("Set Section Info", "/admin/section-info"), link("Auto Scheduler", "/admin/auto-scheduler")] }, { heading: "Find", links: [findClasses] }] },
     { title: "Academics", groups: [{ heading: "Configuration", links: [link("Course Setup", "/admin/courses"), link("Classes", "/admin/classes"), link("Departments", "/admin/departments"), link("Rooms", "/admin/rooms"), link("Assignment Types", "/admin/assignment-types"), link("Report Card Layouts", "/admin/report-layouts")] }] },
     { title: "Portals", groups: [{ heading: "Configuration", links: [link("Portals", "/admin/portals"), link("Portal Settings", "/admin/settings"), link("Backgrounds", "/admin/settings")] }] },
     { title: "Communications & Business", groups: [{ heading: "Messages", links: [link("Send a Message", "/admin/messages")] }, { heading: "Approvals", links: [link("Purchase Approvals", "/admin/purchases")] }] },

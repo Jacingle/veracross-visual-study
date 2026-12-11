@@ -34,8 +34,8 @@ describe("Set section info", () => {
     await screen.findByLabelText("Find in this list", {}, T);
     const rows = screen.getAllByRole("row").slice(1);
     expect(rows).toHaveLength(2);
-    expect(within(rows[0]!).getAllByRole("cell")[0]!.textContent).toBe("Biology");
-    expect(within(rows[0]!).getAllByRole("cell")[3]!.textContent).toContain("Boulanger, Pat");
+    expect(within(rows[1]!).getAllByRole("cell")[0]!.textContent).toBe("Biology");
+    expect(within(rows[0]!).getAllByRole("cell")[4]!.textContent).toContain("Boulanger, Pat");
   });
   it("saves a room change even though the class still has a student who has since been deactivated", async () => {
     mount();
