@@ -90,7 +90,7 @@ function SectionInfo() {
     const n = q.trim().toLowerCase();
     return sections
       .filter((c) => (year === "all" || c.terms[0]?.split("-")[0] === year) && (term === "all" || (term === "FY" ? c.terms.length === 2 : c.terms.length === 1 && c.terms[0]!.endsWith(term))) && (status === "all" || classStatus(c.terms) === status))
-      .filter((c) => !n || `${courseName(c)} ${c.id} ${c.courseNo} ${c.section} ${nameOf(c.teacherIds[0] ?? "")} ${c.room} ${c.block}`.toLowerCase().includes(n))
+      .filter((c) => !n || `${courseName(c)} ${c.id} ${c.code} ${c.courseNo} ${c.section} ${nameOf(c.teacherIds[0] ?? "")} ${c.room} ${c.block}`.toLowerCase().includes(n))
       .sort((a, b) => courseName(a).localeCompare(courseName(b)) || a.courseNo.localeCompare(b.courseNo, "en", { numeric: true }) || a.section.localeCompare(b.section, "en", { numeric: true }));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [sections, courses, users, q, year, term, status]);
@@ -113,13 +113,12 @@ function SectionInfo() {
     const ms = set.meetings ? blockMeetings(set, b.id) : [];
     apply(c, "block", { scheduleSetId: set.id, scheduleBlockId: b.id, block: b.name, days: set.meetings ? [...new Set(ms.map((m) => m.day))] : b.days, time: ms[0] ? `${ms[0].start}–${ms[0].end}` : `${b.start}–${b.end}` });
   };
-  const setCode = (c: Section, v: string) => {
+  const setClassId = (c: Section, v: string) => {
     const code = v.trim();
-    if (code === c.courseNo) return;
-    const course = courses.find((x) => x.id === code);
-    if (!course) { toast.error(`There is no course with the code ${code || "(blank)"}.`); return; }
-    if (sections.some((x) => x.id !== c.id && x.courseNo === code && x.section === c.section && x.terms[0]?.split("-")[0] === c.terms[0]?.split("-")[0])) { toast.error(`Course ${code} already has a class with identifier ${c.section} that year.`); return; }
-    apply(c, "code", { courseNo: code, name: course.name });
+    if (code === c.code) return;
+    if (!code) { toast.error("A class needs a Class ID."); return; }
+    if (sections.some((x) => x.id !== c.id && x.code.toLowerCase() === code.toLowerCase())) { toast.error(`Another class already uses the Class ID ${code}.`); return; }
+    apply(c, "code", { code });
   };
   const setSection = (c: Section, v: string) => {
     const section = v.trim();
@@ -146,12 +145,12 @@ function SectionInfo() {
         </div>}
         <div className="overflow-x-auto">
           <table className="w-full min-w-[980px] table-fixed border-collapse">
-            <thead><tr><th className={`${axTh} w-[10%]`}>Course code</th><th className={`${axTh} w-[22%]`}>Course name</th><th className={`${axTh} w-[10%]`}>Identifier</th><th className={`${axTh} w-[21%]`}>Teacher</th><th className={`${axTh} w-[16%]`}>Building/Room</th><th className={`${axTh} w-[14%]`}>Block</th></tr></thead>
+            <thead><tr><th className={`${axTh} w-[12%]`}>Class ID</th><th className={`${axTh} w-[20%]`}>Course name</th><th className={`${axTh} w-[10%]`}>Identifier</th><th className={`${axTh} w-[21%]`}>Teacher</th><th className={`${axTh} w-[16%]`}>Building/Room</th><th className={`${axTh} w-[14%]`}>Block</th></tr></thead>
             <tbody>{rows.map((c) => {
               const known = rooms.some((r) => r.name === c.room);
               return (
                 <tr key={c.id} className="bg-[#fafafa] hover:bg-vc-panel">
-                  <td className={`${axTd} !p-0.5`}><div className="flex items-center"><input aria-label={`Course code for ${c.id}`} defaultValue={c.courseNo} key={`${c.id}:${c.courseNo}`} onBlur={(e) => { setCode(c, e.target.value); e.target.value = c.courseNo; }} onKeyDown={(e) => { if (e.key === "Enter") e.currentTarget.blur(); }} className={cell} /><Saved k={`${c.id}:code`} /></div></td>
+                  <td className={`${axTd} !p-0.5`}><div className="flex items-center"><input aria-label={`Class ID for ${c.id}`} defaultValue={c.code} key={`${c.id}:${c.code}`} onBlur={(e) => { setClassId(c, e.target.value); e.target.value = c.code; }} onKeyDown={(e) => { if (e.key === "Enter") e.currentTarget.blur(); }} className={cell} /><Saved k={`${c.id}:code`} /></div></td>
                   <td className={`${axTd} truncate bg-[#ececec]`}>{courseName(c)}</td>
                   <td className={`${axTd} !p-0.5`}><div className="flex items-center"><input aria-label={`Identifier for ${c.id}`} defaultValue={c.section} key={`${c.id}:${c.section}`} onBlur={(e) => { setSection(c, e.target.value); e.target.value = c.section; }} onKeyDown={(e) => { if (e.key === "Enter") e.currentTarget.blur(); }} className={cell} /><Saved k={`${c.id}:section`} /></div></td>
                   <td className={`${axTd} !p-0.5`}><div className="flex items-center"><div className="min-w-0 flex-1"><TeacherCell value={c.teacherIds[0] ?? ""} options={teachers} onPick={(id) => apply(c, "teacher", { teacherIds: id ? [id] : [], teacherId: id })} /></div><Saved k={`${c.id}:teacher`} /></div></td>
