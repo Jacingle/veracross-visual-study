@@ -77,10 +77,14 @@ function SectionInfo() {
   const [year, setYear] = useState(String(yearStartFor(new Date())));
   const [term, setTerm] = useState("all");
   const [status, setStatus] = useState("all");
+  const [setPick, setSetPick] = useState("");
   const [saved, setSaved] = useState("");
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   useEffect(() => () => clearTimeout(timer.current), []);
   const years = useMemo(() => [...new Set([...schoolYears().map((y) => y.id), ...sections.map((c) => c.terms[0]?.split("-")[0] ?? "")].filter(Boolean))].sort(), [sections]);
+  // Blocks come from one scheduling set: the one chosen in the filter, or the one covering the school year being shown.
+  const defaultSet = useMemo(() => (schedulingSets.find((x) => year !== "all" && x.terms.some((t) => t.startsWith(`${year}-`))) ?? schedulingSets[0])?.id ?? "", [schedulingSets, year]);
+  const blockSet = schedulingSets.find((x) => x.id === (setPick || defaultSet));
   const courseName = (c: Section) => courses.find((x) => x.id === c.courseNo)?.name ?? c.name;
   const rows = useMemo(() => {
     const n = q.trim().toLowerCase();
@@ -102,12 +106,26 @@ function SectionInfo() {
     return true;
   };
   const setBlock = (c: Section, value: string) => {
-    const set = schedulingSets.find((x) => x.id === c.scheduleSetId);
+    const set = blockSet;
     if (!set) { apply(c, "block", { block: value.trim() }); return; }
     const b = set.blocks.find((x) => x.id === value);
-    if (!b) { apply(c, "block", { scheduleBlockId: undefined, block: "" }); return; }
+    if (!b) { apply(c, "block", { scheduleSetId: undefined, scheduleBlockId: undefined, block: "" }); return; }
     const ms = set.meetings ? blockMeetings(set, b.id) : [];
-    apply(c, "block", { scheduleBlockId: b.id, block: b.name, days: set.meetings ? [...new Set(ms.map((m) => m.day))] : b.days, time: ms[0] ? `${ms[0].start}–${ms[0].end}` : `${b.start}–${b.end}` });
+    apply(c, "block", { scheduleSetId: set.id, scheduleBlockId: b.id, block: b.name, days: set.meetings ? [...new Set(ms.map((m) => m.day))] : b.days, time: ms[0] ? `${ms[0].start}–${ms[0].end}` : `${b.start}–${b.end}` });
+  };
+  const setCode = (c: Section, v: string) => {
+    const code = v.trim();
+    if (code === c.courseNo) return;
+    const course = courses.find((x) => x.id === code);
+    if (!course) { toast.error(`There is no course with the code ${code || "(blank)"}.`); return; }
+    if (sections.some((x) => x.id !== c.id && x.courseNo === code && x.section === c.section && x.terms[0]?.split("-")[0] === c.terms[0]?.split("-")[0])) { toast.error(`Course ${code} already has a class with identifier ${c.section} that year.`); return; }
+    apply(c, "code", { courseNo: code, name: course.name });
+  };
+  const setSection = (c: Section, v: string) => {
+    const section = v.trim();
+    if (section === c.section) return;
+    if (sections.some((x) => x.id !== c.id && x.courseNo === c.courseNo && x.section === section && x.terms[0]?.split("-")[0] === c.terms[0]?.split("-")[0])) { toast.error(`Course ${c.courseNo} already has a class with identifier ${section} that year.`); return; }
+    apply(c, "section", { section });
   };
   const blockNames = useMemo(() => [...new Set(sections.map((c) => c.block).filter(Boolean))].sort(), [sections]);
   const Saved = ({ k }: { k: string }) => (saved === k ? <Check aria-label="Saved" className="ml-1 size-4 shrink-0 text-vc-success" /> : null);
@@ -123,24 +141,23 @@ function SectionInfo() {
           <label className="grid gap-1">School year<select aria-label="School year" value={year} onChange={(e) => setYear(e.target.value)} className="h-8 border border-vc-line bg-background px-2"><option value="all">All years</option>{years.map((y) => <option key={y} value={y}>{yearLabel(y)}</option>)}</select></label>
           <label className="grid gap-1">Terms<select aria-label="Terms" value={term} onChange={(e) => setTerm(e.target.value)} className="h-8 border border-vc-line bg-background px-2"><option value="all">All terms</option><option value="FY">Full year</option><option value="S1">Semester 1</option><option value="S2">Semester 2</option></select></label>
           <label className="grid gap-1">Status<select aria-label="Status" value={status} onChange={(e) => setStatus(e.target.value)} className="h-8 border border-vc-line bg-background px-2"><option value="all">Any status</option><option value="current">Current</option><option value="future">Future</option><option value="past">Past</option></select></label>
-          <button type="button" onClick={() => { setYear(String(yearStartFor(new Date()))); setTerm("all"); setStatus("all"); }} className="pb-1.5 text-vc-link-strong hover:underline">Reset</button>
+          <label className="grid gap-1">Scheduling set<select aria-label="Scheduling set" value={blockSet?.id ?? ""} onChange={(e) => setSetPick(e.target.value)} className="h-8 border border-vc-line bg-background px-2">{!schedulingSets.length && <option value="">None made yet</option>}{schedulingSets.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}</select></label>
+          <button type="button" onClick={() => { setYear(String(yearStartFor(new Date()))); setTerm("all"); setStatus("all"); setSetPick(""); }} className="pb-1.5 text-vc-link-strong hover:underline">Reset</button>
         </div>}
         <div className="overflow-x-auto">
           <table className="w-full min-w-[980px] table-fixed border-collapse">
-            <thead><tr><th className={`${axTh} w-[11%]`}>Class ID</th><th className={`${axTh} w-[21%]`}>Course name</th><th className={`${axTh} w-[9%]`}>Course code</th><th className={`${axTh} w-[10%]`}>Identifier</th><th className={`${axTh} w-[21%]`}>Teacher</th><th className={`${axTh} w-[16%]`}>Building/Room</th><th className={`${axTh} w-[12%]`}>Block</th></tr></thead>
+            <thead><tr><th className={`${axTh} w-[10%]`}>Course code</th><th className={`${axTh} w-[22%]`}>Course name</th><th className={`${axTh} w-[10%]`}>Identifier</th><th className={`${axTh} w-[21%]`}>Teacher</th><th className={`${axTh} w-[16%]`}>Building/Room</th><th className={`${axTh} w-[14%]`}>Block</th></tr></thead>
             <tbody>{rows.map((c) => {
-              const set = schedulingSets.find((x) => x.id === c.scheduleSetId);
               const known = rooms.some((r) => r.name === c.room);
               return (
                 <tr key={c.id} className="bg-[#fafafa] hover:bg-vc-panel">
-                  <td className={`${axTd} truncate bg-[#ececec]`}>{c.id}</td>
+                  <td className={`${axTd} !p-0.5`}><div className="flex items-center"><input aria-label={`Course code for ${c.id}`} defaultValue={c.courseNo} key={`${c.id}:${c.courseNo}`} onBlur={(e) => { setCode(c, e.target.value); e.target.value = c.courseNo; }} onKeyDown={(e) => { if (e.key === "Enter") e.currentTarget.blur(); }} className={cell} /><Saved k={`${c.id}:code`} /></div></td>
                   <td className={`${axTd} truncate bg-[#ececec]`}>{courseName(c)}</td>
-                  <td className={`${axTd} bg-[#ececec]`}>{c.courseNo}</td>
-                  <td className={`${axTd} bg-[#ececec]`}>{c.section}</td>
+                  <td className={`${axTd} !p-0.5`}><div className="flex items-center"><input aria-label={`Identifier for ${c.id}`} defaultValue={c.section} key={`${c.id}:${c.section}`} onBlur={(e) => { setSection(c, e.target.value); e.target.value = c.section; }} onKeyDown={(e) => { if (e.key === "Enter") e.currentTarget.blur(); }} className={cell} /><Saved k={`${c.id}:section`} /></div></td>
                   <td className={`${axTd} !p-0.5`}><div className="flex items-center"><div className="min-w-0 flex-1"><TeacherCell value={c.teacherIds[0] ?? ""} options={teachers} onPick={(id) => apply(c, "teacher", { teacherIds: id ? [id] : [], teacherId: id })} /></div><Saved k={`${c.id}:teacher`} /></div></td>
                   <td className={`${axTd} !p-0.5`}><div className="flex items-center"><select aria-label={`Room for ${c.code}`} value={c.room} onChange={(e) => apply(c, "room", { room: e.target.value })} className={`${cell} appearance-none truncate`}><option value="">{"<None Specified>"}</option>{c.room && !known && <option value={c.room}>{c.room} (not in the room list)</option>}{rooms.map((r) => <option key={r.id} value={r.name}>{r.name}</option>)}</select><Saved k={`${c.id}:room`} /></div></td>
-                  <td className={`${axTd} !p-0.5`}><div className="flex items-center">{set
-                    ? <select aria-label={`Block for ${c.code}`} value={c.scheduleBlockId ?? ""} onChange={(e) => setBlock(c, e.target.value)} className={`${cell} appearance-none`}><option value="">{c.block || "—"}</option>{set.blocks.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}</select>
+                  <td className={`${axTd} !p-0.5`}><div className="flex items-center">{blockSet
+                    ? <select aria-label={`Block for ${c.code}`} value={c.scheduleSetId === blockSet.id ? c.scheduleBlockId ?? "" : ""} onChange={(e) => setBlock(c, e.target.value)} className={`${cell} appearance-none`}><option value="">{c.scheduleSetId === blockSet.id ? "—" : c.block || "—"}</option>{blockSet.blocks.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}</select>
                     : <input aria-label={`Block for ${c.code}`} list="section-info-blocks" defaultValue={c.block} key={`${c.id}:${c.block}`} onBlur={(e) => { if (e.target.value.trim() !== c.block) setBlock(c, e.target.value); }} onKeyDown={(e) => { if (e.key === "Enter") e.currentTarget.blur(); }} className={cell} />}<Saved k={`${c.id}:block`} /></div></td>
                 </tr>);
             })}</tbody>
