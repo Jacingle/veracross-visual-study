@@ -62,11 +62,11 @@ function Editor({ c }: { c: Section }) {
   const openPerson = (id: string) => { const u = users.find((x) => x.personId === id); if (u) nav({ to: "/admin/users", search: { q: u.email } }); };
   const aides = d.aideIds ?? [];
   const save = () => {
-    const error = validateClassRecord({ ...d, studentIds: c.studentIds }, users);
+    const error = validateClassRecord({ ...d, studentIds: c.studentIds }, users, c);
     if (error) { toast.error(error); return; }
     if (d.published && (!d.block || !d.room)) { toast.error("Set a block and room before publishing."); return; }
     const teacherId = d.teacherIds[0] ?? "";
-    if (d.scheduleSetId && !schedule?.blocks.some((b) => b.id === d.scheduleBlockId)) { toast.error("Choose a block from the scheduling set."); return; }
+    if (d.scheduleSetId && schedule && !schedule.blocks.some((b) => b.id === d.scheduleBlockId)) { toast.error("Choose a block from the scheduling set."); return; }
     update((s) => ({ ...s, sections: s.sections.map((x) => (x.id === c.id ? { ...d, name: d.name.trim(), section: d.section.trim(), studentIds: x.studentIds, website: x.website, teacherId, code: d.code.trim() || d.id } : x)) }));
     toast.success(d.published ? "Class saved — visible on teacher and student portals" : "Class saved as draft (not on portals)");
   };

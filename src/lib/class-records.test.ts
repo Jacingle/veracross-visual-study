@@ -34,3 +34,16 @@ describe('class membership records', () => {
     expect(validateClassRecord({ ...record, teacherIds: [], published: true }, users)).toBe('Assign at least one active faculty record.');
   });
 });
+
+describe('saving a class that already has inactive people on it', () => {
+  const gone = { ...users[2]!, id: 'g', personId: 'gone-person', active: false };
+  const goneAide = { ...users[2]!, id: 'g2', personId: 'gone-aide', active: false };
+  it('still saves other changes when an enrolled student, teacher or aide was deactivated since', () => {
+    const r = { ...record, studentIds: ['student-person', 'gone-person'], teacherIds: ['gone-person'], aideIds: ['gone-aide'] };
+    expect(validateClassRecord(r, [...users, gone, goneAide])).not.toBeNull();
+    expect(validateClassRecord(r, [...users, gone, goneAide], { studentIds: r.studentIds, teacherIds: r.teacherIds, aideIds: r.aideIds })).toBeNull();
+  });
+  it('still checks anyone being added now', () => {
+    expect(validateClassRecord({ ...record, studentIds: ['student-person', 'gone-person'] }, [...users, gone], { studentIds: ['student-person'] })).toBe('Enrollment must contain active student records.');
+  });
+});

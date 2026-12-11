@@ -1,4 +1,4 @@
-import { createFileRoute } from '@tanstack/react-router';
+import { createFileRoute, Link } from '@tanstack/react-router';
 import { useState } from 'react';
 import { Plus, Trash2, CalendarDays } from 'lucide-react';
 import { toast } from 'sonner';
@@ -28,7 +28,7 @@ function Scheduling() {
     update((s) => ({ ...s, schedulingSets: s.schedulingSets.some((x) => x.id === next.id) ? s.schedulingSets.map((x) => x.id === next.id ? next : x) : [...s.schedulingSets, next] }));
     setDraft(null); toast.success('Scheduling set saved');
   };
-  return <AxiomShell title="Scheduling Sets" actions={<Button size="sm" onClick={() => setDraft({ id: crypto.randomUUID(), name: '', terms: [], blocks: [], weekdays: [1, 2, 3, 4, 5], meetings: [] })}><Plus className="size-4" />New Scheduling Set</Button>}>
+  return <AxiomShell title="Scheduling Sets" actions={<div className="flex gap-2"><Button asChild size="sm" variant="outline"><Link to="/admin/section-info">Set section info</Link></Button><Button size="sm" onClick={() => setDraft({ id: crypto.randomUUID(), name: '', terms: [], blocks: [], weekdays: [1, 2, 3, 4, 5], meetings: [] })}><Plus className="size-4" />New Scheduling Set</Button></div>}>
     <Panel title={`Scheduling Sets (${schedulingSets.length})`}>
       <div className="overflow-x-auto"><table className="w-full text-[13px]"><thead><tr className="border-b border-vc-line text-left text-[11px] uppercase text-muted-foreground"><th className="py-2">Name</th><th>Terms</th><th>Blocks</th><th>Classes</th><th /></tr></thead><tbody>{schedulingSets.map((set) => <tr key={set.id} className="border-b border-vc-line"><td className="py-3"><Button variant="link" className="h-auto p-0" onClick={() => setDraft({ weekdays: [], meetings: [], ...structuredClone(set) })}>{set.name}</Button></td><td>{set.terms.map(termLabel).join(', ')}</td><td>{set.blocks.map((b) => b.name).join(', ')}</td><td>{sections.filter((c) => c.scheduleSetId === set.id).length}</td><td><Button variant="ghost" size="icon" aria-label={`Delete ${set.name}`} onClick={() => { if (sections.some((c) => c.scheduleSetId === set.id)) { toast.error('Remove this scheduling set from its classes first.'); return; } if (confirm(`Delete ${set.name}?`)) update((s) => ({ ...s, schedulingSets: s.schedulingSets.filter((x) => x.id !== set.id) })); }}><Trash2 className="size-4 text-destructive" /></Button></td></tr>)}</tbody></table></div>
       {!schedulingSets.length && <div className="py-10 text-center text-muted-foreground"><CalendarDays className="mx-auto mb-2 size-8" />No scheduling sets.</div>}

@@ -37,6 +37,7 @@ import { Route as AdminQueriesRouteImport } from './routes/admin.queries'
 import { Route as AdminReportLayoutsRouteImport } from './routes/admin.report-layouts'
 import { Route as AdminRoomsRouteImport } from './routes/admin.rooms'
 import { Route as AdminSchedulingRouteImport } from './routes/admin.scheduling'
+import { Route as AdminSectionInfoRouteImport } from './routes/admin.section-info'
 import { Route as AdminSchoolRouteImport } from './routes/admin.school'
 import { Route as AdminSettingsRouteImport } from './routes/admin.settings'
 import { Route as AdminStudentSchedulesRouteImport } from './routes/admin.student-schedules'
@@ -203,6 +204,11 @@ const AdminSchedulingRoute = AdminSchedulingRouteImport.update({
   path: '/admin/scheduling',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AdminSectionInfoRoute = AdminSectionInfoRouteImport.update({
+  id: '/admin/section-info',
+  path: '/admin/section-info',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AdminSchoolRoute = AdminSchoolRouteImport.update({
   id: '/admin/school',
   path: '/admin/school',
@@ -358,6 +364,7 @@ export interface FileRoutesByFullPath {
   '/admin/report-layouts': typeof AdminReportLayoutsRoute
   '/admin/rooms': typeof AdminRoomsRoute
   '/admin/scheduling': typeof AdminSchedulingRoute
+  '/admin/section-info': typeof AdminSectionInfoRoute
   '/admin/school': typeof AdminSchoolRoute
   '/admin/settings': typeof AdminSettingsRoute
   '/admin/auto-scheduler': typeof AdminAutoSchedulerRoute
@@ -413,6 +420,7 @@ export interface FileRoutesByTo {
   '/admin/report-layouts': typeof AdminReportLayoutsRoute
   '/admin/rooms': typeof AdminRoomsRoute
   '/admin/scheduling': typeof AdminSchedulingRoute
+  '/admin/section-info': typeof AdminSectionInfoRoute
   '/admin/school': typeof AdminSchoolRoute
   '/admin/settings': typeof AdminSettingsRoute
   '/admin/auto-scheduler': typeof AdminAutoSchedulerRoute
@@ -469,6 +477,7 @@ export interface FileRoutesById {
   '/admin/report-layouts': typeof AdminReportLayoutsRoute
   '/admin/rooms': typeof AdminRoomsRoute
   '/admin/scheduling': typeof AdminSchedulingRoute
+  '/admin/section-info': typeof AdminSectionInfoRoute
   '/admin/school': typeof AdminSchoolRoute
   '/admin/settings': typeof AdminSettingsRoute
   '/admin/auto-scheduler': typeof AdminAutoSchedulerRoute
@@ -526,6 +535,7 @@ export interface FileRouteTypes {
     | '/admin/report-layouts'
     | '/admin/rooms'
     | '/admin/scheduling'
+    | '/admin/section-info'
     | '/admin/school'
     | '/admin/settings'
     | '/admin/auto-scheduler'
@@ -581,6 +591,7 @@ export interface FileRouteTypes {
     | '/admin/report-layouts'
     | '/admin/rooms'
     | '/admin/scheduling'
+    | '/admin/section-info'
     | '/admin/school'
     | '/admin/settings'
     | '/admin/auto-scheduler'
@@ -636,6 +647,7 @@ export interface FileRouteTypes {
     | '/admin/report-layouts'
     | '/admin/rooms'
     | '/admin/scheduling'
+    | '/admin/section-info'
     | '/admin/school'
     | '/admin/settings'
     | '/admin/auto-scheduler'
@@ -692,6 +704,7 @@ export interface RootRouteChildren {
   AdminReportLayoutsRoute: typeof AdminReportLayoutsRoute
   AdminRoomsRoute: typeof AdminRoomsRoute
   AdminSchedulingRoute: typeof AdminSchedulingRoute
+  AdminSectionInfoRoute: typeof AdminSectionInfoRoute
   AdminSchoolRoute: typeof AdminSchoolRoute
   AdminSettingsRoute: typeof AdminSettingsRoute
   AdminAutoSchedulerRoute: typeof AdminAutoSchedulerRoute
@@ -918,6 +931,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminSchedulingRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/admin/section-info': {
+      id: '/admin/section-info'
+      path: '/admin/section-info'
+      fullPath: '/admin/section-info'
+      preLoaderRoute: typeof AdminSectionInfoRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/admin/school': {
       id: '/admin/school'
       path: '/admin/school'
@@ -1124,6 +1144,7 @@ const rootRouteChildren: RootRouteChildren = {
   AdminReportLayoutsRoute: AdminReportLayoutsRoute,
   AdminRoomsRoute: AdminRoomsRoute,
   AdminSchedulingRoute: AdminSchedulingRoute,
+  AdminSectionInfoRoute: AdminSectionInfoRoute,
   AdminSchoolRoute: AdminSchoolRoute,
   AdminSettingsRoute: AdminSettingsRoute,
   AdminAutoSchedulerRoute: AdminAutoSchedulerRoute,
