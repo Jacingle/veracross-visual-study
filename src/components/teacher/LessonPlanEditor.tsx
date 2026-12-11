@@ -43,10 +43,14 @@ export function LessonPlanEditor({ plan, existing, onClose }: { plan: LessonPlan
           </div>
           <div className="min-h-0 flex-1 overflow-auto px-[14px] py-[14px]">
             {tab === "preview" ? (
-              <div className="max-w-[560px]">
-                <h2 className="text-[22px] font-light">{d.title || "Lesson plan title"}</h2>
-                <div className="mt-3 text-[14px] leading-6 [&_a]:text-vc-link [&_a]:underline [&_ol]:list-decimal [&_ol]:pl-6 [&_ul]:list-disc [&_ul]:pl-6" dangerouslySetInnerHTML={{ __html: shownText(d) || "<p style='color:#999'>Nothing to show yet.</p>" }} />
-                {d.status === "Not Displayed" && <p className="mt-4 text-[12px] text-[#999]">Students and parents cannot see this yet (Portal Display Status is Not Displayed).</p>}
+              <div className="max-w-[640px] text-[#222]">
+                <div className="flex items-center gap-2 text-[22px] leading-8">Portal Display Status:
+                  <span className="inline-flex items-center gap-[6px] rounded-[4px] bg-black px-[7px] py-[1px] text-[16px] font-bold leading-6 text-white"><span aria-hidden className={`size-[11px] rounded-full border-2 border-white ${d.status === "Displayed" ? "bg-white" : ""}`} />{d.status}</span></div>
+                <p className="mt-3 text-[13px] leading-[19px]">Shared lesson plans will be displayed in the Parent &amp; Student Portal on the Assignment Planner and the Class Website calendar.<br />In addition, the current day&rsquo;s lesson plan will be displayed on the Class Website homepage.</p>
+                <p className="mt-4 text-[13px] leading-[19px]">Below is a preview of what Parents and Students will see if the Lesson Plan is displayed.</p>
+                <hr className="mt-3 border-[#ddd]" />
+                <h2 className="mt-3 text-[26px] font-bold leading-8 text-black">{d.title || "Lesson plan title"}</h2>
+                <div className="mt-1 text-[13px] leading-5 [&_a]:text-vc-link [&_a]:underline [&_ol]:list-decimal [&_ol]:pl-6 [&_ul]:list-disc [&_ul]:pl-6" dangerouslySetInnerHTML={{ __html: shownText(d) || "<p style='color:#999'>Nothing to show yet.</p>" }} />
               </div>
             ) : (
               <div className="grid grid-cols-[minmax(0,1fr)_216px] gap-x-[14px]">

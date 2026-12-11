@@ -41,14 +41,7 @@ export function AssignmentsTab({ courseId, list, roster, aid, sub }: Props) {
           {([["details", "Assignment Info"], ["students", "Students"]] as const).map(([k, label], n) => (
             <button key={k} type="button" disabled={!a && k === "students"} onClick={() => go({ aid, sub: k })} className={`${n === 0 ? "ml-[15.7px]" : "ml-[15px]"} h-[32.7px] border-b-2 px-[2.8px] pt-[11.5px] text-[8.3px] leading-[10px] ${cur === k ? "border-[#4fb3e6] text-[#4fb3e6]" : "border-transparent text-[#a8a8a8]"}`}>{label}</button>))}
         </div>
-        {a && cur === "students" && <div className="flex items-start gap-3 px-[13px] pb-0 pt-[17px]">
-          <div className="flex h-[30px] w-[73px] overflow-hidden rounded-[3px] border border-[#ececec] text-[#8a8a8a]">
-            <button type="button" aria-label="Previous assignment" disabled={i <= 0} onClick={() => step(-1)} className="grid flex-1 place-items-center border-r border-[#ececec] disabled:opacity-40"><ChevronLeft className="size-3.5" /></button>
-            <button type="button" aria-label="Next assignment" disabled={i < 0 || i >= list.length - 1} onClick={() => step(1)} className="grid flex-1 place-items-center disabled:opacity-40"><ChevronRight className="size-3.5" /></button></div>
-          <div><span style={chip(a.category)} className="inline-block rounded-[2px] px-[5px] py-px text-[8.5px] font-semibold leading-[11px] text-primary-foreground opacity-90">{nice(a.category)}</span>
-            <h3 className="text-[13.5px] font-normal leading-[17px]">{a.title}</h3></div>
-        </div>}
-        {a && cur === "details" && <div className="flex items-start gap-[10px] px-[13px] pb-0 pt-[14px]">
+        {a && (cur === "details" || cur === "students") && <div className="flex items-start gap-[10px] px-[13px] pb-0 pt-[14px]">
           <div className="flex h-[27px] w-[62.5px] shrink-0 overflow-hidden rounded-[3px] border border-[#ececec] text-[#8a8a8a]">
             <button type="button" aria-label="Previous assignment" disabled={i <= 0} onClick={() => step(-1)} className="grid flex-1 place-items-center border-r border-[#ececec] disabled:opacity-40"><ChevronLeft className="size-[11px]" /></button>
             <button type="button" aria-label="Next assignment" disabled={i < 0 || i >= list.length - 1} onClick={() => step(1)} className="grid flex-1 place-items-center disabled:opacity-40"><ChevronRight className="size-[11px]" /></button></div>
@@ -189,7 +182,7 @@ function Editor({ courseId, a, onSaved, onDeleted }: { courseId: string; a: Assi
 
 const DROPBOX = ["Closed", "Expecting", "Received"] as const;
 const dot: Record<string, string> = { Expecting: "#f2a33a", Received: "#4caf7a" };
-const sel = "h-[28px] w-[136px] cursor-pointer rounded-[3px] border border-[#dcdcdc] bg-background px-2 text-[11px] font-semibold text-foreground/80 shadow-[0_1px_2px_rgba(0,0,0,.08)] outline-none";
+const sel = "h-[25.4px] w-[118.6px] cursor-pointer rounded-[3px] border border-[#dcdcdc] bg-background px-[7px] text-[8.7px] font-semibold text-foreground/80 shadow-[0_1px_2px_rgba(0,0,0,.08)] outline-none";
 const grey = "text-[#b9b9b9]";
 
 function StudentList({ a, roster }: { a: Assignment; roster: Student[] }) {
@@ -213,33 +206,33 @@ function StudentList({ a, roster }: { a: Assignment; roster: Student[] }) {
   const fbStudent = fb ? roster.find((s) => s.id === fb.sid) : undefined;
   const fbKey = fb ? scoreKey(a.id, fb.sid) : "";
   const removeFile = (subId: string, name: string) => update((x) => ({ ...x, submissions: { ...x.submissions, [fbKey]: (x.submissions[fbKey] ?? []).map((m) => (m.id === subId ? { ...m, files: m.files.filter((f) => f.name !== name) } : m)).filter((m) => m.text || m.files.length) } }));
-  const cb = (on: boolean, f: (v: boolean) => void) => <button type="button" role="checkbox" aria-checked={on} onClick={() => f(!on)} className={`mt-[14px] grid size-[22px] shrink-0 place-items-center rounded-[4px] border ${on ? "border-[#4a9be0] bg-[#4a9be0] text-primary-foreground" : "border-[#d9d9d9] bg-background"}`}>{on && <Check className="size-3.5" strokeWidth={3.5} />}</button>;
-  const lbl = "mb-[3px] text-[9.5px] uppercase text-[#b0b0b0]";
+  const cb = (on: boolean, f: (v: boolean) => void) => <button type="button" role="checkbox" aria-checked={on} onClick={() => f(!on)} className={`mt-[11px] grid size-[17px] shrink-0 place-items-center rounded-[3px] border ${on ? "border-[#4a9be0] bg-[#4a9be0] text-primary-foreground" : "border-[#d9d9d9] bg-background"}`}>{on && <Check className="size-[11px]" strokeWidth={3.5} />}</button>;
+  const lbl = "mb-[3px] text-[7.6px] uppercase text-[#b0b0b0]";
   const cols = "flex items-center";
   return (
     <div className="relative">
-      <div className="absolute right-[22px] top-[-34px] z-30"><button type="button" onClick={() => setBulk({ ...bulk, open: !bulk.open })} className="h-[23px] w-[62px] rounded-[4px] border border-[#555] bg-background text-[11px] font-bold">Bulk Edit</button></div>
-      {bulk.open && <div className="absolute right-[22px] top-[-6px] z-30 w-[198px] rounded-[4px] bg-background px-[14px] pb-[14px] pt-[6px] shadow-[0_2px_14px_rgba(0,0,0,.18)]">
-        <div className="flex gap-3"><div>{cb(bulk.grade !== undefined, (v) => setBulk({ ...bulk, grade: v ? "" : undefined }))}</div><div className="flex-1"><div className={lbl + " mt-[2px]"}>Grade</div><input aria-label="Bulk grade" disabled={bulk.grade === undefined} className="h-[28px] w-[40px] rounded-[3px] border border-[#e1e4e8] bg-[#f6f6f6] text-center text-[11px] outline-none disabled:opacity-60" value={bulk.grade ?? ""} onChange={(e) => setBulk({ ...bulk, grade: e.target.value })} /></div></div>
+      <div className="absolute right-[13px] top-[-30px] z-30"><button type="button" onClick={() => setBulk({ ...bulk, open: !bulk.open })} className="h-[19.3px] w-[54px] rounded-[2px] border border-[#555] bg-background text-[8.7px] font-bold">Bulk Edit</button></div>
+      {bulk.open && <div className="absolute right-[13px] top-[-4px] z-30 w-[160px] rounded-[3px] bg-background px-[12px] pb-[11px] pt-[5px] shadow-[0_2px_14px_rgba(0,0,0,.18)]">
+        <div className="flex gap-3"><div>{cb(bulk.grade !== undefined, (v) => setBulk({ ...bulk, grade: v ? "" : undefined }))}</div><div className="flex-1"><div className={lbl + " mt-[2px]"}>Grade</div><input aria-label="Bulk grade" disabled={bulk.grade === undefined} className="h-[22px] w-[32px] rounded-[3px] border border-[#e1e4e8] bg-[#f6f6f6] text-center text-[8.7px] outline-none disabled:opacity-60" value={bulk.grade ?? ""} onChange={(e) => setBulk({ ...bulk, grade: e.target.value })} /></div></div>
         <div className="flex gap-3"><div>{cb(bulk.status !== undefined, (v) => setBulk({ ...bulk, status: v ? "Pending" : undefined }))}</div><div className="flex-1"><div className={lbl + " mt-[8px]"}>Completion Status</div><VcSelect aria-label="Bulk completion status" disabled={bulk.status === undefined} className={`${sel} !w-full disabled:bg-[#f2f2f2] disabled:text-[#bbb]`} value={bulk.status ?? "Pending"} onChange={(e) => setBulk({ ...bulk, status: e.target.value })}>{COMPLETION_STATUSES.map((x) => <option key={x} value={x}>{x}</option>)}</VcSelect></div></div>
         <div className="flex gap-3"><div>{cb(bulk.dropbox !== undefined, (v) => setBulk({ ...bulk, dropbox: v ? "Closed" : undefined }))}</div><div className="flex-1"><div className={lbl + " mt-[8px]"}>Dropbox Status</div><VcSelect aria-label="Bulk dropbox status" disabled={bulk.dropbox === undefined} className={`${sel} !w-full disabled:bg-[#f2f2f2] disabled:text-[#bbb]`} value={bulk.dropbox ?? "Closed"} onChange={(e) => setBulk({ ...bulk, dropbox: e.target.value })}>{DROPBOX.map((x) => <option key={x}>{x}</option>)}</VcSelect></div></div>
-        <button type="button" onClick={applyBulk} className="mt-[16px] h-[30px] w-full rounded-[4px] bg-[#5cb360] text-[11px] font-medium text-primary-foreground">Update Students</button>
+        <button type="button" onClick={applyBulk} className="mt-[12px] h-[25px] w-full rounded-[3px] bg-[#5cb360] text-[8.7px] font-medium text-primary-foreground">Update Students</button>
       </div>}
-      <div className={`${cols} border-b border-[#f0f0f0] pb-[10px] pl-[44px] pt-[34px] text-[11px] text-[#a5a5a5]`}>
-        <span className="w-[130px] shrink-0" /><span className="w-[87px] shrink-0">Grade</span><span className="w-[160px] shrink-0">Assignment Status</span><span className="w-[160px] shrink-0">Dropbox Status</span><span className="w-[149px] shrink-0" /><span>Published?</span></div>
+      <div className={`${cols} border-b border-[#f0f0f0] pb-[12px] pl-[35px] pt-[16px] text-[7.6px] text-[#a0a0a0]`}>
+        <span className="w-[113px] shrink-0" /><span className="w-[75.8px] shrink-0">Grade</span><span className="w-[140.5px] shrink-0">Assignment Status</span><span className="w-[139.5px] shrink-0">Dropbox Status</span><span className="w-[129px] shrink-0" /><span>Published?</span></div>
       <div className="max-h-[calc(100vh-290px)] min-h-[280px] overflow-y-auto">
       {rows.map((s) => {
         const k = scoreKey(a.id, s.id); const v = k in scores ? scores[k]! : String(scoreOf(scores, a, s.id) ?? "");
         const locked = comments[`l|${k}`] === "1"; const email = ""; const has = !!comments[`a|${k}`] || (submissions[k]?.length ?? 0) > 0; const drop = dropboxOf(comments, k); const done = completionOf(aStatus, k, v.trim() !== "" && !Number.isNaN(Number(v))); void email;
         return (
-          <div key={s.id} className={`${cols} h-[62px] border-b border-[#f0f0f0] pl-[37px]`}>
-            <div className="flex w-[130px] shrink-0 items-center gap-[9px]"><PersonPhoto personId={s.id} className="size-[38px] shrink-0 rounded-full" /><div className="min-w-0 leading-[15px]"><div className="truncate text-[13px] font-bold">{s.first}</div><div className="truncate text-[13px] text-[#8c8c8c]">{s.last}</div></div></div>
-            <div className="flex w-[87px] shrink-0 items-center gap-[5px]"><input aria-label={`Score for ${s.first}`} disabled={locked} className="h-[27px] w-[38px] rounded-[3px] border border-[#e1e4e8] bg-background text-center text-[11px] outline-none focus:border-[#4fb3e6] disabled:bg-[#f2f2f2]" value={v} onChange={(e) => isScoreInput(e.target.value) && set("scores", k, e.target.value)} /><span className="text-[10.5px] text-[#a5a5a5]">/{a.points}</span></div>
-            <div className="w-[160px] shrink-0"><VcSelect aria-label={`Assignment status for ${s.first}`} className={sel} value={done} onChange={(e) => set("aStatus", k, e.target.value)}>{COMPLETION_STATUSES.map((x) => <option key={x} value={x}>{x}</option>)}</VcSelect></div>
-            <div className="relative w-[160px] shrink-0">{dot[drop] && <span className="pointer-events-none absolute left-[9px] top-[11px] size-[6px] rounded-full" style={{ background: dot[drop] }} />}<VcSelect aria-label={`Dropbox status for ${s.first}`} className={`${sel} ${dot[drop] ? "pl-[19px]" : ""}`} value={drop} onChange={(e) => set("comments", `d|${k}`, e.target.value)}>{DROPBOX.map((x) => <option key={x}>{x}</option>)}</VcSelect></div>
-            <button type="button" title="Feedback" aria-label={`Feedback for ${s.first}`} onClick={() => setFb({ sid: s.id, text: "" })} className={`grid w-[51px] shrink-0 place-items-start ${fb?.sid === s.id || has ? "text-[#444]" : grey}`}><MessageCircleMore className="size-[23px]" fill="currentColor" strokeWidth={0} /></button>
-            <button type="button" title={locked ? "Unlock grade" : "Lock grade"} aria-pressed={locked} onClick={() => set("comments", `l|${k}`, locked ? "" : "1")} className={`grid w-[47px] shrink-0 place-items-start ${locked ? "text-[#555]" : grey}`}><span className={`grid size-[19px] place-items-center rounded-[3px] bg-current`}><Lock className="size-[11px] text-background" strokeWidth={3} /></span></button>
-            <span className={`grid w-[51px] shrink-0 place-items-start ${grey}`}><Mail className="size-[24px]" fill="currentColor" stroke="white" strokeWidth={1.5} /></span>
+          <div key={s.id} className={`${cols} h-[54px] border-b border-[#f0f0f0] pl-[35px]`}>
+            <div className="flex w-[113px] shrink-0 items-center gap-[8.7px]"><PersonPhoto personId={s.id} className="size-[32.6px] shrink-0 rounded-full" /><div className="min-w-0 leading-[13px]"><div className="truncate text-[10.7px] font-bold">{s.first}</div><div className="truncate text-[10.7px] text-[#8c8c8c]">{s.last}</div></div></div>
+            <div className="flex w-[75.8px] shrink-0 items-center gap-[3.6px]"><input aria-label={`Score for ${s.first}`} disabled={locked} className="h-[24.4px] w-[32px] rounded-[3px] border border-[#e1e4e8] bg-background text-center text-[8.7px] outline-none focus:border-[#4fb3e6] disabled:bg-[#f2f2f2]" value={v} onChange={(e) => isScoreInput(e.target.value) && set("scores", k, e.target.value)} /><span className="text-[8.7px] text-[#a5a5a5]">/{a.points}</span></div>
+            <div className="w-[140.5px] shrink-0"><VcSelect aria-label={`Assignment status for ${s.first}`} className={sel} value={done} onChange={(e) => set("aStatus", k, e.target.value)}>{COMPLETION_STATUSES.map((x) => <option key={x} value={x}>{x}</option>)}</VcSelect></div>
+            <div className="relative w-[139.5px] shrink-0">{dot[drop] && <span className="pointer-events-none absolute left-[6px] top-[10.7px] size-[4px] rounded-full" style={{ background: dot[drop] }} />}<VcSelect aria-label={`Dropbox status for ${s.first}`} className={`${sel} ${dot[drop] ? "pl-[12px]" : ""}`} value={drop} onChange={(e) => set("comments", `d|${k}`, e.target.value)}>{DROPBOX.map((x) => <option key={x}>{x}</option>)}</VcSelect></div>
+            <button type="button" title="Feedback" aria-label={`Feedback for ${s.first}`} onClick={() => setFb({ sid: s.id, text: "" })} className={`grid w-[43px] shrink-0 place-items-center ${fb?.sid === s.id || has ? "text-[#444]" : grey}`}><MessageCircleMore className="size-[19px]" fill="currentColor" strokeWidth={0} /></button>
+            <button type="button" title={locked ? "Unlock grade" : "Lock grade"} aria-pressed={locked} onClick={() => set("comments", `l|${k}`, locked ? "" : "1")} className={`grid w-[43px] shrink-0 place-items-center ${locked ? "text-[#555]" : grey}`}><span className={`grid size-[16px] place-items-center rounded-[2.5px] bg-current`}><Lock className="size-[9px] text-background" strokeWidth={3} /></span></button>
+            <span className={`grid w-[43px] shrink-0 place-items-center ${grey}`}><Mail className="size-[20px]" fill="currentColor" stroke="white" strokeWidth={1.5} /></span>
             <Toggle bare label={`Published for ${s.first}`} on={pub[k] !== false} set={(on) => update((x) => ({ ...x, pub: { ...x.pub, [k]: on } }))} />
           </div>); })}
       </div>

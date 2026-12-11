@@ -1,5 +1,5 @@
-import { createFileRoute } from "@tanstack/react-router";
-import { addDays, format, isSameDay, parseISO, startOfWeek } from "date-fns";
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { addDays, format, isSameDay, isWeekend, parseISO, startOfWeek } from "date-fns";
 import { CalendarDays, ChevronLeft, ChevronRight, Clock, ListTree, Pencil, Plus } from "lucide-react";
 import { useMemo, useState } from "react";
 import { LessonPlanEditor } from "@/components/teacher/LessonPlanEditor";
@@ -26,6 +26,8 @@ function Planner() {
   const [view, setView] = useState<View>("today");
   const [day, setDay] = useState(() => new Date());
   const [focus, setFocus] = useState<string | null>(null);
+  const [weeks, setWeeks] = useState(0);
+  const [details, setDetails] = useState(true);
   const [edit, setEdit] = useState<{ plan: LessonPlan; existing: boolean } | null>(null);
   const today = new Date();
   const by = user?.personId ?? "";
@@ -69,11 +71,56 @@ function Planner() {
             {due.length === 0 && <div className="mt-2 text-[13px] text-[#999]">Nothing due.</div>}
             <ul className="mt-2 space-y-[6px]">{due.map((a) => (
               <li key={a.id} className="flex items-center gap-2 border border-[#ddd] bg-background py-[7px] pr-2 text-[13px]" style={{ borderLeft: `4px solid ${barOf(a.short)}` }}>
-                <span className="ml-2 rounded-sm px-1 text-[10px] font-bold uppercase text-white" style={{ background: barOf(a.short) }}>{a.short}</span>{a.title}
+                <span className="ml-2 text-[11px] font-bold uppercase" style={{ color: barOf(a.short) }}>{a.short}</span>{a.title}
               </li>))}</ul>
           </div>
         </div>
       </section>
+    );
+  };
+
+  /** Every class down the left, a column for each school day, and what is due in each cell. */
+  const timeline = () => {
+    const first = (() => { let d = addDays(today, -1 + weeks * 7); while (isWeekend(d)) d = addDays(d, -1); return d; })();
+    const days: Date[] = []; for (let d = first; days.length < 10; d = addDays(d, 1)) if (!isWeekend(d)) days.push(d);
+    const cols = `grid-cols-[183px_repeat(${days.length},164px)]`;
+    const head = "text-[11px] italic uppercase text-[#444]";
+    const total = (d: Date) => mine.reduce((n, c) => n + dueOn(c.id, d).length, 0);
+    const chip = (a: { id: string; title: string; short: string }, c: Section) => {
+      const filled = a.short === "HW";
+      return (
+        <Link key={a.id} to="/teacher/class/$classId" params={{ classId: c.id }} search={{ tab: "assignments", aid: a.id }} className={`mb-[6px] flex h-[22px] items-center text-[11px] uppercase ${filled ? "bg-[#41578c] px-[7px] font-semibold text-white" : "border border-[#e2e2e2] bg-background shadow-[0_1px_1px_rgba(0,0,0,.05)]"}`} style={filled ? undefined : { borderLeft: `4px solid ${barOf(a.short)}` }}>
+          <span className={`min-w-0 flex-1 truncate ${filled ? "" : "px-[6px] text-[#555]"}`}>{a.title}</span>
+          {!filled && <span className="flex h-full items-center bg-[#eef0f6] px-[8px] font-bold text-[#41578c]">DUE</span>}
+        </Link>);
+    };
+    return (
+      <div>
+        <div className="flex items-center justify-end gap-[8px] px-[21px] pb-[22px] pt-[14px] text-[11.5px] uppercase text-[#2f72d6]">
+          <button type="button" onClick={() => setWeeks(0)} className="hover:underline">Today</button><span className="text-[#aaa]">&bull;</span>
+          <button type="button" onClick={() => setWeeks(weeks - 1)} className="flex items-center gap-[2px] text-[#8aa8d8] hover:underline"><ChevronLeft className="size-[13px]" strokeWidth={3} />Previous</button><span className="text-[#aaa]">&bull;</span>
+          <button type="button" onClick={() => setWeeks(weeks + 1)} className="flex items-center gap-[2px] hover:underline">Next<ChevronRight className="size-[13px]" strokeWidth={3} /></button>
+        </div>
+        <div className="overflow-x-auto">
+          <div className={`grid min-w-max ${cols}`}>
+            <div className="border-r-2 border-[#555]" />
+            {days.map((d) => <div key={d.toISOString()} className="px-[8px] pb-[6px] pt-[16px] text-[14px] lowercase leading-5 text-[#3a85c8]">{format(d, "EEEE, MMM d")}</div>)}
+            <div className="flex items-center justify-between border-b-2 border-r-2 border-[#555] px-[5px] pb-[6px] pt-[6px] text-[10px] uppercase text-[#333]"><span>Class Details:</span><button type="button" onClick={() => setDetails(!details)} className="hover:underline">+ Show - Hide</button></div>
+            {days.map((d) => <div key={`n${d.toISOString()}`} className="flex items-center gap-[6px] border-b-2 border-[#555] px-[8px] pb-[6px] pt-[6px]"><span className="grid h-[16px] min-w-[16px] place-items-center border border-[#ddd] bg-background px-[3px] text-[10px] font-bold">{total(d)}</span><span className={head}>Assignments due</span></div>)}
+            {mine.map((c) => (<>
+              <div key={`c${c.id}`} className="border-b border-r-2 border-b-[#e6e6e6] border-r-[#555] px-[5px] py-[8px]">
+                <Link to="/teacher/class/$classId" params={{ classId: c.id }} search={{ tab: "overview" }} className="block truncate text-[17px] leading-6 text-[#2f72d6] hover:underline">{courseTitle(c)}</Link>
+                {details && <div className="mt-[6px] space-y-[4px] pl-[7px] text-[12.5px] text-[#555]">
+                  <Link to="/teacher/class/$classId" params={{ classId: c.id }} search={{ tab: "calendar" }} className="block hover:underline">View Class Calendar</Link>
+                  <button type="button" onClick={() => { setDay(first); setView("week"); }} className="block hover:underline">Plan Week</button>
+                  <Link to="/teacher/class/$classId" params={{ classId: c.id }} search={{ tab: "gradebook" }} className="block hover:underline">View Gradebook</Link></div>}
+              </div>
+              {days.map((d) => <div key={`${c.id}${d.toISOString()}`} className={`min-h-[96px] border-b border-[#e6e6e6] px-[6px] pt-[8px] ${isSameDay(d, today) ? "bg-[#fefde6]" : ""}`}>{dueOn(c.id, d).map((a) => chip(a, c))}</div>)}
+            </>))}
+          </div>
+        </div>
+        {!mine.length && <p className="px-[21px] py-10 text-[15px] text-[#777]">You don&rsquo;t teach any classes yet.</p>}
+      </div>
     );
   };
 
@@ -117,21 +164,7 @@ function Planner() {
         </div>
       )}
 
-      {view === "timeline" && (
-        <div className="px-[21px] py-4">
-          {Array.from({ length: 14 }, (_, i) => addDays(today, i)).map((d) => {
-            const items = mine.flatMap((c) => [...plansOn(lessonPlans, c.id, isoDay(d)).map((p) => ({ k: `p${p.id}`, c, text: p.title || "Lesson plan", tag: "LP" })), ...dueOn(c.id, d).map((a) => ({ k: a.id, c, text: a.title, tag: a.short }))]);
-            if (!items.length) return null;
-            return (
-              <div key={d.toISOString()} className="mb-5">
-                <div className="border-b-2 border-[#b9c3d6] pb-1 text-[18px] font-light text-[#41578c]">{format(d, "EEEE, MMMM d")}</div>
-                <ul className="mt-2 space-y-1.5">{items.map((it) => (
-                  <li key={it.k} className="flex items-center gap-2 text-[14px]"><span className="rounded-sm px-1 text-[10px] font-bold uppercase text-white" style={{ background: it.tag === "LP" ? "#41578c" : barOf(it.tag) }}>{it.tag}</span><b className="text-[#41578c]">{classCode(it.c.id)}</b>{it.text}</li>))}</ul>
-              </div>);
-          })}
-          <p className="text-[13px] text-[#999]">Showing the next two weeks.</p>
-        </div>
-      )}
+      {view === "timeline" && timeline()}
       <LessonPlanEditor plan={edit?.plan ?? null} existing={!!edit?.existing} onClose={() => setEdit(null)} />
     </PortalShell>
   );
