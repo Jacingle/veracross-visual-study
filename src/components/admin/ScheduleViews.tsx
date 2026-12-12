@@ -49,7 +49,7 @@ function BlockCell({ term, name, actions, onAdd }: { term: TermReview; name: str
       {row.sections.map((c) => <ClassTile key={c.id} c={c} actions={actions} />)}
       {empty && (row.required
         ? <div className="flex items-center justify-between gap-2"><span className="font-semibold text-destructive">Nothing scheduled</span><button type="button" onClick={() => onAdd(term, row.block.id, row.block.name)} className="flex items-center gap-1 text-vc-link-strong underline"><Plus className="size-3.5" />Add class</button></div>
-        : <span>Free</span>)}
+        : <span>Free Period</span>)}
     </td>
   );
 }
@@ -106,7 +106,7 @@ export function WeekView({ term }: { term: TermReview }) {
                   <td key={d} className={`${axTd} align-top ${bad ? "bg-vc-danger-soft" : row.sections.length ? "bg-background" : "bg-vc-panel text-vc-gray"}`}>
                     <div className="text-[11px] font-semibold uppercase text-vc-gray-dark">{row.block.name}</div>
                     {row.sections.map((c) => <div key={c.id} className="font-semibold">{c.name}<span className="font-normal text-vc-gray"> {c.room}</span></div>)}
-                    {!row.sections.length && <div>{row.required ? <span className="font-semibold text-destructive">Nothing scheduled</span> : "Free"}</div>}
+                    {!row.sections.length && <div>{row.required ? <span className="font-semibold text-destructive">Nothing scheduled</span> : "Free Period"}</div>}
                   </td>);
               })}
             </tr>))}

@@ -117,7 +117,6 @@ function SectionInfo() {
     const code = v.trim();
     if (code === c.code) return;
     if (!code) { toast.error("A class needs a Class ID."); return; }
-    if (sections.some((x) => x.id !== c.id && x.code.toLowerCase() === code.toLowerCase())) { toast.error(`Another class already uses the Class ID ${code}.`); return; }
     apply(c, "code", { code });
   };
   const setSection = (c: Section, v: string) => {
