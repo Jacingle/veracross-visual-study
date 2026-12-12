@@ -4,7 +4,7 @@ import { VcSelect } from '@/components/teacher/VcSelect';
 import { Link, useNavigate } from "@tanstack/react-router";
 import { COMPLETION_STATUSES, completionOf, dropboxOf, onScoreEntered } from "@/lib/dropbox";
 import { format } from "date-fns";
-import { AlignLeft, Bold, CalendarDays, ChevronLeft, IndentDecrease, IndentIncrease, Italic, List, ListOrdered, Maximize2, Minimize2, Underline, ChevronRight, Check, FileText, Lock, Mail, MessageCircleMore, Paperclip, Plus, X } from "lucide-react";
+import { AlignLeft, Bold, CalendarDays, ChevronLeft, IndentDecrease, IndentIncrease, Italic, List, ListOrdered, Maximize2, Minimize2, Underline, ChevronRight, ChevronsUpDown, Check, FileText, Lock, Mail, MessageCircleMore, Paperclip, Plus, X } from "lucide-react";
 import { Calendar } from "@/components/ui/calendar";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -12,6 +12,7 @@ import { toast } from "sonner";
 import { z } from "zod";
 import { useCategoryStyle } from "@/lib/category-colors";
 import { parseISO } from "date-fns";
+import { termOn } from "@/lib/terms";
 import { today, type Assignment, type Category, type Student } from "@/lib/sis-data";
 import { isScoreInput, scoreKey, scoreOf } from "@/lib/gradebook";
 import { isoDay, useSchool, useMySections, type CustomAssignment } from "@/lib/school-store";
@@ -37,16 +38,16 @@ export function AssignmentsTab({ courseId, list, roster, aid, sub }: Props) {
     return (
       <div className="relative">
         <div className="flex items-start border-b border-[#ececec] pl-[13px]">
-          <Link to="/teacher/class/$classId" params={{ classId: courseId }} search={{ tab: "gradebook" }} className="mt-[5.6px] flex h-[20.6px] shrink-0 items-center gap-[4.7px] whitespace-nowrap rounded-[4px] bg-[#4d4d4d] pl-[11px] pr-[10px] text-[8.5px] font-medium text-primary-foreground hover:brightness-110"><span className="grid size-[13px] place-items-center rounded-full bg-primary-foreground text-[#4d4d4d]"><ChevronLeft className="size-[9px]" strokeWidth={3.5} /></span>Back to Scores</Link>
+          <Link to="/teacher/class/$classId" params={{ classId: courseId }} search={{ tab: "gradebook" }} className="mt-[5.6px] flex h-[20.6px] shrink-0 items-center gap-[4.7px] whitespace-nowrap rounded-[4px] bg-[#4d4d4d] pl-[11px] pr-[10px] text-[9.1px] font-medium text-primary-foreground hover:brightness-110"><span className="grid size-[13px] place-items-center rounded-full bg-primary-foreground text-[#4d4d4d]"><ChevronLeft className="size-[9px]" strokeWidth={3.5} /></span>Back to Scores</Link>
           {([["details", "Assignment Info"], ["students", "Students"]] as const).map(([k, label], n) => (
-            <button key={k} type="button" disabled={!a && k === "students"} onClick={() => go({ aid, sub: k })} className={`${n === 0 ? "ml-[15.7px]" : "ml-[15px]"} h-[32.7px] border-b-2 px-[2.8px] pt-[11.5px] text-[8.3px] leading-[10px] ${cur === k ? "border-[#4fb3e6] text-[#4fb3e6]" : "border-transparent text-[#a8a8a8]"}`}>{label}</button>))}
+            <button key={k} type="button" disabled={!a && k === "students"} onClick={() => go({ aid, sub: k })} className={`${n === 0 ? "ml-[15.7px]" : "ml-[15px]"} h-[32.7px] border-b-2 px-[2.8px] pt-[11.5px] text-[9.4px] leading-[10px] ${cur === k ? "border-[#4fb3e6] text-[#4fb3e6]" : "border-transparent text-[#a8a8a8]"}`}>{label}</button>))}
         </div>
         {a && (cur === "details" || cur === "students") && <div className="flex items-start gap-[10px] px-[13px] pb-0 pt-[14px]">
           <div className="flex h-[27px] w-[62.5px] shrink-0 overflow-hidden rounded-[3px] border border-[#ececec] text-[#8a8a8a]">
             <button type="button" aria-label="Previous assignment" disabled={i <= 0} onClick={() => step(-1)} className="grid flex-1 place-items-center border-r border-[#ececec] disabled:opacity-40"><ChevronLeft className="size-[11px]" /></button>
             <button type="button" aria-label="Next assignment" disabled={i < 0 || i >= list.length - 1} onClick={() => step(1)} className="grid flex-1 place-items-center disabled:opacity-40"><ChevronRight className="size-[11px]" /></button></div>
-          <div><span style={chip(a.category)} className="inline-block h-[11px] rounded-[2px] px-[4.6px] text-[6.6px] font-semibold leading-[11px] text-primary-foreground opacity-90">{nice(a.category)}</span>
-            <h3 className="mt-[4px] text-[9.8px] font-normal leading-[12px]">{a.title}</h3></div></div>}
+          <div><span style={chip(a.category)} className="inline-block h-[12.5px] rounded-[2.5px] px-[4.6px] text-[7.8px] font-medium leading-[12.5px] text-primary-foreground opacity-90">{nice(a.category)}</span>
+            <h3 className="mt-[3.5px] text-[11.85px] font-normal leading-[14px]">{a.title}</h3></div></div>}
         {cur === "details" || !a ? <Editor key={aid} courseId={courseId} a={a} onSaved={(id) => go({ aid: id })} onDeleted={() => go({})} /> : <StudentList a={a} roster={roster} />}
       </div>
     );
@@ -76,8 +77,10 @@ function PortalFlag({ id }: { id: string }) {
 }
 
 const box = "h-[22.5px] w-full rounded-[3px] border border-[#e1e4e8] bg-background px-[8.4px] text-[8.8px] text-foreground/85 outline-none focus:border-[#4fb3e6]";
+/** Grey, borderless fields (grading method, max score, weight, grading period). */
+const greyBox = "!border-transparent !bg-[#f2f2f2] !text-[9.2px] !text-foreground/90";
 function F({ label, children, className = "" }: { label: string; children: React.ReactNode; className?: string }) {
-  return <div className={`mb-[9.4px] ${className}`}><div className="mb-[3.5px] text-[7.9px] uppercase leading-[9.5px] text-[#9aa0a6]">{label}</div>{children}</div>;
+  return <div className={`mb-[8.4px] ${className}`}><div className="mb-[3.2px] text-[9.2px] uppercase leading-[10.3px] text-[#9aa0a6]">{label}</div>{children}</div>;
 }
 
 /** Small rich-text box: bold / italic / underline, lists, indent and alignment, with the full-screen pop-out window. */
@@ -112,7 +115,7 @@ function DatePick({ value, onChange, label }: { value: string; onChange: (v: str
 function Toggle({ label, on, set, bare }: { label: string; on: boolean; set: (v: boolean) => void; bare?: boolean }) {
   return (
     <div className={bare ? "" : "mb-[8.6px]"}>
-      {!bare && <div className="mb-[3.5px] text-[7.9px] uppercase leading-[9.5px] text-[#9aa0a6]">{label}</div>}
+      {!bare && <div className="mb-[3.2px] text-[9.2px] uppercase leading-[10.3px] text-[#9aa0a6]">{label}</div>}
       <button type="button" role="switch" aria-checked={on} aria-label={label} onClick={() => set(!on)} className={`flex overflow-hidden rounded-[3px] border border-[#d4d8dd] ${bare ? "h-[24.3px] w-[40.2px]" : "h-[22.4px] w-[39.3px]"}`}>
         <span className={`flex-1 ${on ? "bg-[#5aaaf2]" : "bg-background"}`} /><span className={`flex-1 ${on ? "bg-background" : "bg-[#b4b4b4]"}`} />
       </button>
@@ -130,6 +133,7 @@ function Editor({ courseId, a, onSaved, onDeleted }: { courseId: string; a: Assi
     // "Display on Portals?" starts ON; the teacher can turn it off or use the eye in the gradebook.
     published: true, inCalc: true, extraCredit: false, allSections: false, method: "Points", weight: 100,
   });
+  const here = mine.find((x) => x.id === courseId);
   const typeRows = assignmentTypes.filter((t) => !t.obsolete).map((t) => ({ key: t.description.toUpperCase(), label: t.description })).sort((x, y) => x.label.localeCompare(y.label));
   const types = typeRows.some((t) => t.key === f.category) ? typeRows : [...typeRows, { key: f.category as string, label: f.category.charAt(0) + f.category.slice(1).toLowerCase() }].sort((x, y) => x.label.localeCompare(y.label));
   const save = (e: React.FormEvent) => {
@@ -137,7 +141,6 @@ function Editor({ courseId, a, onSaved, onDeleted }: { courseId: string; a: Assi
     const r = schema.safeParse(f);
     if (!r.success) { toast.error(r.error.issues[0]?.message ?? "Check the form"); return; }
     // "Applies to All Sections": same course, same term and year, and also taught by this teacher.
-    const here = mine.find((s) => s.id === courseId);
     const sibs = f.allSections && here ? mine.filter((s) => s.id !== here.id && s.courseNo === here.courseNo && s.terms.some((t) => here.terms.includes(t)) && s.teacherIds.some((t) => here.teacherIds.includes(t))) : [];
     update((s) => ({ ...s, custom: [...s.custom.filter((x) => x.id !== f.id && x.linkId !== f.id), { ...f, title: f.title.trim() },
       ...sibs.map((sec) => ({ ...f, id: `${f.id}~${sec.id}`, courseId: sec.id, linkId: f.id, title: f.title.trim() }))] }));
@@ -151,24 +154,26 @@ function Editor({ courseId, a, onSaved, onDeleted }: { courseId: string; a: Assi
     <form onSubmit={save} className={`px-[11px] pb-8 ${a ? "pt-[28px]" : "pt-[9.5px]"}`}>
       <div className="grid gap-x-[11.2px] lg:grid-cols-[minmax(0,412.5px)_minmax(0,412.5px)]">
         <div>
-          <F label="Description"><input aria-label="Description" className={box} value={f.title} maxLength={120} onChange={(e) => setF({ ...f, title: e.target.value })} /></F>
+          <F label="Description"><input aria-label="Description" className={`${box} !text-[10.5px]`} value={f.title} maxLength={120} onChange={(e) => setF({ ...f, title: e.target.value })} /></F>
           <F label="Assignment Details"><RichText label="Assignment Details" value={f.details} onChange={(v) => setF({ ...f, details: v })} /></F>
           {existing && <button type="button" onClick={() => toast("Attachments aren't available in this version yet.")} className="-mt-[2.9px] mb-[9.4px] flex h-[18.7px] w-[68px] items-center justify-between rounded-[3px] border border-[#e1e4e8] bg-background px-[7px] text-[8.4px] text-[#6b7075]">Attach Files<Paperclip className="size-[9px]" /></button>}
           <F label="Teacher Notes (Internal)"><RichText label="Teacher Notes" value={f.notes} onChange={(v) => setF({ ...f, notes: v })} /></F>
         </div>
         <div>
-          <F label="Assignment Type"><VcSelect aria-label="Assignment Type" className={`${box} text-[#8a8f94]`} value={f.category} onChange={(e) => setF({ ...f, category: e.target.value as Category })}>{types.map((t) => <option key={t.key} value={t.key}>{t.label}</option>)}</VcSelect></F>
+          <div className="grid grid-cols-2 gap-[11.2px]">
+            <F label="Assignment Type"><VcSelect aria-label="Assignment Type" className={`${box} text-[#8a8f94]`} value={f.category} onChange={(e) => setF({ ...f, category: e.target.value as Category })}>{types.map((t) => <option key={t.key} value={t.key}>{t.label}</option>)}</VcSelect></F>
+            <F label="Grading Period"><input aria-label="Grading Period" readOnly tabIndex={-1} className={`${box} ${greyBox}`} value={termOn(here?.terms ?? [], parseISO(f.due))?.label ?? ""} /></F></div>
           <div className="grid grid-cols-2 gap-[11.2px]">
             <F label="Date Assigned"><DatePick label="Date Assigned" value={f.assigned} onChange={(v) => setF({ ...f, assigned: v, due: v > f.due ? v : f.due })} /></F>
             <F label="Due Date"><DatePick label="Due Date" value={f.due} onChange={(v) => setF({ ...f, due: v })} /></F></div>
           <div className="grid grid-cols-2 gap-[11.2px]">
-            <F label="Grading Method"><VcSelect aria-label="Grading Method" disabled={Boolean(existing)} className={`${box} text-[#8a8f94] ${existing ? "!border-transparent !bg-[#f4f4f4]" : ""}`} value={f.method} onChange={(e) => setF({ ...f, method: e.target.value })}>{["Points", "Letter"].map((m) => <option key={m}>{m}</option>)}</VcSelect></F>
-            <F label="Max Score"><input aria-label="Max Score" className={box} inputMode="numeric" value={String(f.points)} onChange={(e) => /^\d{0,4}$/.test(e.target.value) && setF({ ...f, points: Number(e.target.value) })} /></F></div>
+            <F label="Grading Method"><VcSelect aria-label="Grading Method" disabled={Boolean(existing)} className={`${box} ${greyBox}`} value={f.method} onChange={(e) => setF({ ...f, method: e.target.value })}>{["Points", "Letter"].map((m) => <option key={m}>{m}</option>)}</VcSelect></F>
+            <F label="Max Score"><div className="relative"><input aria-label="Max Score" className={`${box} ${greyBox} pr-6`} inputMode="numeric" value={String(f.points)} onChange={(e) => /^\d{0,4}$/.test(e.target.value) && setF({ ...f, points: Number(e.target.value) })} /><ChevronsUpDown aria-hidden className="pointer-events-none absolute right-[8px] top-1/2 size-[9px] -translate-y-1/2 text-[#b5b5b5]" /></div></F></div>
           <div className="grid grid-cols-2 gap-[11.2px]">
-            <F label="Weight"><input aria-label="Weight" className={box} inputMode="decimal" value={String(f.weight ?? 100)} onChange={(e) => /^\d{0,3}(\.\d?)?$/.test(e.target.value) && setF({ ...f, weight: Number(e.target.value) })} /></F></div>
+            <F label="Weight"><div className="relative"><input aria-label="Weight" className={`${box} ${greyBox} pr-6`} inputMode="decimal" value={String(f.weight ?? 100)} onChange={(e) => /^\d{0,3}(\.\d?)?$/.test(e.target.value) && setF({ ...f, weight: Number(e.target.value) })} /><ChevronsUpDown aria-hidden className="pointer-events-none absolute right-[8px] top-1/2 size-[9px] -translate-y-1/2 text-[#b5b5b5]" /></div></F></div>
           <div className="grid grid-cols-2 gap-x-[11.2px]">
             <Toggle label="Include in Calc. Grade?" on={f.inCalc} set={(v) => setF({ ...f, inCalc: v })} />
-            <Toggle label="Extra Credit" on={f.extraCredit} set={(v) => setF({ ...f, extraCredit: v })} />
+            <Toggle label="Extra Credit?" on={f.extraCredit} set={(v) => setF({ ...f, extraCredit: v })} />
             <Toggle label="Applies to All Sections?" on={f.allSections} set={(v) => setF({ ...f, allSections: v })} />
             <Toggle label="Display on Portals?" on={f.published} set={(v) => setF({ ...f, published: v })} /></div>
           <div className="mt-[2.6px] flex items-center gap-[10px]">

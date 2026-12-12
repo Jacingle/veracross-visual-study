@@ -63,12 +63,12 @@ function StudentPaper({ c, sid }: { c: Section; sid: string | undefined }) {
   if (!s) return <ErrorPage title="Page Not Found" message="That student is not in this class." />;
   return <div className="min-h-screen bg-vc-paper"><div className="px-4 pt-3 text-[13px]"><Link to="/teacher/class/$classId" params={{ classId: c.id }} search={{ tab: "gradebook" }} className="text-vc-link-strong hover:underline">← Back to the gradebook</Link></div><PaperGuard><Detail standalone list={list} c={c} student={{ personId: s.id, first: s.first, last: s.last, grade: s.grade }} /></PaperGuard></div>;
 }
-/** The class page is drawn at this width and scaled to fit the window; a larger number draws everything a little smaller. */
-const PAGE_BASE = 1240;
-/** The white box is this share of the window's width, centred: 1020px in a 1245px-wide window, the reference screenshot. */
-const BOX_SHARE = 1020 / 1245;
-/** The sidebar and Settings are measured in the screenshot's own pixels (a 1020px-wide box); this maps them onto the page's width. */
-const K = PAGE_BASE / 1020;
+/** The class page is drawn at this width (the real screenshots' box, in their pixels) and scaled to fit the window. */
+const PAGE_BASE = 1065;
+/** Sidebar and Settings were measured on a screenshot taken 1.228x larger than the others; this brings them to the same scale. */
+const D2U = 1 / 1.228;
+/** Every other tab was laid out for a 1240px-wide box; this brings them to the same scale. */
+const TAB_ZOOM = 1240 / PAGE_BASE;
 const SIDEBAR = 245;
 const RAIL = 65;
 /** Sidebar icons are cut from a smaller screenshot; this draws them at the size they have there. */
@@ -83,11 +83,10 @@ function Manager({ c, mine }: { c: Section; mine: Section[] }) {
   const w = weights[c.id] ?? [];
   const [open, setOpen] = useState(true);
   const [wterm, setWterm] = useState(c.terms[0] ?? "");
-  const [box, setBox] = useState(PAGE_BASE);
+  const [zoom, setZoom] = useState(1);
   useEffect(() => {
-    // The box is a fixed share of the window (up to 2400px), never narrower than the window minus a 1rem margin or 612px. Read the
-    // window, not the frame element: the frame is swapped while the page loads, and a stale observer left the grid at the wrong size.
-    const fit = () => { const v = document.documentElement.clientWidth; if (v > 0) setBox(Math.min(2400, Math.max(v * BOX_SHARE, Math.min(v - 32, 612)))); };
+    // Read the window, not the frame element: the frame is swapped while the page loads, and a stale observer left the grid at the wrong size.
+    const fit = () => { const w = Math.min(2400, document.documentElement.clientWidth - 32); if (w > 0) setZoom(Math.min(2.4, Math.max(0.6, w / PAGE_BASE))); };
     fit(); window.addEventListener("resize", fit); return () => window.removeEventListener("resize", fit);
   }, []);
   const prefs = c.classPrefs;
@@ -95,10 +94,9 @@ function Manager({ c, mine }: { c: Section; mine: Section[] }) {
   const active = UNDER_GRADEBOOK.includes(tab) ? "gradebook" : tab;
   return (
     <PortalShell portal="teacher" area="teacher" bare maxWidth={2400}>
-      <div style={{ width: box }} className="mx-auto -mt-[7.5px]">
-      <div style={{ zoom: box / PAGE_BASE, gridTemplateColumns: `${(open ? SIDEBAR : RAIL) * K}px minmax(0,1fr)`, minHeight: 600 * K }} className="relative grid rounded-[13px] bg-background shadow-2xl">
+      <div style={{ zoom, gridTemplateColumns: `${(open ? SIDEBAR : RAIL) * D2U}px minmax(0,1fr)`, minHeight: 540 }} className="relative grid rounded-[13px] bg-background shadow-2xl">
       <aside className="relative rounded-l-[13px] bg-[#f3f6f7]">
-        <div style={{ zoom: K }}>
+        <div style={{ zoom: D2U }}>
         <button type="button" onClick={() => setOpen((v) => !v)} aria-label={open ? "Collapse menu" : "Expand menu"} title={open ? "Collapse menu" : "Expand menu"} style={{ left: (open ? SIDEBAR : RAIL) - 12.5 }} className="absolute top-[12.5px] z-20 grid size-[23px] place-items-center rounded-full border border-[#d2d4d6] bg-background shadow-sm">{open ? <ChevronLeft className="size-[12px]" strokeWidth={3} /> : <ChevronRight className="size-[12px]" strokeWidth={3} />}</button>
         <div className="relative h-[75px]"><Ico I={Sclass} className="absolute left-[23.5px] top-[19.5px] text-[#9a9ba1]" />
           {open && <div className="absolute left-[54px] right-[17px] top-[14.5px] min-w-0"><div className="truncate text-[13.2px] font-semibold leading-[18px] text-[#515352]">{classCode(c.id)}: {c.name}</div>
@@ -110,10 +108,10 @@ function Manager({ c, mine }: { c: Section; mine: Section[] }) {
         </div>
       </aside>
       <div className="min-w-0 overflow-hidden rounded-r-[13px]">
-      {tab === "settings" ? <div style={{ zoom: K }}><ClassSettings c={c} /></div> : <>
+      {tab === "settings" ? <div style={{ zoom: D2U }}><ClassSettings c={c} /></div> : <div style={{ zoom: TAB_ZOOM }}>
       {tab === "weights" && <div className="flex items-start border-b border-[#ececec] pl-[13px]">
-        <Link to="/teacher/class/$classId" params={{ classId: c.id }} search={{ tab: "gradebook" }} className="mt-[5.6px] flex h-[20.6px] shrink-0 items-center gap-[4.7px] whitespace-nowrap rounded-[4px] bg-[#4d4d4d] pl-[11px] pr-[10px] text-[8.5px] font-medium text-primary-foreground hover:brightness-110"><span className="grid size-[13px] place-items-center rounded-full bg-primary-foreground text-[#4a4a4a]"><ChevronLeft className="size-[9px]" strokeWidth={3.5} /></span>Back to Scores</Link>
-        <span className="ml-[15.7px] h-[32.7px] border-b-2 border-[#4fb3e6] px-[2.8px] pt-[11.5px] text-[8.3px] leading-[10px] text-[#4fb3e6]">Weights</span>
+        <Link to="/teacher/class/$classId" params={{ classId: c.id }} search={{ tab: "gradebook" }} className="mt-[5.6px] flex h-[20.6px] shrink-0 items-center gap-[4.7px] whitespace-nowrap rounded-[4px] bg-[#4d4d4d] pl-[11px] pr-[10px] text-[9.1px] font-medium text-primary-foreground hover:brightness-110"><span className="grid size-[13px] place-items-center rounded-full bg-primary-foreground text-[#4a4a4a]"><ChevronLeft className="size-[9px]" strokeWidth={3.5} /></span>Back to Scores</Link>
+        <span className="ml-[15.7px] h-[32.7px] border-b-2 border-[#4fb3e6] px-[2.8px] pt-[11.5px] text-[9.4px] leading-[10px] text-[#4fb3e6]">Weights</span>
         <span className="relative ml-[15px] mt-[5.6px]"><VcSelect aria-label="Term" value={wterm} onChange={(e) => setWterm(e.target.value)} className="h-[21.4px] w-[85px] rounded-[3.6px] border border-[#ececec] bg-background pl-[7px] pr-[6px] text-[8.7px] text-[#8a8a8a] outline-none">{c.terms.map((x) => <option key={x} value={x}>{termLabel(x).replace(/^\d{4}-\d{2} /, "")}</option>)}</VcSelect></span>
       </div>}
       <div className={tab === "attendance" ? "px-6 py-6" : tab === "overview" || tab === "gradebook" || tab === "weights" || tab === "assignments" || tab === "grades" ? "" : "px-5 py-5"}>
@@ -128,8 +126,7 @@ function Manager({ c, mine }: { c: Section; mine: Section[] }) {
         {tab === "notifications" && <ClassNotifications c={c} list={list} roster={roster} />}
         {tab === "calendar" && <ClassCalendar c={c} list={list} />}
         {tab === "photos" && <ClassPhotos roster={roster} />}
-      </div></>}
-      </div>
+      </div></div>}
       </div>
       </div>
     </PortalShell>
