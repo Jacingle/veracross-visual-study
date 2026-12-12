@@ -67,8 +67,12 @@ function StudentPaper({ c, sid }: { c: Section; sid: string | undefined }) {
 const PAGE_BASE = 1065;
 /** Sidebar and Settings were measured on a screenshot taken 1.228x larger than the others; this brings them to the same scale. */
 const D2U = 1 / 1.228;
-/** Every other tab was laid out for a 1240px-wide box; this brings them to the same scale. */
+/**
+ * The tabs were laid out at different type sizes, so each one is scaled so its body text matches the Settings tab (about 10.75px here).
+ * Gradebook, Assignments and Weights were drawn small (about 8.9px text) and need scaling up; the rest were drawn at 12-14px and scale down.
+ */
 const TAB_ZOOM = 1240 / PAGE_BASE;
+const TAB_SCALE: Record<string, number> = { overview: 0.8, attendance: 0.9, grades: 0.83, reports: 0.9, website: 0.77, notifications: 0.83, calendar: 0.83, photos: 0.83 };
 const SIDEBAR = 245;
 const RAIL = 65;
 /** Sidebar icons are cut from a smaller screenshot; this draws them at the size they have there. */
@@ -108,7 +112,7 @@ function Manager({ c, mine }: { c: Section; mine: Section[] }) {
         </div>
       </aside>
       <div className="min-w-0 overflow-hidden rounded-r-[13px]">
-      {tab === "settings" ? <div style={{ zoom: D2U }}><ClassSettings c={c} /></div> : <div style={{ zoom: TAB_ZOOM }}>
+      {tab === "settings" ? <div style={{ zoom: D2U }}><ClassSettings c={c} /></div> : <div style={{ zoom: TAB_SCALE[tab] ?? TAB_ZOOM }}>
       {tab === "weights" && <div className="flex items-start border-b border-[#ececec] pl-[13px]">
         <Link to="/teacher/class/$classId" params={{ classId: c.id }} search={{ tab: "gradebook" }} className="mt-[5.6px] flex h-[20.6px] shrink-0 items-center gap-[4.7px] whitespace-nowrap rounded-[4px] bg-[#4d4d4d] pl-[11px] pr-[10px] text-[9.1px] font-medium text-primary-foreground hover:brightness-110"><span className="grid size-[13px] place-items-center rounded-full bg-primary-foreground text-[#4a4a4a]"><ChevronLeft className="size-[9px]" strokeWidth={3.5} /></span>Back to Scores</Link>
         <span className="ml-[15.7px] h-[32.7px] border-b-2 border-[#4fb3e6] px-[2.8px] pt-[11.5px] text-[9.4px] leading-[10px] text-[#4fb3e6]">Weights</span>

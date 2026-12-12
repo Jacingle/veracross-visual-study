@@ -127,26 +127,44 @@ function Editor({ courseId, a, onSaved, onDeleted }: { courseId: string; a: Assi
   const { custom, update, assignmentTypes } = useSchool();
   const mine = useMySections();
   const existing = a ? custom.find((x) => x.id === a.id) : undefined;
-  const [f, setF] = useState<CustomAssignment>(existing ?? {
+  const touched = useRef(false);
+  const [f, setRaw] = useState<CustomAssignment>(existing ?? {
     id: a?.id ?? `c-${crypto.randomUUID().slice(0, 8)}`, courseId, title: a?.title ?? "", category: a?.category ?? "HOMEWORK",
     assigned: isoDay(a?.assigned ?? today()), due: isoDay(a?.due ?? today()), points: a?.points ?? 100, details: "", notes: a?.notes ?? "",
     // "Display on Portals?" starts ON; the teacher can turn it off or use the eye in the gradebook.
     published: true, inCalc: true, extraCredit: false, allSections: false, method: "Points", weight: 100,
   });
   const here = mine.find((x) => x.id === courseId);
+  const setF = (n: CustomAssignment) => { touched.current = true; setRaw(n); };
   const typeRows = assignmentTypes.filter((t) => !t.obsolete).map((t) => ({ key: t.description.toUpperCase(), label: t.description })).sort((x, y) => x.label.localeCompare(y.label));
   const types = typeRows.some((t) => t.key === f.category) ? typeRows : [...typeRows, { key: f.category as string, label: f.category.charAt(0) + f.category.slice(1).toLowerCase() }].sort((x, y) => x.label.localeCompare(y.label));
+  /** Writes the assignment (and its copies in the teacher's other sections when "Applies to All Sections" is on). Returns how many copies were made, or null when the form isn't valid. */
+  const commit = (v: CustomAssignment, quiet: boolean): number | null => {
+    const r = schema.safeParse(v);
+    if (!r.success) { if (!quiet) toast.error(r.error.issues[0]?.message ?? "Check the form"); return null; }
+    // "Applies to All Sections": same course, same term and year, and also taught by this teacher.
+    const sibs = v.allSections && here ? mine.filter((x) => x.id !== here.id && x.courseNo === here.courseNo && x.terms.some((t) => here.terms.includes(t)) && x.teacherIds.some((t) => here.teacherIds.includes(t))) : [];
+    update((st) => ({ ...st, custom: [...st.custom.filter((x) => x.id !== v.id && x.linkId !== v.id), { ...v, title: v.title.trim() },
+      ...sibs.map((sec) => ({ ...v, id: `${v.id}~${sec.id}`, courseId: sec.id, linkId: v.id, title: v.title.trim() }))] }));
+    return sibs.length;
+  };
+  // A new assignment is made with Save. Once it exists there is no Save button: further edits are kept as you make them.
+  const pending = useRef<CustomAssignment | null>(null);
+  const commitRef = useRef(commit); commitRef.current = commit;
+  useEffect(() => {
+    if (!a || !touched.current) return;
+    pending.current = f;
+    const t = window.setTimeout(() => { pending.current = null; commitRef.current(f, true); }, 400);
+    return () => window.clearTimeout(t);
+  }, [f, a]);
+  useEffect(() => () => { if (pending.current) commitRef.current(pending.current, true); }, []);
   const save = (e: React.FormEvent) => {
     e.preventDefault();
-    const r = schema.safeParse(f);
-    if (!r.success) { toast.error(r.error.issues[0]?.message ?? "Check the form"); return; }
-    // "Applies to All Sections": same course, same term and year, and also taught by this teacher.
-    const sibs = f.allSections && here ? mine.filter((s) => s.id !== here.id && s.courseNo === here.courseNo && s.terms.some((t) => here.terms.includes(t)) && s.teacherIds.some((t) => here.teacherIds.includes(t))) : [];
-    update((s) => ({ ...s, custom: [...s.custom.filter((x) => x.id !== f.id && x.linkId !== f.id), { ...f, title: f.title.trim() },
-      ...sibs.map((sec) => ({ ...f, id: `${f.id}~${sec.id}`, courseId: sec.id, linkId: f.id, title: f.title.trim() }))] }));
-    toast.success(sibs.length ? `Assignment saved to this and ${sibs.length} other section${sibs.length === 1 ? "" : "s"}` : "Assignment saved"); onSaved(f.id);
+    const n = commit(f, false); if (n === null) return;
+    toast.success(n ? `Assignment saved to this and ${n} other section${n === 1 ? "" : "s"}` : "Assignment saved"); onSaved(f.id);
   };
   const del = () => {
+    pending.current = null; touched.current = false; // don't let a queued edit bring it back
     update((s) => ({ ...s, custom: s.custom.filter((x) => x.id !== f.id && x.linkId !== f.id) }));
     toast(a && !a.id.startsWith("c-") ? "Edits reverted" : "Assignment deleted"); onDeleted();
   };
@@ -176,9 +194,9 @@ function Editor({ courseId, a, onSaved, onDeleted }: { courseId: string; a: Assi
             <Toggle label="Extra Credit?" on={f.extraCredit} set={(v) => setF({ ...f, extraCredit: v })} />
             <Toggle label="Applies to All Sections?" on={f.allSections} set={(v) => setF({ ...f, allSections: v })} />
             <Toggle label="Display on Portals?" on={f.published} set={(v) => setF({ ...f, published: v })} /></div>
-          <div className="mt-[2.6px] flex items-center gap-[10px]">
-          {existing && <button type="button" onClick={del} className="h-[30px] w-[116px] rounded-[4px] border border-[#e8a9a5] bg-[#fdf1f0] text-[9.3px] text-[#d9453d] hover:bg-[#fbe4e2]">Delete Assignment</button>}
-          <button className="h-[30px] w-[108.5px] rounded-[4px] bg-[#5cb360] text-[9.3px] font-medium text-primary-foreground shadow-[0_1px_3px_rgba(0,0,0,.2)] hover:brightness-105">Save Assignment</button></div>
+          <div className="mt-[2.6px]">
+          {a ? <button type="button" onClick={del} className="h-[30.5px] w-[115.5px] rounded-[4px] border border-[#e0a9a5] bg-[#fcf3f2] text-[9.3px] text-[#d9453d] hover:bg-[#fbe4e2]">Delete Assignment</button>
+            : <button className="h-[30.5px] w-[115.5px] rounded-[4px] border border-[#a9d3ad] bg-[#f1f9f2] text-[9.3px] text-[#3d8f45] hover:bg-[#e5f4e7]">Save Assignment</button>}</div>
         </div>
       </div>
     </form>
