@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { applyResult, requestsFromClasses, requestKind, runScheduler, scenarioTermIds, studentGrid, tookBefore, type CourseRequest, type Scenario, type SchedSection } from "./auto-scheduler";
+import { applyResult, coursesWithUnfulfilled, requestStatuses, requestSummary, requestsFromClasses, requestKind, runScheduler, scenarioTermIds, studentGrid, tookBefore, type CourseRequest, type Scenario, type SchedSection } from "./auto-scheduler";
 import type { SchedulingSet } from "./scheduling";
 
 const T1 = "2026-S1", T2 = "2026-S2";
@@ -86,7 +86,7 @@ describe("auto scheduler", () => {
     const r = runScheduler({ scenario: sc, sections, sets, studentIds: ["a"], requests });
     expect(r.overloaded).toEqual([{ studentId: "a", termId: T1, required: 4, blocks: 3 }, { studentId: "a", termId: T2, required: 4, blocks: 3 }]);
     expect(r.stats.unmet).toBe(1); // the fourth course has no block left in either semester
-    const g = studentGrid({ scenario: sc, result: r, sections, sets, studentId: "a", requests: requests.a });
+    const g = studentGrid({ scenario: sc, sections: applyResult(sections, r), sets, studentId: "a", requests: requests.a });
     expect(g.messages.some((m) => /More requirements than blocks/.test(m))).toBe(true);
   });
   it("only schedules the terms that were chosen", () => {
@@ -119,9 +119,18 @@ describe("auto scheduler", () => {
     const sc = { ...base, maxSize: 5 };
     const requests = [{ courseNo: "M" }, { courseNo: "E" }];
     const r = runScheduler({ scenario: sc, sections, sets: [lunchSet], studentIds: ["a"], requests: { a: requests } });
-    const g = studentGrid({ scenario: sc, result: r, sections, sets: [lunchSet], studentId: "a", requests });
+    const g = studentGrid({ scenario: sc, sections: applyResult(sections, r), sets: [lunchSet], studentId: "a", requests });
     const kinds = g.terms[0]!.rows.map((x) => x.kind).sort();
     expect(kinds).toEqual(["class", "class", "free", "open"]);
     expect(g.messages[0]).toMatch(/Not enough course requests/);
+  });
+  it("tells fulfilled requests (in a class) from unfulfilled ones (not in a class yet)", () => {
+    const sections = [sec("m-1", "M", "t1", { studentIds: ["a"] }), sec("e-1", "E", "t2", { studentIds: [] }), sec("h-1", "H", "t3", { terms: [T2], studentIds: ["a"] })];
+    const reqs: Record<string, CourseRequest[]> = { a: [{ courseNo: "M" }, { courseNo: "E" }, { courseNo: "H", optional: true }, { courseNo: "X", alt: true }], b: [{ courseNo: "E" }], c: [] };
+    expect(requestStatuses({ requests: reqs["a"]!, sections, studentId: "a", termIds: [T1] }).map((s) => s.status)).toEqual(["fulfilled", "unfulfilled", "unfulfilled", "unused"]);
+    expect(requestStatuses({ requests: reqs["a"]!, sections, studentId: "a", termIds: [T1, T2] })[2]!.status).toBe("fulfilled");
+    const sum = requestSummary({ studentIds: ["a", "b", "c"], requests: reqs, sections, termIds: [T1, T2] });
+    expect(sum).toMatchObject({ allFulfilled: 0, someUnfulfilled: 2, noRequests: 1, requirements: 3, requirementsFulfilled: 1, requests: 1, requestsFulfilled: 1 });
+    expect(coursesWithUnfulfilled({ studentIds: ["a", "b"], requests: reqs, sections, termIds: [T1, T2], capacity: () => 5 })).toEqual([{ courseNo: "E", unfulfilled: 2, requested: 2, sections: 1, seats: 5 }]);
   });
 });

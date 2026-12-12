@@ -239,12 +239,7 @@ export function runScheduler({ scenario, sections, sets, studentIds, requests, s
   for (const st of order) {
     if (!(requests[st]?.length)) continue;
     open.push(...openFor(st));
-    for (const t of terms) {
-      const set = sets.find((x) => x.terms.includes(t)); if (!set) continue;
-      const blocksHere = classBlocks(set, settings).length;
-      const need = requiredOf(st).filter((r) => inScope.some((c) => c.courseNo === r.courseNo && c.terms.includes(t))).length;
-      if (need > blocksHere) overloaded.push({ studentId: st, termId: t, required: need, blocks: blocksHere });
-    }
+    overloaded.push(...overloadsFor({ studentId: st, requests: requests[st] ?? [], sections: inScope, sets, termIds: terms, ...(settings ? { settings } : {}) }));
   }
   const underMin: UnderMin[] = inScope.filter((c) => size(c) < minCapacityFor(scenario, c.courseNo)).map((c) => ({ sectionId: c.id, size: size(c), min: minCapacityFor(scenario, c.courseNo) }));
   const sizes = inScope.map(size);
@@ -254,15 +249,64 @@ export function runScheduler({ scenario, sections, sets, studentIds, requests, s
   };
 }
 
-/** One block of a student's term in the results: the class in it, a free period, or an open block that still needs a class. */
-export type GridRow = { blockId: string; blockName: string; required: boolean; sectionId?: string; kind: "class" | "free" | "open" };
-export type StudentGrid = { terms: { termId: string; rows: GridRow[]; /** Classes of this student that are not in a block of the term's timetable. */ loose: string[] }[]; messages: string[] };
+/** A student with more requirements than blocks, per term. Needs only the sections of the courses asked for. */
+export function overloadsFor({ studentId, requests, sections, sets, termIds, settings }: { studentId: string; requests: CourseRequest[]; sections: SchedSection[]; sets: SchedulingSet[]; termIds: string[]; settings?: ReviewSettings }): Overload[] {
+  const out: Overload[] = [];
+  for (const t of termIds) {
+    const set = sets.find((x) => x.terms.includes(t)); if (!set) continue;
+    const blocks = classBlocks(set, settings).length;
+    const required = requests.filter(isRequired).filter((r) => sections.some((c) => c.courseNo === r.courseNo && c.terms.includes(t))).length;
+    if (required > blocks) out.push({ studentId, termId: t, required, blocks });
+  }
+  return out;
+}
 
-/** One student's schedule as the run built it, block by block, with notes on anything missing. Pure, so it can be tested. */
-export function studentGrid({ scenario, result, sections, sets, settings, studentId, requests }: { scenario: Scenario; result: ScenarioResult; sections: SchedSection[]; sets: SchedulingSet[]; settings?: ReviewSettings; studentId: string; requests: CourseRequest[] }): StudentGrid {
+/** Fulfilled = the student is in a class of that course in the chosen terms; unfulfilled = not in a class yet. An alternate that is not needed is "unused". */
+export type RequestStatus = { courseNo: string; kind: RequestKind; status: "fulfilled" | "unfulfilled" | "unused"; sectionId?: string };
+export function requestStatuses({ requests, sections, studentId, termIds }: { requests: CourseRequest[]; sections: SchedSection[]; studentId: string; termIds: string[] }): RequestStatus[] {
+  return requests.map((r) => {
+    const kind = requestKind(r);
+    const c = sections.find((x) => x.courseNo === r.courseNo && x.studentIds.includes(studentId) && x.terms.some((t) => termIds.includes(t)));
+    return { courseNo: r.courseNo, kind, status: c ? "fulfilled" : kind === "alternate" ? "unused" : "unfulfilled", ...(c ? { sectionId: c.id } : {}) };
+  });
+}
+
+/** Students by how their requirements stand (all in classes, some not, no requests at all), plus course totals. */
+export type RequestSummary = { students: number; allFulfilled: number; someUnfulfilled: number; noRequests: number; requirements: number; requirementsFulfilled: number; requests: number; requestsFulfilled: number };
+export function requestSummary({ studentIds, requests, sections, termIds }: { studentIds: string[]; requests: Record<string, CourseRequest[]>; sections: SchedSection[]; termIds: string[] }): RequestSummary {
+  const out: RequestSummary = { students: studentIds.length, allFulfilled: 0, someUnfulfilled: 0, noRequests: 0, requirements: 0, requirementsFulfilled: 0, requests: 0, requestsFulfilled: 0 };
+  for (const st of studentIds) {
+    const list = requestStatuses({ requests: requests[st] ?? [], sections, studentId: st, termIds });
+    const need = list.filter((x) => x.kind === "required"); const want = list.filter((x) => x.kind === "request");
+    out.requirements += need.length; out.requirementsFulfilled += need.filter((x) => x.status === "fulfilled").length;
+    out.requests += want.length; out.requestsFulfilled += want.filter((x) => x.status === "fulfilled").length;
+    if (!need.length && !want.length) out.noRequests++; else if (need.some((x) => x.status !== "fulfilled")) out.someUnfulfilled++; else out.allFulfilled++;
+  }
+  return out;
+}
+
+/** The Courses with Unfulfilled Requests report: how many students still need each course, and the seats left in its classes. */
+export type CourseGap = { courseNo: string; unfulfilled: number; requested: number; sections: number; seats: number };
+export function coursesWithUnfulfilled({ studentIds, requests, sections, termIds, capacity }: { studentIds: string[]; requests: Record<string, CourseRequest[]>; sections: SchedSection[]; termIds: string[]; capacity: (courseNo: string) => number }): CourseGap[] {
+  const by = new Map<string, { unfulfilled: number; requested: number }>();
+  for (const st of studentIds) for (const x of requestStatuses({ requests: requests[st] ?? [], sections, studentId: st, termIds })) {
+    if (x.kind === "alternate") continue;
+    const g = by.get(x.courseNo) ?? { unfulfilled: 0, requested: 0 }; g.requested++; if (x.status === "unfulfilled") g.unfulfilled++; by.set(x.courseNo, g);
+  }
+  return [...by].filter(([, g]) => g.unfulfilled > 0).map(([courseNo, g]) => {
+    const secs = sections.filter((c) => c.courseNo === courseNo && c.terms.some((t) => termIds.includes(t)));
+    return { courseNo, ...g, sections: secs.length, seats: secs.reduce((n, c) => n + Math.max(0, capacity(courseNo) - c.studentIds.length), 0) };
+  }).sort((a, b) => b.unfulfilled - a.unfulfilled || a.courseNo.localeCompare(b.courseNo));
+}
+
+/** One block of a student's term: the class in it, a free period, or an open block that still needs a class. */
+export type GridRow = { blockId: string; blockName: string; required: boolean; sectionId?: string; kind: "class" | "free" | "open" };
+export type StudentGrid = { terms: { termId: string; setId?: string; rows: GridRow[]; /** Classes of this student that are not in a block of the term's timetable. */ loose: string[] }[]; messages: string[]; statuses: RequestStatus[] };
+
+/** One student's schedule as it is now (who is enrolled in what), block by block, with notes on anything missing. `unmet` adds the reason from the last run. */
+export function studentGrid({ scenario, sections, sets, settings, studentId, requests, unmet = [] }: { scenario: Scenario; sections: SchedSection[]; sets: SchedulingSet[]; settings?: ReviewSettings; studentId: string; requests: CourseRequest[]; unmet?: Unmet[] }): StudentGrid {
   const terms = scenarioTermIds(scenario);
-  const mine = sections.filter((c) => (result.rosters[c.id] ?? (c.scheduleLocked ? c.studentIds : [])).includes(studentId));
-  const blockOf = (c: SchedSection) => result.blocks[c.id] ?? (c.scheduleSetId && c.scheduleBlockId ? { setId: c.scheduleSetId, blockId: c.scheduleBlockId } : undefined);
+  const mine = sections.filter((c) => c.studentIds.includes(studentId));
   const messages: string[] = [];
   const out: StudentGrid["terms"] = [];
   for (const t of terms) {
@@ -270,23 +314,24 @@ export function studentGrid({ scenario, result, sections, sets, settings, studen
     const here = mine.filter((c) => c.terms.includes(t));
     const rows: GridRow[] = (set?.blocks ?? []).map((b) => {
       const needs = blockRequired(b, settings);
-      const c = here.find((x) => { const bl = blockOf(x); return bl?.setId === set!.id && bl.blockId === b.id; });
+      const c = here.find((x) => x.scheduleSetId === set!.id && x.scheduleBlockId === b.id);
       return c ? { blockId: b.id, blockName: b.name, required: needs, sectionId: c.id, kind: "class" as const } : { blockId: b.id, blockName: b.name, required: needs, kind: needs ? "open" as const : "free" as const };
     });
     const placed = new Set(rows.flatMap((r) => (r.sectionId ? [r.sectionId] : [])));
-    out.push({ termId: t, rows, loose: here.filter((c) => !placed.has(c.id)).map((c) => c.id) });
+    out.push({ termId: t, ...(set ? { setId: set.id } : {}), rows, loose: here.filter((c) => !placed.has(c.id)).map((c) => c.id) });
     const openRows = rows.filter((r) => r.kind === "open");
     if (openRows.length) {
       const asked = new Set(requests.map((r) => r.courseNo).filter((no) => sections.some((c) => c.courseNo === no && c.terms.includes(t))));
       const label = termLabel(t);
       messages.push(asked.size < rows.filter((r) => r.required).length
         ? `Not enough course requests to fill every block in ${label}: ${asked.size} ${asked.size === 1 ? "course" : "courses"} for ${rows.filter((r) => r.required).length} blocks. Open: ${openRows.map((r) => r.blockName).join(", ")}.`
-        : `${openRows.map((r) => r.blockName).join(", ")} still ${openRows.length === 1 ? "has" : "have"} no class in ${label}; the requested classes could not fit.`);
+        : `${openRows.map((r) => r.blockName).join(", ")} still ${openRows.length === 1 ? "has" : "have"} no class in ${label}.`);
     }
   }
-  for (const o of result.overloaded.filter((x) => x.studentId === studentId)) messages.push(`More requirements than blocks in ${termLabel(o.termId)}: ${o.required} required courses but only ${o.blocks} blocks.`);
-  for (const u of result.unmet.filter((x) => x.studentId === studentId)) messages.push(`${u.optional ? "Request" : "Requirement"} ${u.courseNo} was not scheduled: ${u.reason}`);
-  return { terms: out, messages };
+  for (const o of overloadsFor({ studentId, requests, sections, sets, termIds: terms, ...(settings ? { settings } : {}) })) messages.push(`More requirements than blocks in ${termLabel(o.termId)}: ${o.required} required courses but only ${o.blocks} blocks.`);
+  const statuses = requestStatuses({ requests, sections, studentId, termIds: terms });
+  for (const x of statuses) if (x.status === "unfulfilled") messages.push(`${x.kind === "request" ? "Request" : "Requirement"} ${x.courseNo} is not in a class: ${unmet.find((u) => u.studentId === studentId && u.courseNo === x.courseNo)?.reason ?? "the student has not been put in a class of this course."}`);
+  return { terms: out, messages, statuses };
 }
 
 /** The classes as they would be after the result is applied (locked classes keep their block and roster). */
