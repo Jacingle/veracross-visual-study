@@ -3,7 +3,7 @@ import { fmtGrade } from "@/lib/fmt-grade";
 import { VcSelect } from '@/components/teacher/VcSelect';
 import { Book, ChevronLeft, ChevronRight, PanelsTopLeft } from "lucide-react"
 import { Satt, Sbell, Scal, Sclass, Sgb, Sgr, Spho, Sset, Sstu, Sweb } from "@/components/portal/FacultyIcons";
-import { Component, useEffect, useRef, useState, type ReactNode } from "react";
+import { Component, useEffect, useState, type ReactNode, type ComponentType } from "react";
 import { z } from "zod";
 import { GradebookIcon, WebsiteIcon } from "@/components/portal/icons";
 import { ErrorPage } from "@/components/common/ErrorPage";
@@ -65,6 +65,15 @@ function StudentPaper({ c, sid }: { c: Section; sid: string | undefined }) {
 }
 /** The class page is drawn at this width and scaled to fit the window; a larger number draws everything a little smaller. */
 const PAGE_BASE = 1240;
+/** The white box is this share of the window's width, centred: 1020px in a 1245px-wide window, the reference screenshot. */
+const BOX_SHARE = 1020 / 1245;
+/** The sidebar and Settings are measured in the screenshot's own pixels (a 1020px-wide box); this maps them onto the page's width. */
+const K = PAGE_BASE / 1020;
+const SIDEBAR = 245;
+const RAIL = 65;
+/** Sidebar icons are cut from a smaller screenshot; this draws them at the size they have there. */
+const ICON_ZOOM = 1.2;
+const Ico = ({ I, className }: { I: ComponentType<{ className?: string }>; className?: string }) => <span className="inline-flex shrink-0" style={{ zoom: ICON_ZOOM }}><I className={className ?? ""} /></span>;
 function Manager({ c, mine }: { c: Section; mine: Section[] }) {
   const { tab = "overview", aid, sub, sid, date } = Route.useSearch();
   const { scores, weights, custom } = useSchool();
@@ -74,29 +83,34 @@ function Manager({ c, mine }: { c: Section; mine: Section[] }) {
   const w = weights[c.id] ?? [];
   const [open, setOpen] = useState(true);
   const [wterm, setWterm] = useState(c.terms[0] ?? "");
-  const box = useRef<HTMLDivElement>(null);
-  const [zoom, setZoom] = useState(1);
+  const [box, setBox] = useState(PAGE_BASE);
   useEffect(() => {
-    // The page frame is the window minus a 1rem margin on each side (up to 2400px). Read the window, not the frame
-    // element: the frame is swapped while the page loads, and a stale observer left the grid at the wrong size.
-    const fit = () => { const w = Math.min(2400, document.documentElement.clientWidth - 32); if (w > 0) setZoom(Math.min(2.1, Math.max(0.6, w / PAGE_BASE))); };
+    // The box is a fixed share of the window (up to 2400px), never narrower than the window minus a 1rem margin or 612px. Read the
+    // window, not the frame element: the frame is swapped while the page loads, and a stale observer left the grid at the wrong size.
+    const fit = () => { const v = document.documentElement.clientWidth; if (v > 0) setBox(Math.min(2400, Math.max(v * BOX_SHARE, Math.min(v - 32, 612)))); };
     fit(); window.addEventListener("resize", fit); return () => window.removeEventListener("resize", fit);
   }, []);
+  const prefs = c.classPrefs;
+  const labels: Record<string, string> = { overview: prefs?.studentsLabel?.trim() || "Students", attendance: prefs?.attendanceLabel?.trim() || "Attendance" };
   const active = UNDER_GRADEBOOK.includes(tab) ? "gradebook" : tab;
   return (
     <PortalShell portal="teacher" area="teacher" bare maxWidth={2400}>
-      <div ref={box} style={{ zoom }} className={`relative grid min-h-[571px] overflow-hidden rounded-[13px] bg-background shadow-2xl ${open ? "grid-cols-[172px_minmax(0,1fr)]" : "grid-cols-[0_minmax(0,1fr)]"}`}>
-      <button type="button" onClick={() => setOpen((v) => !v)} aria-label={open ? "Collapse menu" : "Expand menu"} title={open ? "Collapse menu" : "Expand menu"} className={`absolute top-[8.3px] z-20 grid size-[17px] place-items-center rounded-full border border-vc-line bg-background shadow-sm ${open ? "left-[163.5px]" : "left-2"}`}>{open ? <ChevronLeft className="size-[13px]" strokeWidth={3} /> : <ChevronRight className="size-3.5" strokeWidth={3} />}</button>
-      <aside className={`${open ? "" : "hidden"} bg-[#f3f6f7]`}>
-        <div className="relative h-[65px]"><Sclass className="absolute left-[17px] top-[18.5px] text-[#9a9ba1]" />
-          <div className="absolute left-[38px] right-2 top-[16.5px] min-w-0"><div className="truncate text-[7.8px] font-semibold leading-[11px] text-[#515352]">{classCode(c.id)}: {c.name}</div>
-            <VcSelect aria-label="Change class" className="w-full cursor-pointer bg-transparent text-[7px] leading-[10px] text-[#a7a8aa] outline-none" value={c.id} onChange={(e) => nav({ to: "/teacher/class/$classId", params: { classId: e.target.value }, search: { tab: active } })}>
-              <option value={c.id} disabled>change class</option>{mine.map((x) => <option key={x.id} value={x.id}>{courseTitle(x)}</option>)}</VcSelect></div></div>
-        {TABS.map(({ id, label, icon: Icon }) => (
-          <Link key={id} to="/teacher/class/$classId" params={{ classId: c.id }} search={{ tab: id }} aria-current={active === id ? "page" : undefined}
-            className={`mx-[9px] mb-[9.6px] flex h-[28px] items-center gap-[7.9px] rounded-[6px] pl-[7.8px] text-[9.3px] ${active === id ? "bg-[#cfe8f8] text-[#4f6579]" : "text-[#8c8e90] hover:bg-background"}`}><Icon className={active === id ? "text-[#465c6c]" : "text-[#9a9ba1]"} />{label}</Link>))}
+      <div style={{ width: box }} className="mx-auto -mt-[7.5px]">
+      <div style={{ zoom: box / PAGE_BASE, gridTemplateColumns: `${(open ? SIDEBAR : RAIL) * K}px minmax(0,1fr)`, minHeight: 600 * K }} className="relative grid rounded-[13px] bg-background shadow-2xl">
+      <aside className="relative rounded-l-[13px] bg-[#f3f6f7]">
+        <div style={{ zoom: K }}>
+        <button type="button" onClick={() => setOpen((v) => !v)} aria-label={open ? "Collapse menu" : "Expand menu"} title={open ? "Collapse menu" : "Expand menu"} style={{ left: (open ? SIDEBAR : RAIL) - 12.5 }} className="absolute top-[12.5px] z-20 grid size-[23px] place-items-center rounded-full border border-[#d2d4d6] bg-background shadow-sm">{open ? <ChevronLeft className="size-[12px]" strokeWidth={3} /> : <ChevronRight className="size-[12px]" strokeWidth={3} />}</button>
+        <div className="relative h-[75px]"><Ico I={Sclass} className="absolute left-[23.5px] top-[19.5px] text-[#9a9ba1]" />
+          {open && <div className="absolute left-[54px] right-[17px] top-[14.5px] min-w-0"><div className="truncate text-[13.2px] font-semibold leading-[18px] text-[#515352]">{classCode(c.id)}: {c.name}</div>
+            <VcSelect aria-label="Change class" className="w-full cursor-pointer bg-transparent text-[11.3px] leading-[16px] text-[#a7a8aa] outline-none" value={c.id} onChange={(e) => nav({ to: "/teacher/class/$classId", params: { classId: e.target.value }, search: { tab: active } })}>
+              <option value={c.id} disabled>change class</option>{mine.map((x) => <option key={x.id} value={x.id}>{courseTitle(x)}</option>)}</VcSelect></div>}</div>
+        {TABS.map(({ id, label, icon: Icon }) => { const text = labels[id] ?? label; return (
+          <Link key={id} to="/teacher/class/$classId" params={{ classId: c.id }} search={{ tab: id }} aria-current={active === id ? "page" : undefined} aria-label={text} title={open ? undefined : text}
+            className={`mb-[15.5px] flex h-[38px] items-center rounded-[8px] text-[13.2px] ${open ? "mx-[12.5px] gap-[12.5px] pl-[11px]" : "mx-[11.5px] justify-center"} ${active === id ? "bg-[#cfe8f8] text-[#4f6579]" : "text-[#8c8e90] hover:bg-background"}`}><Ico I={Icon} className={active === id ? "text-[#465c6c]" : "text-[#9a9ba1]"} />{open && text}</Link>); })}
+        </div>
       </aside>
-      <div className="min-w-0" >
+      <div className="min-w-0 overflow-hidden rounded-r-[13px]">
+      {tab === "settings" ? <div style={{ zoom: K }}><ClassSettings c={c} /></div> : <>
       {tab === "weights" && <div className="flex items-start border-b border-[#ececec] pl-[13px]">
         <Link to="/teacher/class/$classId" params={{ classId: c.id }} search={{ tab: "gradebook" }} className="mt-[5.6px] flex h-[20.6px] shrink-0 items-center gap-[4.7px] whitespace-nowrap rounded-[4px] bg-[#4d4d4d] pl-[11px] pr-[10px] text-[8.5px] font-medium text-primary-foreground hover:brightness-110"><span className="grid size-[13px] place-items-center rounded-full bg-primary-foreground text-[#4a4a4a]"><ChevronLeft className="size-[9px]" strokeWidth={3.5} /></span>Back to Scores</Link>
         <span className="ml-[15.7px] h-[32.7px] border-b-2 border-[#4fb3e6] px-[2.8px] pt-[11.5px] text-[8.3px] leading-[10px] text-[#4fb3e6]">Weights</span>
@@ -114,7 +128,7 @@ function Manager({ c, mine }: { c: Section; mine: Section[] }) {
         {tab === "notifications" && <ClassNotifications c={c} list={list} roster={roster} />}
         {tab === "calendar" && <ClassCalendar c={c} list={list} />}
         {tab === "photos" && <ClassPhotos roster={roster} />}
-        {tab === "settings" && <ClassSettings c={c} count={roster.length} />}
+      </div></>}
       </div>
       </div>
       </div>

@@ -1,14 +1,14 @@
 import { Link } from "@tanstack/react-router";
 import { addDays, addMonths, format, getDay, getDaysInMonth, isSameDay, parseISO, startOfMonth, startOfWeek } from "date-fns";
-import { useState } from "react";
+import { Lock } from "lucide-react";
+import { useState, type ReactNode } from "react";
 import { LessonPlanEditor } from "@/components/teacher/LessonPlanEditor";
 import { blankPlan, plansOn, type LessonPlan } from "@/lib/lesson-plans";
 import { clockMinutes, fmtClock, meetingsOn } from "@/lib/scheduling";
 import { PersonPhoto } from "@/components/common/PersonPhoto";
 import { scoreOf } from "@/lib/gradebook";
-import { isoDay, useSchool, type Section } from "@/lib/school-store";
-import { classCode, teacherFull, today, type Assignment, type Student } from "@/lib/sis-data";
-import { termLabel } from "@/lib/terms";
+import { isoDay, useSchool, type ClassPrefs, type Section } from "@/lib/school-store";
+import { today, type Assignment, type Student } from "@/lib/sis-data";
 
 const h = "px-6 pb-3 pt-5 text-[20px] font-medium";
 
@@ -89,11 +89,62 @@ export function ClassPhotos({ roster }: { roster: Student[] }) {
   );
 }
 
-export function ClassSettings({ c, count }: { c: Section; count: number }) {
-  const rows: [string, string][] = [["Class", `${classCode(c.id)}: ${c.name}`], ["Teacher", c.teacherIds.map(teacherFull).join(", ") || "—"], ["Block", c.block || "—"], ["Room", c.room || "—"], ["Terms", c.terms.map(termLabel).join(", ")], ["Students", String(count)], ["Published to portals", c.published ? "Yes" : "No"]];
+/** A Veracross-style switch: 41 x 21, white thumb, teal when on, red when off. A locked one is set by the school and can't be changed. */
+function Switch({ on, locked, label, onChange }: { on: boolean; locked?: boolean; label: string; onChange?: (v: boolean) => void }) {
+  const bg = locked ? "bg-[#a6ebd9]" : on ? "bg-[#3aa595]" : "bg-[#e5473f]";
   return (
-    <div><h2 className={h}>Settings</h2>
-      <dl className="grid max-w-[640px] grid-cols-[170px_minmax(0,1fr)] gap-y-2 px-6 pb-4 text-[14px]">{rows.map(([k, v]) => <div key={k} className="contents"><dt className="text-vc-gray">{k}</dt><dd>{v}</dd></div>)}</dl>
-      <p className="px-6 pb-6 text-[13px] text-vc-gray">Class details are managed by an administrator. Class website options are under <Link to="/teacher/class/$classId" params={{ classId: c.id }} search={{ tab: "website" }} className="text-vc-link-strong hover:underline">Website</Link>.</p></div>
+    <button type="button" role="switch" aria-checked={on} aria-label={label} disabled={locked} onClick={() => onChange?.(!on)} className={`relative h-[21px] w-[41px] shrink-0 rounded-full ${bg} ${locked ? "cursor-default" : "cursor-pointer"}`}>
+      <span className={`absolute top-[2px] size-[17px] rounded-full bg-white shadow-[0_1px_2px_rgba(0,0,0,.3)] ${on ? "left-[22px]" : "left-[2px]"}`} />
+    </button>
+  );
+}
+/** One settings row, centred in a slot of the given height: label on the left, control right-aligned 74px from the card's edge. */
+function SettingRow({ label, height, dim, lock, children }: { label: string; height: number; dim?: boolean; lock?: boolean; children: ReactNode }) {
+  return (
+    <div style={{ height }} className="relative flex items-center pl-[42.5px] pr-[74px]">
+      <span className={`text-[13.2px] leading-[18px] ${dim ? "text-[#7f8892]" : "text-[#262626]"}`}>{label}</span>
+      <div className="ml-auto flex items-center">{children}</div>
+      {lock && <Lock aria-label="Set by your school" className="absolute right-[57px] size-[11px] text-[#4a4a4a]" strokeWidth={2.6} />}
+    </div>
+  );
+}
+function SettingCard({ title, last, children }: { title: string; last?: boolean; children: ReactNode }) {
+  return (
+    <section className={`rounded-[12px] border border-[#e6e6e6] bg-white pb-[15px] ${last ? "" : "mb-[17px]"}`}>
+      <h3 className="h-[39px] pl-[23.5px] pt-[18.5px] text-[16.7px] font-medium leading-[20px] text-[#2a2a2a]">{title}</h3>
+      {children}
+    </section>
+  );
+}
+function LabelInput({ label, value, onChange }: { label: string; value: string; onChange: (v: string) => void }) {
+  return (
+    <SettingRow label={label} height={57}>
+      <input aria-label={label} value={value} onChange={(e) => onChange(e.target.value)} className="absolute right-[74px] top-[11.5px] h-[33.5px] rounded-[6px] border border-[#dcdcdc] bg-white pl-[11.5px] pr-2 text-[13.2px] text-[#2a2a2a] shadow-[0_1px_2px_rgba(0,0,0,.06)] outline-none focus:border-[#9ec9e8]" style={{ left: "calc(50% - 25px)" }} />
+    </SettingRow>
+  );
+}
+/** Teacher Settings tab. Drawn in the screenshot's own pixels (the class page scales it), in a column that starts 16.5px right of the sidebar. */
+export function ClassSettings({ c }: { c: Section }) {
+  const { update } = useSchool();
+  const p = c.classPrefs ?? {};
+  const set = (patch: ClassPrefs) => update((s) => ({ ...s, sections: s.sections.map((x) => (x.id === c.id ? { ...x, classPrefs: { ...x.classPrefs, ...patch } } : x)) }));
+  return (
+    <div className="pb-[16px] pl-[16.5px] pr-[16px] pt-[16px]">
+      <SettingCard title="Students">
+        <SettingRow label="Display Students Page?" height={46} dim lock><Switch on locked label="Display Students Page?" /></SettingRow>
+        <LabelInput label="Students Page Label" value={p.studentsLabel ?? "Students"} onChange={(v) => set({ studentsLabel: v })} />
+      </SettingCard>
+      <SettingCard title="Attendance">
+        <SettingRow label="Display Attendance Page?" height={46} dim lock><Switch on locked label="Display Attendance Page?" /></SettingRow>
+        <LabelInput label="Attendance Page Label" value={p.attendanceLabel ?? "Attendance"} onChange={(v) => set({ attendanceLabel: v })} />
+        <SettingRow label="Treat Class Notes as Sensitive Data?" height={46}><Switch on={p.notesSensitive ?? true} label="Treat Class Notes as Sensitive Data?" onChange={(v) => set({ notesSensitive: v })} /></SettingRow>
+        <SettingRow label="Hide Sensitive Data by Default?" height={46}><Switch on={p.hideSensitive ?? false} label="Hide Sensitive Data by Default?" onChange={(v) => set({ hideSensitive: v })} /></SettingRow>
+        <SettingRow label="Hide Student Photos by Default?" height={45.5}><Switch on={p.hidePhotos ?? false} label="Hide Student Photos by Default?" onChange={(v) => set({ hidePhotos: v })} /></SettingRow>
+        <SettingRow label="Group Students by Cohort Status by Default?" height={46}><Switch on={p.groupByCohort ?? false} label="Group Students by Cohort Status by Default?" onChange={(v) => set({ groupByCohort: v })} /></SettingRow>
+      </SettingCard>
+      <SettingCard title="Gradebook" last>
+        <SettingRow label="Display Gradebook Page?" height={46} dim lock><Switch on locked label="Display Gradebook Page?" /></SettingRow>
+      </SettingCard>
+    </div>
   );
 }
