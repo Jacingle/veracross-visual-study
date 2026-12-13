@@ -34,6 +34,7 @@ import type { Department } from './departments';
 import type { LibraryRecord } from "./library";
 import { fullAddress, householdOf, type Household } from './households';
 import { add2728 } from './seed-2728';
+import { addMiddleSchool, middleSchoolClasses } from './seed-middle-school';
 import type { LessonPlan, Migration } from './lesson-plans';
 import { DEFAULT_DOC_LAYOUT, defaultPortals, type DocLayout, type PortalRec } from './axiom';
 
@@ -352,7 +353,16 @@ export function SchoolStoreProvider({ children }: { children: ReactNode }) {
     if (me?.role !== "admin" || s.impersonatorId || s.adminId) return;
     setS((x) => (x.sections.some((c) => c.id.endsWith("-2728")) ? x : add2728(x, BLANK_SITE)));
   }, [ready, connecting, s.sections, s.sessionId, s.users, s.impersonatorId, s.adminId]);
-  // The administrator's assignment-type colors are read by every page through categoryColor().
+
+  // The middle school courses and classes (seed-middle-school.ts) are added the same way, when none of them exist yet.
+  useEffect(() => {
+    if (!ready || connecting || !s.sessionId) return;
+    const have = new Set(s.sections.map((c) => c.id));
+    if (middleSchoolClasses().some((x) => have.has(x.id))) return;
+    const me = s.users.find((u) => u.id === s.sessionId);
+    if (me?.role !== "admin" || s.impersonatorId || s.adminId) return;
+    setS((x) => (middleSchoolClasses().some((c) => x.sections.some((y) => y.id === c.id)) ? x : addMiddleSchool(x, BLANK_SITE)));
+  }, [ready, connecting, s.sections, s.sessionId, s.users, s.impersonatorId, s.adminId]);  // The administrator's assignment-type colors are read by every page through categoryColor().
   useMemo(() => { setTypeColors(s.assignmentTypes); }, [s.assignmentTypes]);
   // The school name, logo and contact details are read by every portal through SCHOOL.
   useMemo(() => { applySchool(s.school); }, [s.school]);
