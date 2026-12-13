@@ -3,7 +3,7 @@
 // Everything here is pure: the review plan is built first and nothing changes until the plan is applied.
 import { hasRole, loginName, rolesOf, validateUser, type Role, type User } from "./auth-rules";
 import { csvText, publishingError } from "./admin-tools";
-import { yearStartFor } from "./terms";
+import { fullYearTerms, yearStartFor } from "./terms";
 import { fullAddress, householdTitle, membersOf, newHouseholdId, setMembers, validateHousehold, type Household } from "./households";
 import type { CourseDef, Section } from "./school-store";
 
@@ -259,17 +259,18 @@ export function applyCourses(courses: CourseDef[], plan: Plan<CoursePayload>): C
 
 // Classes -------------------------------------------------------------------
 export type ClassPayload = { section: Section; isNew: boolean };
-const termId = (year: number, t: string) => `${year}-S${t}`;
+const termId = (year: number, t: string) => `${year}-${t.length === 1 ? `S${t}` : t}`;
 
 export function parseTerms(text: string, year: number): { terms: string[] } | { error: string } {
   const out: string[] = [];
+  const all = fullYearTerms(String(year));
   for (const raw of text.split(/[;|,/\s]+/).filter(Boolean)) {
     const full = /^(full|year|fy|both|all)$/i.test(raw);
-    const m = /^(\d{4})-?S([12])$/i.exec(raw) ?? /^S?([12])$/i.exec(raw);
-    if (full) out.push(termId(year, "1"), termId(year, "2"));
-    else if (m && m.length === 3) out.push(`${m[1]}-S${m[2]}`);
-    else if (m) out.push(termId(year, m[1]!));
-    else return { error: `Term "${raw}" should be S1, S2, or like ${year}-S1.` };
+    const m = /^(\d{4})-?([ST][1-3])$/i.exec(raw) ?? /^([ST]?)([1-3])$/i.exec(raw);
+    if (full) out.push(...all);
+    else if (m && /^\d{4}$/.test(m[1]!)) out.push(`${m[1]}-${m[2]!.toUpperCase()}`);
+    else if (m) out.push(`${year}-${(m[1] || (all[0]?.includes("-T") ? "T" : "S")).toUpperCase()}${m[2]}`);
+    else return { error: `Term "${raw}" should be S1, S2, T1, T2, T3, or like ${year}-S1.` };
   }
   return { terms: [...new Set(out)].sort() };
 }

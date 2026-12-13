@@ -11,7 +11,7 @@ import { enrollmentPeople } from "@/lib/class-records";
 import { blockRequired, setForTerm } from "@/lib/schedule-review";
 import { pageHead } from "@/lib/head";
 import { useSchool } from "@/lib/school-store";
-import { schoolYears, termLabel } from "@/lib/terms";
+import { currentYearId, schoolYears, termLabel } from "@/lib/terms";
 
 export const Route = createFileRoute("/admin/auto-scheduler")({
   head: () => pageHead("Axiom · Auto Scheduler", "Collect course requests, build a scenario with constraints, run the scheduler, review the results and apply them."),
@@ -26,7 +26,7 @@ function AutoScheduler() {
   const { users, sections, courses, schedulingSets, scheduleReview, scheduler, update } = useSchool();
   const data = scheduler ?? EMPTY;
   const years = schoolYears();
-  const [year, setYear] = useState(years[1]?.id ?? years[0]?.id ?? "");
+  const [year, setYear] = useState(currentYearId(years));
   const [tab, setTab] = useState<"requests" | "scenarios" | "review">("requests");
   const [scenarioId, setScenarioId] = useState("");
   const [confirming, setConfirming] = useState(false);

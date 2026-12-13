@@ -10,7 +10,7 @@ import { DepartmentSelect } from "@/components/admin/DepartmentSelect";
 import { teacherFull } from "@/lib/sis-data";
 import { useRecordWindow } from "@/lib/record-window";
 import { useSchool, yearLabel, type CourseDef } from "@/lib/school-store";
-import { classStatus, schoolYears, termLabel } from "@/lib/terms";
+import { classStatus, currentYearId, schoolYears, termLabel } from "@/lib/terms";
 import { pageHead } from "@/lib/head";
 
 export const Route = createFileRoute("/admin/courses/")({
@@ -25,7 +25,7 @@ function Courses() {
   const { courses, sections, courseFlags, update } = useSchool();
   const openRecord = useRecordWindow();
   const years = schoolYears();
-  const [year, setYear] = useState(years[1]?.id ?? years[0]?.id ?? "");
+  const [year, setYear] = useState(currentYearId(years));
   const [q, setQ] = useState("");
   const [classQuery, setClassQuery] = useState("");
   const [portalFilter, setPortalFilter] = useState("");

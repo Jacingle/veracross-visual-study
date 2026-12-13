@@ -10,7 +10,7 @@ import { RoomSelect } from "@/components/admin/RoomSelect";
 import { enrollmentPeople, validateClassRecord } from "@/lib/class-records";
 import { makeSectionId } from "@/lib/course-records";
 import { BLANK_SITE, useSchool, type Section } from "@/lib/school-store";
-import { classStatus, schoolYears } from "@/lib/terms";
+import { classStatus, currentYearId, schoolYears, termModes, termsForMode } from "@/lib/terms";
 import { pageHead } from "@/lib/head";
 
 export const Route = createFileRoute("/admin/class/new")({
@@ -27,8 +27,8 @@ function NewClass() {
   const { course: courseParam } = Route.useSearch();
   const nav = useNavigate();
   const years = schoolYears();
-  const [year, setYear] = useState(years[1]?.id ?? years[0]?.id ?? "");
-  const [mode, setMode] = useState<"FY" | "S1" | "S2">("FY");
+  const [year, setYear] = useState(currentYearId(years));
+  const [mode, setMode] = useState<string>("FY");
   const [courseNo, setCourseNo] = useState(courseParam && courses.some((c) => c.id === courseParam) ? courseParam : "");
   const [code, setCode] = useState("");
   const [description, setDescription] = useState("");
@@ -42,7 +42,7 @@ function NewClass() {
   const nameOf = (id: string) => { const u = users.find((x) => x.personId === id); return u ? `${u.last}, ${u.preferred || u.first}` : id; };
   const openPerson = (id: string) => { const u = users.find((x) => x.personId === id); if (u) nav({ to: "/admin/users", search: { q: u.email } }); };
   const course = courses.find((c) => c.id === courseNo);
-  const terms = mode === "FY" ? [`${year}-S1`, `${year}-S2`] : [`${year}-${mode}`];
+  const terms = termsForMode(year, mode);
   const pickCourse = (ids: string[]) => { const id = ids[0] ?? ""; setCourseNo(id); const c = courses.find((x) => x.id === id); if (c && !description.trim()) setDescription(c.name); };
   const add = () => {
     if (!course) { toast.error("Choose a course."); return; }
@@ -77,7 +77,7 @@ function NewClass() {
         </div>
         <div>
           <AxField label="School Year" required><select aria-label="School year" className={axInput} value={year} onChange={(e) => setYear(e.target.value)}>{years.map((y) => <option key={y.id} value={y.id}>{y.label}</option>)}</select></AxField>
-          <AxField label="Terms"><select aria-label="Terms" className={axInput} value={mode} onChange={(e) => setMode(e.target.value as "FY" | "S1" | "S2")}><option value="FY">Full Year (S1 + S2)</option><option value="S1">Semester 1 only</option><option value="S2">Semester 2 only</option></select></AxField>
+          <AxField label="Terms"><select aria-label="Terms" className={axInput} value={mode} onChange={(e) => setMode(e.target.value)}>{termModes(year).map((m) => <option key={m.value} value={m.value}>{m.value === "FY" ? m.label : `${m.label} only`}</option>)}</select></AxField>
           <AxField label="Room"><RoomSelect value={room} onChange={setRoom} /></AxField>
           <AxField label="Status" required><div className={`${axInput} flex items-center bg-vc-panel`}>{STATUS[classStatus(terms)]}</div></AxField>
         </div>

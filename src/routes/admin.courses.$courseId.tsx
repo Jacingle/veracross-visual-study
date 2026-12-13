@@ -9,7 +9,7 @@ import { EXTRA, ME_STUDENT, STUDENTS, TEACHERS, teacherFull } from "@/lib/sis-da
 import { defaultWeights, letterFor, weightedAverage } from "@/lib/grading";
 import { scoreOf } from "@/lib/gradebook";
 import { rosterOf, useSchool, useSection, useSectionAssignments, type Section } from "@/lib/school-store";
-import { classStatus, schoolYears } from "@/lib/terms";
+import { classStatus, currentYearId, modeOfTerms, schoolYears, termModes, termsForMode, termsSummary } from "@/lib/terms";
 import { AdvancedSearch, type SearchRow } from "@/components/admin/AdvancedSearch";
 import { DateField } from "@/components/common/DateField";
 import { PersonField } from "@/components/admin/PersonField";
@@ -49,9 +49,9 @@ function Editor({ c }: { c: Section }) {
   const f = courseFlags[c.id] ?? {};
   const w = weights[c.id] ?? [];
   const years = schoolYears();
-  const year = d.terms[0]?.split("-")[0] ?? years[1]?.id ?? years[0]?.id ?? "";
-  const termMode = d.terms.length === 2 ? "FY" : d.terms[0]?.endsWith("S2") ? "S2" : "S1";
-  const setTerms = (y: string, m: string) => setD({ ...d, terms: m === "FY" ? [`${y}-S1`, `${y}-S2`] : [`${y}-${m}`] });
+  const year = d.terms[0]?.split("-")[0] ?? currentYearId(years);
+  const termMode = modeOfTerms(d.terms);
+  const setTerms = (y: string, m: string) => setD({ ...d, terms: termsForMode(y, m) });
   const faculty = enrollmentPeople(users, "teacher");
   const courseRecord = courses.find((x) => x.id === c.courseNo);
   const schedule = schedulingSets.find((s) => s.id === d.scheduleSetId);
@@ -119,7 +119,7 @@ function Editor({ c }: { c: Section }) {
             </div>
             <div>
               <AxField label="School Year" required dirty={d.terms.join() !== c.terms.join()}><select aria-label="School year" className={axInput} value={year} onChange={(e) => setTerms(e.target.value, termMode)}>{years.map((y) => <option key={y.id} value={y.id}>{y.label}</option>)}</select></AxField>
-              <AxField label="Terms" dirty={d.terms.join() !== c.terms.join()}><select aria-label="Terms" className={axInput} value={termMode} onChange={(e) => setTerms(year, e.target.value)}><option value="FY">Full Year (S1 + S2)</option><option value="S1">Semester 1 only</option><option value="S2">Semester 2 only</option></select></AxField>
+              <AxField label="Terms" dirty={d.terms.join() !== c.terms.join()}><select aria-label="Terms" className={axInput} value={termMode} onChange={(e) => setTerms(year, e.target.value)}>{termModes(year).map((m) => <option key={m.value} value={m.value}>{m.value === "FY" ? m.label : `${m.label} only`}</option>)}</select></AxField>
               <AxField label="Section" dirty={d.section !== c.section}><input aria-label="Section identifier" className={axInput} value={d.section} onChange={(e) => setD({ ...d, section: e.target.value })} /></AxField>
             </div>
             <div>
@@ -168,7 +168,7 @@ function Editor({ c }: { c: Section }) {
             <div>
               <AxField label="Scheduling Set"><select aria-label="Scheduling set (schedule tab)" className={axInput} value={d.scheduleSetId ?? ""} onChange={(e) => setD({ ...d, scheduleSetId: e.target.value || undefined, scheduleBlockId: undefined, block: "" })}><option value="">Manual timetable</option>{schedulingSets.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}</select></AxField>
               <AxField label="Block group"><div className={`${axInput} flex items-center bg-vc-panel`}>{schedule?.name ?? "<Default>"}</div></AxField>
-              <AxField label="Terms"><div className={`${axInput} flex items-center bg-vc-panel`}>{termMode === "FY" ? "Full Year (S1 + S2)" : termMode === "S1" ? "Semester 1" : "Semester 2"}</div></AxField>
+              <AxField label="Terms"><div className={`${axInput} flex items-center bg-vc-panel`}>{termsSummary(d.terms)}</div></AxField>
             </div>
             <div>
           <Row l="Block">{schedule ? <select aria-label="Class block" className={inp} value={d.scheduleBlockId ?? ''} onChange={(e) => { const b = schedule.blocks.find((x) => x.id === e.target.value); if (b) { const ms = schedule.meetings ? blockMeetings(schedule, b.id) : []; setD({ ...d, scheduleBlockId: b.id, block: b.name, days: schedule.meetings ? [...new Set(ms.map((m) => m.day))] : b.days, time: ms[0] ? `${ms[0].start}–${ms[0].end}` : `${b.start}–${b.end}` }); } }}><option value="">— choose —</option>{schedule.blocks.map((b) => <option key={b.id} value={b.id}>{b.name}{!schedule.meetings && ` · ${b.start}–${b.end}`}</option>)}</select> : <input aria-label="Class block" className={inp} value={d.block} onChange={(e) => setD({ ...d, block: e.target.value })} />}</Row>

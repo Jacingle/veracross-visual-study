@@ -9,7 +9,7 @@ import { pageHead } from "@/lib/head";
 import { blockMeetings } from "@/lib/scheduling";
 import { useRooms } from "@/lib/use-rooms";
 import { useSchool, yearLabel, type Section } from "@/lib/school-store";
-import { classStatus, schoolYears, yearStartFor } from "@/lib/terms";
+import { classStatus, modeOfTerms, schoolYears, yearStartFor } from "@/lib/terms";
 
 export const Route = createFileRoute("/admin/section-info")({
   head: () => pageHead("Axiom · Set Section Info", "Set the teacher, room and block of many class sections from one list."),
@@ -89,7 +89,7 @@ function SectionInfo() {
   const rows = useMemo(() => {
     const n = q.trim().toLowerCase();
     return sections
-      .filter((c) => (year === "all" || c.terms[0]?.split("-")[0] === year) && (term === "all" || (term === "FY" ? c.terms.length === 2 : c.terms.length === 1 && c.terms[0]!.endsWith(term))) && (status === "all" || classStatus(c.terms) === status))
+      .filter((c) => (year === "all" || c.terms[0]?.split("-")[0] === year) && (term === "all" || (term === "FY" ? modeOfTerms(c.terms) === "FY" : c.terms.length === 1 && c.terms[0]!.endsWith(`-${term}`))) && (status === "all" || classStatus(c.terms) === status))
       .filter((c) => !n || `${courseName(c)} ${c.id} ${c.code} ${c.courseNo} ${c.section} ${nameOf(c.teacherIds[0] ?? "")} ${c.room} ${c.block}`.toLowerCase().includes(n))
       .sort((a, b) => courseName(a).localeCompare(courseName(b)) || a.courseNo.localeCompare(b.courseNo, "en", { numeric: true }) || a.section.localeCompare(b.section, "en", { numeric: true }));
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -137,7 +137,7 @@ function SectionInfo() {
         </div>
         {showFilter && <div className="flex flex-wrap items-end gap-4 border-b border-vc-line bg-vc-panel px-3 py-2 text-[14px]">
           <label className="grid gap-1">School year<select aria-label="School year" value={year} onChange={(e) => setYear(e.target.value)} className="h-8 border border-vc-line bg-background px-2"><option value="all">All years</option>{years.map((y) => <option key={y} value={y}>{yearLabel(y)}</option>)}</select></label>
-          <label className="grid gap-1">Terms<select aria-label="Terms" value={term} onChange={(e) => setTerm(e.target.value)} className="h-8 border border-vc-line bg-background px-2"><option value="all">All terms</option><option value="FY">Full year</option><option value="S1">Semester 1</option><option value="S2">Semester 2</option></select></label>
+          <label className="grid gap-1">Terms<select aria-label="Terms" value={term} onChange={(e) => setTerm(e.target.value)} className="h-8 border border-vc-line bg-background px-2"><option value="all">All terms</option><option value="FY">Full year</option>{[...new Set(schoolYears().flatMap((y) => y.terms.map((t) => t.short)))].sort().map((t) => <option key={t} value={t}>{t.startsWith("T") ? `Trimester ${t.slice(1)}` : `Semester ${t.slice(1)}`}</option>)}</select></label>
           <label className="grid gap-1">Status<select aria-label="Status" value={status} onChange={(e) => setStatus(e.target.value)} className="h-8 border border-vc-line bg-background px-2"><option value="all">Any status</option><option value="current">Current</option><option value="future">Future</option><option value="past">Past</option></select></label>
           <label className="grid gap-1">Scheduling set<select aria-label="Scheduling set" value={blockSet?.id ?? ""} onChange={(e) => setSetPick(e.target.value)} className="h-8 border border-vc-line bg-background px-2">{!schedulingSets.length && <option value="">None made yet</option>}{schedulingSets.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}</select></label>
           <button type="button" onClick={() => { setYear(String(yearStartFor(new Date()))); setTerm("all"); setStatus("all"); setSetPick(""); }} className="pb-1.5 text-vc-link-strong hover:underline">Reset</button>

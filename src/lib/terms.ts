@@ -8,22 +8,70 @@ const d = (y: number, m: number, day: number) => new Date(y, m - 1, day);
 /** Academic year containing `date`: Aug 1 starts a new year. */
 export const yearStartFor = (date: Date) => (date.getMonth() >= 7 ? date.getFullYear() : date.getFullYear() - 1);
 
+export type TermStructure = "semesters" | "trimesters";
+/** A school year as an administrator saves it. Dates are yyyy-MM-dd. */
+export type YearDef = { id: string; structure: TermStructure; terms: { id: string; label: string; short: string; start: string; mid: string; end: string }[] };
+
+/** Years from here to the first year the school used the app are always listed; 2023-24 to 2025-26 are trimester years until changed. */
+export const FIRST_YEAR = 2023;
+const TRIMESTER_YEARS = new Set([2023, 2024, 2025]);
+let saved: YearDef[] = [];
+/** The school's saved years and terms. Anything not saved here falls back to the standard calendar. */
+export const setSchoolYears = (list: YearDef[] | undefined) => { saved = list ?? []; };
+export const savedYears = () => saved;
+
+const iso = (x: Date) => `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, "0")}-${String(x.getDate()).padStart(2, "0")}`;
+const parse = (v: string) => { const [y, m, dd] = v.split("-").map(Number); return new Date(y!, (m ?? 1) - 1, dd ?? 1); };
+const NAMES = ["Trimester 1", "Trimester 2", "Trimester 3"];
+/** The standard calendar for a year in the given structure. */
+export function defaultYearDef(start: number, structure: TermStructure = TRIMESTER_YEARS.has(start) ? "trimesters" : "semesters"): YearDef {
+  const id = String(start);
+  const row = (short: string, label: string, a: Date, m: Date, e: Date) => ({ id: `${id}-${short}`, label, short, start: iso(a), mid: iso(m), end: iso(e) });
+  return structure === "trimesters"
+    ? { id, structure, terms: [row("T1", NAMES[0]!, d(start, 8, 25), d(start, 10, 6), d(start, 11, 21)), row("T2", NAMES[1]!, d(start, 12, 1), d(start + 1, 1, 26), d(start + 1, 3, 6)), row("T3", NAMES[2]!, d(start + 1, 3, 9), d(start + 1, 4, 24), d(start + 1, 6, 5))] }
+    : { id, structure, terms: [row("S1", "Semester 1", d(start, 8, 25), d(start, 10, 24), d(start + 1, 1, 16)), row("S2", "Semester 2", d(start + 1, 1, 20), d(start + 1, 3, 27), d(start + 1, 6, 5))] };
+}
+
 export function makeYear(start: number): SchoolYear {
   const id = String(start);
   const label = `${start}-${String((start + 1) % 100).padStart(2, "0")}`;
-  return {
-    id, label,
-    terms: [
-      { id: `${id}-S1`, yearId: id, label: "Semester 1", short: "S1", start: d(start, 8, 25), mid: d(start, 10, 24), end: d(start + 1, 1, 16) },
-      { id: `${id}-S2`, yearId: id, label: "Semester 2", short: "S2", start: d(start + 1, 1, 20), mid: d(start + 1, 3, 27), end: d(start + 1, 6, 5) },
-    ],
-  };
+  const def = saved.find((y) => y.id === id) ?? defaultYearDef(start);
+  return { id, label, terms: def.terms.map((t) => ({ id: t.id, yearId: id, label: t.label, short: t.short, start: parse(t.start), mid: parse(t.mid), end: parse(t.end) })) };
+}
+/** The first problem with a year's term dates, or null. Dates are yyyy-MM-dd, so they compare as text. */
+export function validateYearDef(y: YearDef): string | null {
+ let prevEnd = '';
+ for (const t of y.terms) {
+  if (!t.start || !t.mid || !t.end) return `Set every date for ${t.label}.`;
+  if (t.end <= t.start) return `${t.label} must end after it starts.`;
+  if (t.mid < t.start || t.mid > t.end) return `The mid-term date of ${t.label} must fall inside the term.`;
+  if (prevEnd && t.start <= prevEnd) return `${t.label} must start after the term before it ends.`;
+  prevEnd = t.end;
+ }
+ return null;
 }
 
-/** Last year, this year and next year relative to `date`. */
-export const schoolYears = (date: Date = new Date()) => [-1, 0, 1].map((o) => makeYear(yearStartFor(date) + o));
+export const yearDef = (start: number): YearDef => saved.find((y) => y.id === String(start)) ?? defaultYearDef(start);
+
+/** Every school year the school has: from 2023-24, through next year, plus any year added. Oldest first. */
+export function schoolYears(date: Date = new Date()): SchoolYear[] {
+  const first = Math.min(FIRST_YEAR, ...saved.map((y) => Number(y.id)));
+  const last = Math.max(yearStartFor(date) + 1, ...saved.map((y) => Number(y.id)));
+  return Array.from({ length: last - first + 1 }, (_, i) => makeYear(first + i));
+}
+/** The school year containing `date`, or the nearest one listed. */
+export const currentYearId = (years: SchoolYear[], date: Date = new Date()) => (years.find((y) => y.id === String(yearStartFor(date))) ?? years[years.length - 1])?.id ?? "";
+export const yearIdOf = (termId: string) => termId.split("-")[0] ?? "";
+/** The ids of every term in a school year (what a full-year class meets in). */
+export const fullYearTerms = (yearId: string) => makeYear(Number(yearId)).terms.map((t) => t.id);
 export const termById = (id: string): Term | undefined => makeYear(Number(id.split("-")[0])).terms.find((t) => t.id === id);
 export const termLabel = (id: string) => { const t = termById(id); return t ? `${makeYear(Number(t.yearId)).label} ${t.label}` : id; };
+/** A set of term ids as one word: Full year when it is every term of the year, otherwise the terms' names. */
+export const termsSummary = (ids: string[]) => { const y = yearIdOf(ids[0] ?? ""); const all = fullYearTerms(y); return ids.length > 1 && all.every((t) => ids.includes(t)) ? "Full Year" : ids.map((i) => termById(i)?.label ?? i).join(", "); };
+/** The "Terms" choices for a class in a year: the full year, or just one term. */
+export const termModes = (yearId: string) => [{ value: "FY", label: `Full Year (${makeYear(Number(yearId)).terms.map((t) => t.short).join(" + ")})` }, ...makeYear(Number(yearId)).terms.map((t) => ({ value: t.short, label: t.label }))];
+export const termsForMode = (yearId: string, mode: string) => (mode === "FY" ? fullYearTerms(yearId) : [`${yearId}-${mode}`]);
+export const modeOfTerms = (ids: string[]) => { const y = yearIdOf(ids[0] ?? ""); return ids.length > 1 && fullYearTerms(y).every((t) => ids.includes(t)) ? "FY" : (ids[0] ?? "").split("-")[1] ?? "FY"; };
 
 export type ClassStatus = "current" | "future" | "past";
 /** Current if today falls in one of its terms (or between two of them); future if every term is ahead; otherwise past. */

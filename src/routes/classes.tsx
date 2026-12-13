@@ -1,14 +1,14 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { BarChart3, Check, Clock } from "lucide-react";
+import { BarChart3, Check, ChevronDown, Clock } from "lucide-react";
 import { useState, type ComponentType, type ReactNode } from "react";
 import { toast } from "sonner";
 import { PortalShell, StudentTabs } from "@/components/portal/PortalShell";
 import { ClassRow } from "@/components/portal/ClassRow";
 import { SproutLine } from "@/components/portal/icons";
 import { teacher, today } from "@/lib/sis-data";
-import { useMySections } from "@/lib/school-store";
+import { useMySections, yearLabel } from "@/lib/school-store";
 import { Button } from "@/components/ui/button";
-import { termById } from "@/lib/terms";
+import { termById, yearIdOf } from "@/lib/terms";
 import { pageHead } from "@/lib/head";
 
 export const Route = createFileRoute("/classes")({
@@ -40,11 +40,15 @@ function Overview() {
   const allClasses = useMySections();
   // Attendance reports are only offered for the two semesters (for now).
   // One Semester 1 and one Semester 2 report, for the current school year only (no repeats).
-  const sem = [...new Set(allClasses.flatMap((c) => c.terms))].filter((id) => /-S[12]$/.test(id));
+  const sem = [...new Set(allClasses.flatMap((c) => c.terms))].filter((id) => !!termById(id));
   const nowTerm = sem.map(termById).find((t) => t && +t.start <= +today() && +today() <= +t.end);
   const year = nowTerm?.yearId ?? sem.map(termById).flatMap((t) => (t ? [t.yearId] : [])).sort().pop();
   const terms = sem.filter((id) => termById(id)?.yearId === year).sort();
   const mine = allClasses.filter((c) => c.status === ({ Active: "current", Future: "future", Past: "past" } as const)[tab]);
+  // Future and Past classes are listed under their school year: nearest year first. Each year folds up when its header is pressed.
+  const [folded, setFolded] = useState<Set<string>>(new Set());
+  const groups = [...new Set(mine.map((c) => yearIdOf(c.terms[0] ?? "")))].sort((a, b) => (tab === "Past" ? b.localeCompare(a) : a.localeCompare(b)))
+    .map((year) => ({ year, label: yearLabel(year), list: mine.filter((c) => yearIdOf(c.terms[0] ?? "") === year) }));
   const started = (id: string) => { const t = termById(id); return !t || +t.start <= +today(); };
   return (
     <PortalShell portal="student">
@@ -79,7 +83,14 @@ function Overview() {
       </div>
       <div className="px-6 pb-8 pt-[21px]">
         {mine.length ? <>
-          {mine.map((c) => <ClassRow key={c.id} c={c} variant="overview" />)}
+          {tab === "Active" ? mine.map((c) => <ClassRow key={c.id} c={c} variant="overview" />) : groups.map((g) => (
+            <section key={g.year}>
+              <button type="button" aria-expanded={!folded.has(g.year)} onClick={() => setFolded((f) => { const n = new Set(f); if (n.has(g.year)) n.delete(g.year); else n.add(g.year); return n; })}
+                className="flex h-[39px] w-full items-center gap-2 border-b border-vc-line pb-[3px] text-left text-[24px] font-light leading-9 text-foreground/90">
+                <ChevronDown aria-hidden className={`size-[18px] text-vc-gray transition-transform ${folded.has(g.year) ? "-rotate-90" : ""}`} strokeWidth={1.5} />{g.label}
+              </button>
+              {!folded.has(g.year) && <div className="pb-4 pt-[6px]">{g.list.map((c) => <ClassRow key={c.id} c={c} variant="overview" />)}</div>}
+            </section>))}
         </>
           :<p className="py-12 text-center text-[14px] text-muted-foreground">No {tab.toLowerCase()} classes to display.</p>}
       </div>

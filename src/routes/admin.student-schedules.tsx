@@ -11,7 +11,7 @@ import { enrollmentPeople } from "@/lib/class-records";
 import { blockTimes, changeSection, enrollStudent, placementFor, reviewStudent, sectionsInYear, withdrawStudent, type ReviewSection, type StudentReview } from "@/lib/schedule-review";
 import { useSchool } from "@/lib/school-store";
 import { teacherFull } from "@/lib/sis-data";
-import { schoolYears, termLabel } from "@/lib/terms";
+import { currentYearId, schoolYears, termLabel } from "@/lib/terms";
 import { pageHead } from "@/lib/head";
 
 export const Route = createFileRoute("/admin/student-schedules")({
@@ -28,7 +28,7 @@ function StudentSchedules() {
   const { users, sections, schedulingSets, scheduleReview, update } = useSchool();
   const settings = useMemo(() => scheduleReview ?? {}, [scheduleReview]);
   const years = schoolYears();
-  const [year, setYear] = useState(years[1]?.id ?? years[0]?.id ?? "");
+  const [year, setYear] = useState(currentYearId(years));
   const [pick, setPick] = useState("");
   const [q, setQ] = useState("");
   const [onlyErrors, setOnlyErrors] = useState(false);

@@ -7,7 +7,7 @@ export { useSchool } from "./school-context";
 import { format, parseISO } from "date-fns";
 import { canImpersonate, findLogin, hasRole, isRoleName, loginBlocked, parentViewing, portalsFor, rolesOf, userExists, type Role, type User } from "./auth-rules";
 import { ALL_ASSIGNMENTS, ALL_SECTIONS, applySchool, EXTRA, MESSAGES, SEED_USERS, studentById, teacherRoster, today, type Assignment, type Category, type Course, type SchoolInfo, type Student } from "./sis-data";
-import { classStatus, makeYear, yearStartFor, type ClassStatus } from "./terms";
+import { classStatus, makeYear, setSchoolYears, yearStartFor, type ClassStatus, type YearDef } from "./terms";
 import { scoreOf } from "./gradebook";
 import { defaultWeights, weightedAverage } from "./grading";
 import campus from "@/assets/campus-bg.jpg";
@@ -132,6 +132,8 @@ export type State = {
   rooms?: Room[];
   /** Departments (subjects) courses belong to. Until an administrator changes them, the default list (see departments.ts) applies. */
   departments?: Department[];
+  /** School years an administrator has set up or changed (structure and term dates). Years not listed use the standard calendar. */
+  schoolYears?: YearDef[];
   /** Family homes: address, home phone and which students and parents live there (see households.ts). */
   households?: Household[];
   /** Axiom workspaces: personal and shared folders of bookmarks and reports. */
@@ -372,6 +374,8 @@ export function SchoolStoreProvider({ children }: { children: ReactNode }) {
   const signedIn = s.users.find((u) => u.id === s.sessionId && u.active) ?? null;
   const activeRole: Role | null = signedIn && s.activeRole && rolesOf(signedIn).includes(s.activeRole) ? s.activeRole : signedIn?.role ?? null;
   const user = signedIn ? { ...signedIn, role: activeRole ?? signedIn.role } : null;
+  // The school's own years and term dates replace the standard calendar everywhere (terms.ts reads them).
+  setSchoolYears(s.schoolYears);
   const value = useMemo<SchoolContextValue>(() => ({
     ...s, ready, connecting, update,
     retryConnection: () => { void refresh(false).then(() => setConnecting(!baseRef.current && !!tokenRef.current)); },
