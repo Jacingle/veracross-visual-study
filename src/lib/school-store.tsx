@@ -34,7 +34,7 @@ import type { Department } from './departments';
 import type { LibraryRecord } from "./library";
 import { fullAddress, householdOf, type Household } from './households';
 import { add2728 } from './seed-2728';
-import { addMiddleSchool, middleSchoolClasses } from './seed-middle-school';
+import { addMiddleSchool, cpaToBottom, middleSchoolClasses } from './seed-middle-school';
 import type { LessonPlan, Migration } from './lesson-plans';
 import { DEFAULT_DOC_LAYOUT, defaultPortals, type DocLayout, type PortalRec } from './axiom';
 
@@ -354,6 +354,13 @@ export function SchoolStoreProvider({ children }: { children: ReactNode }) {
     setS((x) => (x.sections.some((c) => c.id.endsWith("-2728")) ? x : add2728(x, BLANK_SITE)));
   }, [ready, connecting, s.sections, s.sessionId, s.users, s.impersonatorId, s.adminId]);
 
+  // Creative and Performing Arts go to the bottom of the course ranking (once; see cpaToBottom).
+  useEffect(() => {
+    if (!ready || connecting || !s.sessionId || cpaToBottom(s.courses) === s.courses) return;
+    const me = s.users.find((u) => u.id === s.sessionId);
+    if (me?.role !== "admin" || s.impersonatorId || s.adminId) return;
+    setS((x) => ({ ...x, courses: cpaToBottom(x.courses) }));
+  }, [ready, connecting, s.courses, s.sessionId, s.users, s.impersonatorId, s.adminId]);
   // The middle school courses and classes (seed-middle-school.ts) are added the same way, when none of them exist yet.
   useEffect(() => {
     if (!ready || connecting || !s.sessionId) return;

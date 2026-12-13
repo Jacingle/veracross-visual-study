@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { addMiddleSchool, middleSchoolClasses } from "./seed-middle-school";
+import { addMiddleSchool, cpaToBottom, middleSchoolClasses } from "./seed-middle-school";
 import type { State } from "./school-store";
 
 const site = { bg: "none" as const, color: "#000", photo: "", sections: [], pages: [] };
@@ -31,4 +31,17 @@ describe("middle school courses and classes", () => {
     expect(out.courseFlags["course:3"]).toEqual({ report: true, transcript: true, gpa: true, request: true, archive: false });
   });
   it("lists the same classes every time", () => { expect(middleSchoolClasses()).toHaveLength(128); });
+  it("ranks the Creative and Performing Arts courses last", () => {
+    const ids = out.courses.map((c) => c.id);
+    expect(ids.slice(-27).sort()).toEqual(["14", "15", "16", "17", "18", "19", "20", "21", "22", "23", "24", "25", "26", "27", "28", "29", "30", "31", "32", "33", "34", "35", "36", "37", "38", "66", "67"].sort());
+    expect(ids[0]).toBe("42");
+  });
+  it("moves already-added ones to the bottom once, and leaves a hand-set ranking alone", () => {
+    const old = [...out.courses.filter((c) => c.dept === "Creative and Performing Arts"), ...out.courses.filter((c) => c.dept !== "Creative and Performing Arts")];
+    const first = old.findIndex((c) => c.id === "38");
+    const before = [...old.slice(0, first + 1), ...old.slice(first + 1)];
+    expect(cpaToBottom(before)).not.toBe(before);
+    const moved = cpaToBottom(before);
+    expect(cpaToBottom(moved)).toBe(moved);
+  });
 });

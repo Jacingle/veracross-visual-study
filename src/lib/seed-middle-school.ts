@@ -100,7 +100,9 @@ export function middleSchoolClasses() {
 export function addMiddleSchool(s: State, blankSite: Section["website"]): State {
   const haveCourse = new Set(s.courses.map((c) => c.id));
   const haveClass = new Set(s.sections.map((c) => c.id));
-  const courses: CourseDef[] = MIDDLE_SCHOOL.filter((r) => !haveCourse.has(r.code)).map((r) => ({ id: r.code, name: r.name, type: r.advisory ? "ADVISORY" : "ACADEMIC", dept: r.dept, credits: r.advisory ? 0 : 1, description: "" }));
+  // Creative and Performing Arts go last in the course ranking; everything else keeps the order given.
+  const ranked = [...MIDDLE_SCHOOL.filter((r) => r.dept !== CPA), ...MIDDLE_SCHOOL.filter((r) => r.dept === CPA)];
+  const courses: CourseDef[] = ranked.filter((r) => !haveCourse.has(r.code)).map((r) => ({ id: r.code, name: r.name, type: r.advisory ? "ADVISORY" : "ACADEMIC", dept: r.dept, credits: r.advisory ? 0 : 1, description: "" }));
   const byCode = new Map(MIDDLE_SCHOOL.map((r) => [r.code, r]));
   const sections: Section[] = [];
   for (const x of middleSchoolClasses()) {
@@ -114,4 +116,13 @@ export function addMiddleSchool(s: State, blankSite: Section["website"]): State 
   const courseFlags = { ...s.courseFlags };
   for (const c of courses) courseFlags[`course:${c.id}`] = { ...FLAGS };
   return { ...s, ...(departments ? { departments } : {}), courses: [...s.courses, ...courses], sections: [...s.sections, ...sections], courseFlags };
+}
+
+/** The new Creative and Performing Arts courses, moved to the bottom of the course ranking, where the first version of the seed left them just before English. Only does that while they are still there, so a ranking set by hand afterwards is never undone. */
+export function cpaToBottom(courses: CourseDef[]): CourseDef[] {
+  const ids = new Set(MIDDLE_SCHOOL.filter((r) => r.dept === CPA).map((r) => r.code));
+  const at = courses.findIndex((c) => c.id === "38");
+  if (at < 0 || courses[at + 1]?.id !== "42") return courses;
+  const moved = courses.filter((c) => ids.has(c.id));
+  return [...courses.filter((c) => !ids.has(c.id)), ...moved];
 }
