@@ -291,7 +291,9 @@ export function SchoolStoreProvider({ children }: { children: ReactNode }) {
   const sRef = useRef(s); sRef.current = s;
   const failRef = useRef(0);
   useEffect(() => {
-    if (!ready || !freshRef.current || !tokenRef.current || !baseRef.current) return;
+    if (!ready || !tokenRef.current || !baseRef.current) return;
+    // Edits made before the latest Cloud copy arrived are kept and saved once it does: keep trying to load it.
+    if (!freshRef.current) { if (changesBetween(baseRef.current, sRef.current).length) { const r = setTimeout(() => void refresh(true), 3000); return () => clearTimeout(r); } return; }
     const t = setTimeout(() => void (async () => {
       if (busy.current || !baseRef.current || !tokenRef.current) return;
       const changes = changesBetween(baseRef.current, sRef.current);
@@ -309,6 +311,7 @@ export function SchoolStoreProvider({ children }: { children: ReactNode }) {
         baseRef.current = !r.rejected && baseRef.current ? advanceBase(baseRef.current, batch) : normalize({ ...r.state, photos: baseRef.current?.photos ?? {}, fullPhotos: baseRef.current?.fullPhotos ?? {} }) as State;
         saveSeq.current++;
         failRef.current = 0; writeCloudCache(raw);
+        if (r.rejected) toast.error(`${r.rejected} change(s) were not allowed for your account and were undone.`);
         if (r.rejected && batch.length === changes.length && roleRef.current === askedRole) adopt(raw, true);
       } catch (e) {
         const msg = e instanceof Error ? e.message : "Changes could not be saved.";

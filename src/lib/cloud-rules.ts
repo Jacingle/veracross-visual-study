@@ -46,8 +46,8 @@ export function allowedChange(state: State, actor: Actor, c: Change): boolean {
       const section = state.sections.find(x => x.id === c.key);
       const after = rec(c.after);
       if (!section || !teaches(section,actor) || !c.after) return false;
-      const {website: _old, ...old} = section;
-      const {website: _new, ...next} = after;
+      const {website: _old, classPrefs: _oldPrefs, ...old} = section;
+      const {website: _new, classPrefs: _newPrefs, ...next} = after;
       return equal(old,next);
     }
     if (c.field === 'lessonPlans' && c.kind === 'list') {
